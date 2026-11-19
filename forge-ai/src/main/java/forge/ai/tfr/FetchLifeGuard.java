@@ -28,7 +28,8 @@ import forge.game.zone.ZoneType;
  * not counted (the threat is what the board shows); a land fetched at the opponent's end step is never "needed".</p>
  *
  * <p>Hook: one line in {@code ChangeZoneAi.willPayCosts} (the rule's stock line, in {@code CORE_ENGINE_CHANGES.md}).
- * Puzzle: P20 (keeps the Mire at 6 life against a 5/5).</p>
+ * Puzzle: P20 (keeps the Mire at 6 life against a 5/5). Round 1055: a hand spell with no activating player yet is
+ * costed with the AI as its activator ({@code FetchLifeGuardTest}).</p>
  */
 final class FetchLifeGuard {
     static final String ID = "fetch-life-guard";
@@ -90,6 +91,13 @@ final class FetchLifeGuard {
                 continue;
             }
             for (final SpellAbility s : c.getSpells()) {
+                // Round 1055: a card that changed zones is a new copy whose spells have no activating player until
+                // the AI's main loop lists them, and the loop drops some before it does (a failed cast, a loop-barred
+                // play, RemAIDeck...). Costing such a spell NPEs in CostAdjustment ("activator" is null), so it is
+                // costed as the AI would cast it: the hand's owner is the one who casts it, as the loop would set.
+                if (s.getActivatingPlayer() == null) {
+                    s.setActivatingPlayer(ai);
+                }
                 if (!ComputerUtilMana.canPayManaCost(s, ai, 0, false)) {
                     return true;
                 }

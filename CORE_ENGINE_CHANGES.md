@@ -35,6 +35,13 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1055 - fetch-life-guard costs a hand spell with no activating player (no stock edit)
+- TFR files only: `forge-ai/src/main/java/forge/ai/tfr/FetchLifeGuard.java` (`neededNow` sets the AI as the activator
+  of a hand spell that has none before `ComputerUtilMana.canPayManaCost`, which NPEd in `CostAdjustment.adjust`), and a
+  new test `forge-gui-desktop/src/test/java/forge/ai/tfr/FetchLifeGuardTest.java` (TFR's package, 2 tests).
+- **On a merge:** nothing stock changed. If upstream makes `CostAdjustment.adjust` tolerate a null activator, or the
+  main loop stamps every hand spell, the two lines can go; `FetchLifeGuardTest` still passes either way.
+
 ### Round 1052 - Flat MC casts an "up to N" spell that chose every candidate again (Life from the Loam; one upstream PR draft)
 - `forge-ai/src/main/java/forge/ai/simulation/ActivationGuard.java` (STOCK; round 1045 made `attachPayoff`
   package-private): in `judge`'s targeted branch, after `targetedRefinement` and before upstream's `idle` test, an "up to"

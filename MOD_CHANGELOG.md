@@ -14264,6 +14264,45 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1055: fetch-life-guard no longer throws on a hand spell with no activating player (2026-11-19)
+
+Item 1 of the 1.30 RC's "Not blocking" list (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.30-rc-checklist.md`): one
+`[TFR-AiRule] fetch-life-guard error, Forge's play stands: java.lang.NullPointerException: Cannot invoke
+"forge.game.player.Player.getGame()" because "activator" is null` in 5 desktop duels
+(`C:\CLAUDE\PROJECTS\TFR1\notes\r1054\logs\desktop-forge-1.log` line 1493, an Insane Badger duel). Files:
+`forge-ai/src/main/java/forge/ai/tfr/FetchLifeGuard.java`, new test
+`forge-gui-desktop/src/test/java/forge/ai/tfr/FetchLifeGuardTest.java`. Notes and Maven logs:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1055\`.
+
+- **The brief's premise, corrected:** the ability with no activating player is not the fetch (its life cost is a plain
+  number, so `CostPayLife.getAbilityAmount` never needs a player, and the stock `checkLifeCost` just before the hook
+  had read it fine). It is a spell in the AI's hand, costed by the rule's own `neededNow` check. Not a Monte Carlo
+  rollout either: the rule is off in game copies (`TfrAiRules.isOn` checks `isSimulationCopy`).
+- **The path (confirmed in code; the log has no stack trace):** Badger's deck runs 4 Prismatic Vista (T, pay 1 life,
+  sacrifice: a basic land). In the AI's main loop (`AiController.chooseSpellAbilitiesToPlayFromList`) `canPlaySa(Vista)`
+  reaches `ChangeZoneAi.willPayCosts` -> `TfrAiRules.allowLifeFetch` -> `FetchLifeGuard.allow`. With life after paying
+  at most the on-board damage, `neededNow` costs every hand spell with `ComputerUtilMana.canPayManaCost` ->
+  `calculateManaCost` (test) -> `CostAdjustment.adjust(Cost, sa, effect)`, whose `sa.getActivatingPlayer().getGame()`
+  threw. Why a hand spell can have no activator: every non-battlefield move (a draw included) makes a new card
+  (`GameAction.changeZone` -> `CardCopyService.copyCard`), and its spells get the AI as activator only when
+  `ComputerUtilAbility.getOriginalAndAltCostAbilities` lists them. The main loop drops some spells from its list before
+  that call (a failed cast, a loop-barred play, `RemAIDeck`, a skip, the Flat MC filters), so such a card's spell is
+  still unstamped when the Vista is judged. The catch in `allowLifeFetch` let Forge's own answer stand (pay the life),
+  so the player saw stock behavior for that one evaluation.
+- **The fix (TFR file only, no stock edit):** `neededNow` gives a hand spell with no activating player the AI as its
+  activator before costing it, which is what the main loop sets for every spell it keeps (the hand's owner casts it).
+  A spell that already has an activator is left alone. The catch and its `[TFR-AiRule] ... error` line stay for real
+  errors.
+- **Test** (`FetchLifeGuardTest`, 2 tests, P20's board with Prismatic Vista and Beast Within in hand, a fresh hand card
+  with no activator, the rule forced on): `handSpellWithNoActivatorIsCostedAndTheLandKept` (three Forests: Beast
+  Within is castable, so the rule keeps the land and logs `keeps the land`) and
+  `handSpellOneManaShortStillCracksTheLand` (two Forests: the land is needed now). With the fix: 2 run, 0 failures,
+  Maven exit 0. Without it (FetchLifeGuard.java at HEAD): both fail with the RC log's exact `NullPointerException ... "activator" is null`, Maven exit 1.
+- **Puzzle P20** (`-Dtfr.puzzles.only=P20`): rules on 3/3 at off, lite and max, rules off 0/3 each: ok, unchanged (its
+  hand is empty, so `neededNow` never reaches a hand spell there).
+- **Checked and left alone:** the other TFR rules that read hand spells. `FinisherPumpHold` reads only a numeric
+  `NumAtt` inside its own try/catch; `EtbDrawbackAllow` costs the spell the main loop is judging (already stamped).
+
 ## Round 1054 (follow-up 2): 1.30 released (2026-11-19)
 
 - **Published** 2026-11-19 18:15:41 UTC (10:15 Pacific) on the user's call ("Yes, publish") after the main thread's GO
