@@ -122,10 +122,14 @@ public final class DuelPrimer {
         if (player != null && player.getDifficulty() != null)
             lifePct = Math.round(player.getDifficulty().lifeLoss * 100f);
         String anteText = raw(ante).replace("{anteDay}", String.valueOf(anteDay));
+        // round 1056: name the Game tab as this player's duel draws it - the three-line icon in the compact landscape
+        // layout, the word Game in the classic tab layout and in portrait (the menu bar's own test, FMenuBar.isIconMode)
+        boolean gameIcon = forge.Forge.isLandscapeMode() && forge.screens.match.views.VPlayerPanel.isCompactLayout();
+        String gameMenu = raw(gameIcon ? "duel.gameIcon" : "duel.gameWord");
         String[][] out = new String[PAGES][];
         for (int i = 1; i <= PAGES; i++) {
             String body = pointerWords(raw("duel.page" + i), touch, raw(touch ? "duel.readTouch" : "duel.readMouse"))
-                    .replace("{lifePct}", String.valueOf(lifePct)).replace("{ante}", anteText);
+                    .replace("{lifePct}", String.valueOf(lifePct)).replace("{ante}", anteText).replace("{gameMenu}", gameMenu);
             out[i - 1] = new String[]{TfrTips.fill(raw("duel.title" + i)), TfrTips.fill(body)};
         }
         return out;

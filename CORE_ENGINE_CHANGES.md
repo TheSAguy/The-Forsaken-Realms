@@ -35,6 +35,16 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1056 - a New quest's timer while its name types in; the raid page's Show Map
+- `forge-gui-mobile/src/forge/adventure/scene/QuestLogScene.java` (STOCK, upstream's journal since round 1049): two
+  TFR lines. `typedName` types `QuestExpiry.questLogSuffix` after the green name (upstream types the name alone), and
+  `fillRaid` labels the landscape side button "Show Map" (TFR's raid page). **On a merge:** if upstream changes
+  `typedName`, keep the suffix in its typed text; the raid page is TFR's own.
+- TFR's own files: `util/DuelPrimer.java` (`{gameMenu}` from the duel menu bar's icon-mode test), `config
+  tables/tips.json` (`duel.gameIcon`, `duel.gameWord`), `test/.../DuelPrimerTest.java`. `DuelPrimer` reads stock
+  `VPlayerPanel.isCompactLayout()` and `Forge.isLandscapeMode()` (no edit there); if upstream renames them, follow
+  `FMenuBar.isIconMode`.
+
 ### Round 1055 - fetch-life-guard costs a hand spell with no activating player (no stock edit)
 - TFR files only: `forge-ai/src/main/java/forge/ai/tfr/FetchLifeGuard.java` (`neededNow` sets the AI as the activator
   of a hand spell that has none before `ComputerUtilMana.canPayManaCost`, which NPEd in `CostAdjustment.adjust`), and a

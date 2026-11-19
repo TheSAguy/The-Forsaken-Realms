@@ -35,8 +35,8 @@ public class DuelPrimerTest {
         JsonValue tips = new JsonReader().parse(new FileHandle(TIPS));
         Pattern name = Pattern.compile("\\{([\\w.]+)\\}");
         java.util.Set<String> known = new java.util.HashSet<>(java.util.Arrays.asList(
-                "difficulty", "lossPct", "lossMin", "lifePct", "ante", "anteDay", "Tap", "tap", "readCard"));
-        String[] keys = new String[DuelPrimer.PAGES * 2 + 5];
+                "difficulty", "lossPct", "lossMin", "lifePct", "ante", "anteDay", "Tap", "tap", "readCard", "gameMenu"));
+        String[] keys = new String[DuelPrimer.PAGES * 2 + 7];
         int k = 0;
         for (int i = 1; i <= DuelPrimer.PAGES; i++) {
             keys[k++] = "duel.title" + i;
@@ -46,6 +46,8 @@ public class DuelPrimerTest {
         keys[k++] = "duel.anteNow";
         keys[k++] = "duel.readTouch";
         keys[k++] = "duel.readMouse";
+        keys[k++] = "duel.gameIcon";
+        keys[k++] = "duel.gameWord";
         keys[k] = "duel.anteOff";
         for (String key : keys) {
             String text = tips.getString(key, null);
@@ -80,6 +82,12 @@ public class DuelPrimerTest {
         AssertJUnit.assertTrue(DuelPrimer.pointerWords(tips.getString("duel.page1"), true, readTouch).contains("Press and hold any card"));
         AssertJUnit.assertTrue(DuelPrimer.pointerWords(tips.getString("duel.page1"), false, readMouse).contains("Click a card in your hand"));
         AssertJUnit.assertTrue("page 5 names the Game menu entry", tips.getString("duel.page5").contains("How a Duel Works"));
+        // round 1056: page 5 names the Game tab as the player's duel layout draws it
+        AssertJUnit.assertTrue("page 5 names the Game tab by layout", tips.getString("duel.page5").startsWith("{gameMenu} has"));
+        AssertJUnit.assertTrue(tips.getString("duel.gameIcon").contains("three-line"));
+        AssertJUnit.assertFalse(tips.getString("duel.gameWord").contains("three-line"));
+        for (String key : new String[]{"duel.gameIcon", "duel.gameWord"})
+            AssertJUnit.assertFalse(key + " has a parenthesis", tips.getString(key).contains("(") || tips.getString(key).contains(")"));
     }
 
     @Test

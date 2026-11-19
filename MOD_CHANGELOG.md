@@ -14264,6 +14264,38 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1056: three cosmetic 1.31 fixes - a New quest's timer, the raid page's Show Map, the primer's Game button (2026-11-19)
+
+Items 2-4 of the 1.30 RC's "Not blocking" list (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.30-rc-checklist.md`). Files:
+`forge-gui-mobile/src/forge/adventure/scene/QuestLogScene.java`, `forge-gui-mobile/src/forge/adventure/util/DuelPrimer.java`,
+`forge-gui-mobile/test/forge/adventure/util/DuelPrimerTest.java`, `forge-gui/res/adventure/The Forsaken Realms/config
+tables/tips.json`. One stock file, `QuestLogScene` (upstream's journal; its `CORE_ENGINE_CHANGES.md` entry is round
+1056). Shots: `C:\CLAUDE\PROJECTS\TFR1\notes\r1056\`.
+
+- **A New side quest's row shows its timer from the start.** The RC shot `d11-journal-portrait` was not a row stuck
+  without the timer: it caught the New quest's opening animation, which types the name in green and only swaps in
+  `INK + name + QuestExpiry.questLogSuffix` once the typing ends and the row grows. Checked in the agent game: the row
+  does settle with "(15 days left)" and the New tag, in portrait and landscape. The fix puts the suffix in the typed
+  text too (`typedName`: the name in green, then the timer in ink), so every frame of the animation shows it. Shots
+  `j01-journal-portrait-new-typing.png` (three frames: typing, grown, settled) and `j02-journal-portrait-new.png`.
+- **The landscape raid page's button reads "Show Map".** The side column's track button is 60 wide and draws its key
+  hint (B) beside the words; "Show on Map" at 75% ran past its left edge. The column sits against the screen's right
+  edge and the paper's, so the button cannot widen; the words got shorter instead. Portrait keeps "Show on Map" (its
+  button sizes to the words). Shots `l01-raidpage-landscape.png`, `l02-raidpage-portrait.png`.
+- **The primer's Stuck? page names the Game tab as the player's duel draws it.** Page 5 now starts with `{gameMenu}`:
+  `duel.gameIcon` ("The Game menu, the three-line button at the top of the duel screen,") when the duel's menu bar is
+  in icon mode, else `duel.gameWord` ("The Game button at the top of the duel screen"). `DuelPrimer.pages` uses the
+  menu bar's own test (`FMenuBar.isIconMode`: `Forge.isLandscapeMode() && VPlayerPanel.isCompactLayout()`, which reads
+  the cached `UI_COMPACT_LANDSCAPE_LAYOUT` preference), so the classic tab layout and every portrait duel get the
+  word. Read each time the pages open, so a changed setting shows the next time. `DuelPrimerTest`: `gameMenu` is a
+  known name, both new keys exist and have no parenthesis, page 5 starts with it. Shots
+  `p01-primer-stuck-landscape-compact.png`, `p02-primer-stuck-landscape-classic.png`, `p03-primer-stuck-portrait.png`.
+- **Proof:** Maven compile exit 0; `DuelPrimerTest` 6 run, 0 failures, exit 0. Agent game with the round's classes
+  ahead of the jar and the new tips.json (restored after), a fresh Normal world, `pillage start`, `give quest 4`; the
+  layout and portrait runs edited the agent profile's preferences and window size and restored them.
+- **Not done:** no Android run (the layout test is the same code on every platform; the Android RC device's classic
+  layout is what `p02` shows).
+
 ## Round 1055: fetch-life-guard no longer throws on a hand spell with no activating player (2026-11-19)
 
 Item 1 of the 1.30 RC's "Not blocking" list (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.30-rc-checklist.md`): one

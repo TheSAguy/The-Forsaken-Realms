@@ -211,8 +211,9 @@ Losing an ordinary duel never ends a run. Read this again any time: World Standi
   // {lossPct} and {lossMin} as the hover tips. The button words are the duel screen's own (OK, End Turn, Alpha Strike, Auto).
   // Round 1048: the duel's Game menu opens them too, in Forge's own popup (no parentheses there: a player who hides
   // reminder text would lose them). The pointer words fit the device: {Tap}/{tap} is Tap/tap on a touch screen and
-  // Click/click on a computer, {readCard} is duel.readTouch or duel.readMouse. The compact duel layout (the default) draws
-  // the Game tab as a three-line icon, not the word, so page 5 names both.
+  // Click/click on a computer, {readCard} is duel.readTouch or duel.readMouse. Round 1056: {gameMenu} on page 5 is
+  // duel.gameIcon when the duel draws its Game tab as a three-line icon (the compact landscape layout, the default) and
+  // duel.gameWord when it draws the word (the classic tab layout, and every portrait duel).
   "duel.title1": "How a Duel Works",
   "duel.page1": "A duel is a game of Magic against the foe you ran into.
 You both start with a life total. Bring the foe's to 0 and you win.
@@ -239,7 +240,9 @@ You carry on from where you stand.",
   "duel.anteNow": ", and the card you put up for ante",
   "duel.anteOff": "",
   "duel.title5": "Stuck?",
-  "duel.page5": "The [GOLD]Game[] menu, the three-line button at the top of the duel screen, has [GOLD]Concede[]: it ends the duel as a loss.
+  "duel.gameIcon": "The [GOLD]Game[] menu, the three-line button at the top of the duel screen,",
+  "duel.gameWord": "The [GOLD]Game[] button at the top of the duel screen",
+  "duel.page5": "{gameMenu} has [GOLD]Concede[]: it ends the duel as a loss.
 Your first duels take a while. Each one teaches you your deck.
 Read these pages again any time with How a Duel Works: in a duel in the [GOLD]Game[] menu, or in Settings."
 }

@@ -285,7 +285,8 @@ public class QuestLogScene extends UIScene {
     }
 
     private TypingLabel typedName(AdventureQuestData quest) {
-        TypingLabel name = new TypingLabel("{WAIT=1}" + DONE + quest.getName(), Controls.getSkin(), nameFont);
+        // round 1056: the timer is in the typed text too, so a New quest's row shows its days left from the start
+        TypingLabel name = new TypingLabel("{WAIT=1}" + DONE + quest.getName() + INK + QuestExpiry.questLogSuffix(quest), Controls.getSkin(), nameFont);
         name.setTypingListener(new TypingAdapter() {
             @Override
             public void end() {
@@ -698,8 +699,9 @@ public class QuestLogScene extends UIScene {
         }
         detailScroll.setScrollY(0);
         detailScroll.layout();
-        // the landscape side column's button is 60 wide: the smaller size keeps the words inside it
-        trackButton.setText(ui.findActor("track") == trackButton ? "[%75]Show on Map" : "Show on Map");
+        // the landscape side column's button is 60 wide and also draws its key hint: round 1056 shortens the words there
+        // ("Show on Map" at 75% ran past the button's left edge)
+        trackButton.setText(ui.findActor("track") == trackButton ? "[%75]Show Map" : "Show on Map");
         trackButton.invalidateHierarchy();
         trackButton.setVisible(true);
         abandonButton.setVisible(false);
