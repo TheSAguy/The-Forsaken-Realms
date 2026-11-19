@@ -35,6 +35,21 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1057 - an Inn tournament keeps the player's match across a walk out of the Inn (logs-1119b P2-6)
+- `forge-gui-mobile/src/forge/adventure/scene/EventScene.java` (STOCK):
+  - `startRound()` reads `getMatches(currentRound)` into a local first. A null list (a Bracket round that cannot be paired)
+    no longer crashes the loop: when `InnRoundState.stuckBehindRound` finds an open match in the round before, the event
+    goes back to that round (`[TFR-Event] ... goes back to round N`); otherwise one `[TFR-Event] ... not started` line,
+    the button re-enabled, and a return.
+  - New private `recoverHumanMatch(when)`: with `humanMatch` null, reads the player's open match back from
+    `currentEvent.matches` (`InnRoundState.openHumanMatch`) and logs `[TFR-Event] ... recovered from the event`.
+    `proceedAfterAiResolution()` and `setWinner()` call it first; `setWinner()` returns with a `[TFR-Event] ... ignored`
+    line when there is still no match (it used to throw).
+  - On a merge: keep the null check on the round's match list and the two `recoverHumanMatch` calls if upstream reworks
+    `startRound` or the round flow; if upstream makes the scene a singleton again (`instance()`'s commented-out
+    `if (object == null)`), the recovery is harmless.
+- New TFR files (not stock): `util/InnRoundState.java`, `test/.../InnRoundStateTest.java`.
+
 ### Round 1056 - a New quest's timer while its name types in; the raid page's Show Map
 - `forge-gui-mobile/src/forge/adventure/scene/QuestLogScene.java` (STOCK, upstream's journal since round 1049): two
   TFR lines. `typedName` types `QuestExpiry.questLogSuffix` after the green name (upstream types the name alone), and

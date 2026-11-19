@@ -14264,6 +14264,46 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1057: an Inn tournament no longer crashes after a walk out of the Inn during the AI simulation (2026-11-19)
+
+P2-6 of `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119b.md`: a new player (d922dac8, Pixel 10, 1.29) crashed in round 2 of
+an inn Jumpstart tournament with `NullPointerException ... EventScene.startRound(EventScene.java:685)` on a button tap.
+1.30 has it too (`EventScene.java` was unchanged since `tfr-v1.29`). Files:
+`forge-gui-mobile/src/forge/adventure/scene/EventScene.java` (stock; its `CORE_ENGINE_CHANGES.md` entry is round 1057),
+new `forge-gui-mobile/src/forge/adventure/util/InnRoundState.java` and
+`forge-gui-mobile/test/forge/adventure/util/InnRoundStateTest.java`.
+
+- **The cause, proven in code (not reproduced in the agent game).** `EventScene.instance()` builds a new scene on every
+  entry, and the player's match for the round (`humanMatch`) was an instance field. Round 2's tap on scene A queued the
+  player's match on A and started the AI-vs-AI simulation (`[TFR-InnAISim] round 2: simulating 1 AI-vs-AI match(es)`).
+  The player walked out to the Inn and back (the trail: `... > EventScene > InnScene > EventScene`), which built scene B
+  with no match queued. The simulation finished while B was on screen, so the callback ran
+  `B.proceedAfterAiResolution()`; with `humanMatch` null it called `finishRound()`, moving the event to round 3 with the
+  player's round-2 match unplayed. The next tap's `startRound()` iterated `getMatches(3)`, which is null for a Bracket
+  round whose round before has a match with no winner. The log fits only this path: neither of round 587's other two
+  lines (`still running - this round waits` from a tap on B, `simulated while away from the Inn`) was logged.
+- **The fix: the player's match is read from the event.** `recoverHumanMatch(when)` finds the match in the current
+  round with the human in it and no winner (`InnRoundState.openHumanMatch`, the human moved to p1 as `startRound` orders
+  it) when the field is null. `proceedAfterAiResolution()` calls it first, so scene B launches the player's duel instead
+  of skipping it; `setWinner()` calls it too, and returns with a log line instead of throwing if there is still none.
+  Log: `[TFR-Event] round N: the AI simulation finished on a scene with no match queued (rebuilt after a walk out of the
+  Inn) - the player's match vs <name> recovered from the event`. Chosen over making `humanMatch` static: the event is
+  the one source of truth, and a static field would carry a match across a loaded save (round 587's trap).
+- **The guard, and the repair for an event already saved past its open match.** `startRound()` no longer iterates a
+  null match list. If the round before has a match with no winner (`InnRoundState.stuckBehindRound`), the event goes
+  back to that round and plays it (`[TFR-Event] round 3 cannot be paired: round 2 still has a match with no winner -
+  the event goes back to round 2`); otherwise one `[TFR-Event] ... has no pairings ... not started` line and the button
+  stays usable. A player whose autosave kept the crash state gets their round-2 duel back on the next tap.
+- **Proof:** Maven (`-pl forge-gui-mobile -am test`) exit 0; `InnRoundStateTest` 4 run, 0 failures (the open match is
+  found and the human moved to p1; a played match or an eliminated player gives none; the crash's state, round 3
+  unpaired behind an open round-2 match, goes back to round 2; a healthy event is not touched), `InnEventRepairTest` 7
+  run, 0 failures.
+- **Not done:** no in-game reproduction (it needs a tournament with "simulate inn AI matches" on and a walk out timed
+  inside the simulation); the unit test covers the pieces, not `EventScene`'s GL flow. To check in play: enter an inn
+  event with the setting on, tap round 2, walk out and back in at once, wait for the simulation, and look for the
+  `recovered from the event` line and the duel starting. Still unexplained from the log: why round 1 logged no
+  simulation (most likely the player turned the setting on between rounds).
+
 ## Round 1056: three cosmetic 1.31 fixes - a New quest's timer, the raid page's Show Map, the primer's Game button (2026-11-19)
 
 Items 2-4 of the 1.30 RC's "Not blocking" list (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.30-rc-checklist.md`). Files:

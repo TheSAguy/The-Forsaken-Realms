@@ -30,6 +30,7 @@ import forge.adventure.stage.IAfterMatch;
 import forge.adventure.stage.MapStage;
 import forge.adventure.stage.WorldStage;
 import forge.adventure.util.AdventureEventController;
+import forge.adventure.util.InnRoundState;
 import forge.adventure.util.Config;
 import forge.adventure.util.Controls;
 import forge.adventure.util.Current;
@@ -682,7 +683,28 @@ public class EventScene extends MenuScene implements IAfterMatch {
         // behavior changes.
         boolean simulate = Config.instance().getSettingData().simulateInnTournamentAIMatches;
         List<AdventureEventData.AdventureEventMatch> aiMatchesToSimulate = new ArrayList<>();
-        for (AdventureEventData.AdventureEventMatch match : currentEvent.getMatches(currentEvent.currentRound)) {
+        List<AdventureEventData.AdventureEventMatch> roundMatches = currentEvent.getMatches(currentEvent.currentRound);
+        if (roundMatches == null) {
+            // Round 1057 (notes/logs-1119b.md P2-6): a Bracket event cannot pair a round while a match in the round
+            // before has no winner, and getMatches returns null. Before this round, a walk out of the Inn during the
+            // AI simulation moved the event past the player's unplayed match and this loop crashed on the next tap.
+            // An event saved in that state goes back to the open round and plays it; anything else is refused.
+            int back = InnRoundState.stuckBehindRound(currentEvent.matches, currentEvent.currentRound);
+            if (back > 0) {
+                System.out.println("[TFR-Event] round " + currentEvent.currentRound + " cannot be paired: round " + back
+                        + " still has a match with no winner - the event goes back to round " + back);
+                currentEvent.currentRound = back;
+                roundMatches = currentEvent.getMatches(back);
+            }
+            if (roundMatches == null) {
+                System.out.println("[TFR-Event] round " + currentEvent.currentRound + "/" + currentEvent.rounds
+                        + " has no pairings (style=" + currentEvent.style + ") - not started");
+                advance.setDisabled(false);
+                refresh();
+                return;
+            }
+        }
+        for (AdventureEventData.AdventureEventMatch match : roundMatches) {
             match.round = currentEvent.currentRound;
             if (match.winner != null) continue;
 
@@ -817,6 +839,7 @@ public class EventScene extends MenuScene implements IAfterMatch {
      *  async AI-simulation path converge on identical behavior once every AI-vs-AI match in the
      *  round actually has a winner. */
     private void proceedAfterAiResolution() {
+        recoverHumanMatch("the AI simulation finished");
         if (humanMatch != null) {
             DuelScene duelScene = DuelScene.instance();
             EnemySprite enemy = humanMatch.p2.getSprite();
@@ -835,6 +858,26 @@ public class EventScene extends MenuScene implements IAfterMatch {
             finishRound();
             advance.setDisabled(false);
         }
+    }
+
+    /**
+     * Round 1057 (notes/logs-1119b.md P2-6): the player's match lives in the event, not in this scene. instance() builds
+     * a new scene on every entry, so a scene the player walked back into has no humanMatch even though the round's
+     * match is still waiting; read it back from currentEvent (the open match with the human in it) before trusting the
+     * field's null. Before this, the new scene took the "no human match" branch and finishRound() skipped the match.
+     */
+    private void recoverHumanMatch(String when) {
+        if (humanMatch != null || currentEvent == null || currentEvent.matches == null)
+            return;
+        AdventureEventData.AdventureEventMatch open =
+                InnRoundState.openHumanMatch(currentEvent.matches.get(currentEvent.currentRound));
+        if (open == null)
+            return;
+        open.round = currentEvent.currentRound;
+        humanMatch = open;
+        System.out.println("[TFR-Event] round " + currentEvent.currentRound + ": " + when + " on a scene with no match"
+                + " queued (rebuilt after a walk out of the Inn) - the player's match vs "
+                + (open.p2 == null ? "?" : open.p2.getName()) + " recovered from the event");
     }
 
     // Inn-tournament tutorial nudge (2026-08-29 user request, main quest "Win a duel" epilogue):
@@ -878,6 +921,13 @@ public class EventScene extends MenuScene implements IAfterMatch {
     }
 
     public void setWinner(boolean winner, boolean isArena) {
+        recoverHumanMatch("a duel result came back");
+        if (humanMatch == null) {
+            System.out.println("[TFR-Event] duel result (won=" + winner + ") but the event has no open match for the"
+                    + " player in round " + (currentEvent == null ? "?" : currentEvent.currentRound) + " - ignored");
+            refresh();
+            return;
+        }
         if (winner) {
             humanMatch.winner = humanMatch.p1;
             humanMatch.p1.wins++;
