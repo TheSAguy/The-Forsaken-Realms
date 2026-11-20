@@ -14264,6 +14264,35 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1061: the [TFR-Duel] line counts the player's counterspells (2026-11-19)
+
+The user: "Add the log field". Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1\notes\r1058\hunt.md`, F12) found the AI casts into open
+counter mana, but nobody knew how many players run counterspells, because `[TFR-Duel]` did not record the player's deck.
+Log reviews can now count how many player duels face counters before anyone builds an F12 rule. Files: new
+`forge-gui-mobile/src/forge/adventure/util/DuelDeckCounters.java` and
+`forge-gui-mobile/test/forge/adventure/util/DuelDeckCountersTest.java`; `SessionLog.java` (TFR's own file, so no
+`CORE_ENGINE_CHANGES.md` entry).
+
+- **The fields:** `counters=N counterKinds=M` at the very end of the line, after round 1047's `reason=`
+  (`... enemyTier=Adept reason=life counters=6 counterKinds=3`). N counts copies in the player's main deck (four
+  Counterspells are 4), M distinct names; `?` for both when the deck is not known. Placed last because
+  `duel_table.py` reads key=value pairs anywhere and the logs-1118 `tally.py` regex needs `secs=` and `difficulty=`
+  side by side.
+- **What counts:** a card any of whose faces has an ability or SVar sub-ability with API `Counter` (`SP$`/`AB$`/`DB$
+  Counter`, i.e. `ApiType.Counter`) whose `TargetType$` includes `Spell`. Counterspell, Mana Leak, Negate, Force Spike,
+  Mystic Snake (its enter trigger's SVar) and a charm's counter mode count; Stifle (abilities only) does not. The rule
+  is in the class comment.
+- **Cost:** read from the card scripts already in memory, the verdict cached per card name; one walk of the main deck's
+  distinct entries at duel end. Nothing runs during the duel.
+- **Proof:** `mvn -o -q -pl forge-gui-mobile -am test -Dtest=DuelDeckCountersTest`, exit 0, 4/4 (real card scripts:
+  five counters count, Stifle and three non-counters do not, PutCounter is not Counter, 4 Counterspell + 2 Mana Leak +
+  Stifle + 20 Island = 6 / 2). Agent game, 50x, fresh Normal save, White Starter + 3 Counterspell, 2 Mana Leak,
+  1 Stifle, 1 Mystic Snake, won against a Badger, quit from the menu: `[TFR-Duel] won enemy="Badger (Adept)" ...
+  enemyTier=Adept reason=life counters=6 counterKinds=3`. `duel_table.py` parses the line, and `--by counters` splits
+  on it. Notes: `C:\CLAUDE\PROJECTS\TFR1\notes\r1061\README.md`.
+- **Not done:** no F12 rule; the enemy's deck is not counted (enemy decks are known data); sideboard cards are not
+  counted.
+
 ## Round 1059: three stock AI fixes from the misplay hunt - payoffs cast first, a creature with no enter target still cast, Kogla and Yidaro's NPE (2026-11-19)
 
 Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1\notes\r1058\hunt.md`, misplays 1, 3 and 4, its proposed round 1)

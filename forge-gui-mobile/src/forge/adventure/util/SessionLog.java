@@ -41,7 +41,8 @@ import java.util.Set;
  * every load and new game (slot, day, level, difficulty, mode, NG+, the rule options); {@code end} at exit, and at a
  * pause when something changed (Android may never come back): duels, reloads after a loss, days, towns, gold.</li>
  * <li>{@code [TFR-Duel]} one line per duel: result, enemy, where, day, turns, both lives, mulligans, seconds; since round
- *     1020 also difficulty, ai (profile), mc (off/lite/max), aiRules, aiTimeouts and enemyTier, at the end.</li>
+ *     1020 also difficulty, ai (profile), mc (off/lite/max), aiRules, aiTimeouts and enemyTier, at the end; round 1047 reason=; round
+ *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it.</li>
  * <li>{@code [TFR-Towns]} the held towns and their specialties after each load; {@code taken:} for each town won.</li>
  * <li>{@code [TFR-Perf] save / load} timings.</li>
  * <li>{@code [TFR-Error]} for exceptions Forge.java used to swallow without Sentry, with the trail of the last scenes.</li>
@@ -282,11 +283,29 @@ public final class SessionLog {
                     + (watched ? " watched=true" : "") + " where=" + where() + " day=" + day() + " turns=" + turns
                     + " life=" + life + " enemyLife=" + enemyLife + " mulligans=" + mulligans + " secs=" + secs
                     + aiFields(enemy, game, match, human, aiTimeouts) // round 1020: new fields go at the end only
-                    + " reason=" + (drawn ? "other" : lossReason(lossReason))); // round 1047: how the loser lost
+                    + " reason=" + (drawn ? "other" : lossReason(lossReason)) // round 1047: how the loser lost
+                    + counterFields(human)); // round 1061: the player's counterspells, after reason=
         } catch (Exception e) {
             System.out.println("[TFR-Duel] line failed: " + e);
         }
         QuietStream.flush("this duel"); // round 878
+    }
+
+    /**
+     * Round 1061: " counters=N counterKinds=M", the counterspells in the player's main deck (copies, distinct names;
+     * {@link DuelDeckCounters} holds the rule), so a log review can count how many duels face counters (round 1058's
+     * F12). "?" when the deck is not known. Appended after reason=: duel_table.py reads key=value pairs anywhere, and
+     * the logs-1118 tally regex expects secs= then difficulty= side by side.
+     */
+    private static String counterFields(RegisteredPlayer human) {
+        try {
+            if (human == null || human.getDeck() == null)
+                return " counters=? counterKinds=?";
+            int[] c = DuelDeckCounters.count(human.getDeck().getMain());
+            return " counters=" + c[0] + " counterKinds=" + c[1];
+        } catch (Exception e) {
+            return " counters=? counterKinds=?";
+        }
     }
 
     /**
