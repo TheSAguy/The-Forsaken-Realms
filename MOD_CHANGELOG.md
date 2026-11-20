@@ -14445,8 +14445,7 @@ Logs, bench and upstream drafts: `C:\CLAUDE\PROJECTS\TFR1\notes\r1059\`.
 
 ## Round 1060: finisher-pump-hold skips blocker-only pumps; fetch-life-guard cracks the land when paying changes nothing (2026-11-19)
 
-Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1
-otes1058\hunt.md`, misplays 2 and 6) found both. TFR rule
+Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1\notes\r1058\hunt.md`, misplays 2 and 6) found both. TFR rule
 files only, no stock edit: `forge-ai/src/main/java/forge/ai/tfr/FinisherPumpHold.java`, `FetchLifeGuard.java`,
 `forge-gui/res/ai/tfr-rules.json` (the two rules' `test` lists and `retireWhen` notes), new puzzles
 `forge-gui/res/ai/tfr-puzzles/P15d_righteousness_not_a_finisher.pzl` and `P20b_fetch_already_dead_on_board.pzl`,
@@ -14468,8 +14467,7 @@ files only, no stock edit: `forge-ai/src/main/java/forge/ai/tfr/FinisherPumpHold
   with the heuristic alone (off) the AI blocks with the Ox but never chooses Righteousness, rules on or off (0/3 both
   ways), so the rule has nothing to act on there.
 - **Proof** (Maven `-pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest,FetchLifeGuardTest` exit 0, 4 tests, 0
-  failures; every puzzle row ok at off, lite and max; table in `C:\CLAUDE\PROJECTS\TFR1
-otes1060\puzzles-final.txt`):
+  failures; every puzzle row ok at off, lite and max; table in `C:\CLAUDE\PROJECTS\TFR1\notes\r1060\puzzles-final.txt`):
   - P15d, rules on: lite 3/3, max 3/3. With the fix switched off on this build: lite 0/3, max 0/3, the rule logging
     `casts Righteousness (+7) on blocker Pillarfield Ox -> holds it for next turn`.
   - P15 (the infect case the rule was built for) 3/3 rules on at off, lite and max, 1/3 rules off as before; P15c 3/3.
