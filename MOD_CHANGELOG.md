@@ -14264,6 +14264,44 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1060: finisher-pump-hold skips blocker-only pumps; fetch-life-guard cracks the land when paying changes nothing (2026-11-19)
+
+Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1
+otes1058\hunt.md`, misplays 2 and 6) found both. TFR rule
+files only, no stock edit: `forge-ai/src/main/java/forge/ai/tfr/FinisherPumpHold.java`, `FetchLifeGuard.java`,
+`forge-gui/res/ai/tfr-rules.json` (the two rules' `test` lists and `retireWhen` notes), new puzzles
+`forge-gui/res/ai/tfr-puzzles/P15d_righteousness_not_a_finisher.pzl` and `P20b_fetch_already_dead_on_board.pzl`,
+`forge-gui-desktop/src/test/java/forge/ai/tfr/TfrAiPuzzleTest.java` and `FetchLifeGuardTest.java`.
+
+- **`finisher-pump-hold` held a pump that can only target a blocker.** `hold` and `lethal` counted every pump's `NumAtt`
+  toward next turn's attack, whatever its `ValidTgts`. Its only real fire in about 1,200 headless games held
+  Righteousness (`Creature.blocking`) as "next turn's kill": the blocker died without trading and the AI lost
+  (wl-v129-2 g134). The fix: `canPumpAttacker` - a pump whose every `ValidTgts` alternative requires a blocking or a
+  blocked creature (a property starting `blocking`, `blocked`, or starting `blockedBy`) can't pump the unblocked
+  attacker `lethal` puts the pumps on, so it is neither the held spell nor one of the `others`. Covers Righteousness,
+  Gallantry, Tactical Advantage (`blocking`/`blocked` + YouCtrl: a blocked attacker is never the unblocked finisher)
+  and Glyph of Destruction (12 TFR decks); Blood Frenzy (`Creature.attacking,...`) still counts.
+- **`fetch-life-guard` kept a fetchland when the AI was already under the board's damage.** It kept the land whenever
+  life after paying was at or below the threat, so at 12 life against 12 (and later 5 against 18) Tocasia kept Verdant
+  Catacombs for six turns (wl-cur-2 g107; 19 fires in 400 lite games). The fix: keep the land only if
+  `life > threat && lifeAfter <= threat`, a payment that crosses the threat. Round 1055's null-activator fix stays.
+- **The puzzle test's `Strengths:` line.** `Strengths:lite,max` plays a puzzle only at those strengths. P15d uses it:
+  with the heuristic alone (off) the AI blocks with the Ox but never chooses Righteousness, rules on or off (0/3 both
+  ways), so the rule has nothing to act on there.
+- **Proof** (Maven `-pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest,FetchLifeGuardTest` exit 0, 4 tests, 0
+  failures; every puzzle row ok at off, lite and max; table in `C:\CLAUDE\PROJECTS\TFR1
+otes1060\puzzles-final.txt`):
+  - P15d, rules on: lite 3/3, max 3/3. With the fix switched off on this build: lite 0/3, max 0/3, the rule logging
+    `casts Righteousness (+7) on blocker Pillarfield Ox -> holds it for next turn`.
+  - P15 (the infect case the rule was built for) 3/3 rules on at off, lite and max, 1/3 rules off as before; P15c 3/3.
+  - P20 3/3 rules on, 0/3 off (still holds at 6 against 5); P20b 3/3 both ways at every strength (a guard: it passed
+    before the fix too, through `neededNow`).
+  - `FetchLifeGuardTest` 3/3, with the new `alreadyUnderTheThreatCracksTheLand` (5 life against a 5/5: allowed).
+- **Rules still live:** all six (etb-drawback-allow, mc-attack-cut-guard, alpha-strike-count in shadow, pressure-attack,
+  finisher-pump-hold, fetch-life-guard). No RETIRE? rows.
+- **Not done:** no headless bench rerun; the fetch fix's effect on win rate is expected to be small (the hunt's "cost:
+  small").
+
 ## Round 1057: an Inn tournament no longer crashes after a walk out of the Inn during the AI simulation (2026-11-19)
 
 P2-6 of `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119b.md`: a new player (d922dac8, Pixel 10, 1.29) crashed in round 2 of

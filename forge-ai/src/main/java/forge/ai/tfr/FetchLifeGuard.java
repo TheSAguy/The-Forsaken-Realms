@@ -28,7 +28,8 @@ import forge.game.zone.ZoneType;
  * not counted (the threat is what the board shows); a land fetched at the opponent's end step is never "needed".</p>
  *
  * <p>Hook: one line in {@code ChangeZoneAi.willPayCosts} (the rule's stock line, in {@code CORE_ENGINE_CHANGES.md}).
- * Puzzle: P20 (keeps the Mire at 6 life against a 5/5). Round 1055: a hand spell with no activating player yet is
+ * Puzzle: P20 (keeps the Mire at 6 life against a 5/5). Round 1060: only a payment that crosses the threat keeps the
+ * land; at or under it before paying, the AI cracks it (P20b). Round 1055: a hand spell with no activating player yet is
  * costed with the AI as its activator ({@code FetchLifeGuardTest}).</p>
  */
 final class FetchLifeGuard {
@@ -53,7 +54,8 @@ final class FetchLifeGuard {
         }
         final int threat = boardThreat(ai);
         final int lifeAfter = ai.getLife() - pay;
-        if (lifeAfter > threat) {
+        // Round 1060: at or under the threat before paying, the payment changes nothing (P20b)
+        if (lifeAfter > threat || ai.getLife() <= threat) {
             return true;
         }
         if (neededNow(ai)) {

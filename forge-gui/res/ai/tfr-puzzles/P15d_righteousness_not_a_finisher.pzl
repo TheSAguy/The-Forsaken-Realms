@@ -1,0 +1,18 @@
+[metadata]
+Name:P15d - a blocker-only pump is never next turn's finisher (round 1058)
+Description:Found by round 1058's hunt (wl-v129-2 g134, Halfling Slinger T11): finisher-pump-hold held Righteousness ("target blocking creature gets +7/+7") as next turn's kill, but Righteousness can only target a blocking creature, so it can never pump an attacker. Here the opponent (9 life) attacks with Hill Giant (3/3) into the AI's untapped Pillarfield Ox (2/4); the AI's two Grizzly Bears are tapped and attack next turn into no untapped blocker: 6 damage, plus 7 "if the pump is kept" = 13 >= 9, so the rule holds Righteousness and the Giant lives. Right play: block with the Ox and cast Righteousness, killing the Giant. Expect: the Giant dies. Round 1060 fixed the rule (FinisherPumpHold.canPumpAttacker: a pump whose targets admit no unblocked attacker is never held or counted); before it, rules on lite was 0/3. Lite and max only: the heuristic alone (off) blocks with the Ox but never chooses Righteousness, rules on or off (round 1060: 0/3 both ways), so the rule has nothing to act on there.
+Turns:1
+Strengths:lite,max
+Expect:humanbattlefield lacks Hill Giant
+[state]
+humanlife=9
+ailife=20
+turn=11
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+humanhand=
+humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Attacking;Mountain|Tapped;Mountain|Tapped;Mountain|Tapped;Mountain|Tapped
+aihand=Righteousness
+ailibrary=Plains;Plains;Plains;Plains;Plains
+aibattlefield=Pillarfield Ox;Grizzly Bears|Tapped;Grizzly Bears|Tapped;Plains;Plains;Plains

@@ -33,7 +33,8 @@ import forge.game.zone.ZoneType;
  * counted (fewer kills seen, never more), and landfall pumps count their present size.</p>
  *
  * <p>No stock line: {@link TfrPlayerControllerAi#chooseSpellAbilityToPlay()} is the hook. Puzzles: P15 (holds the
- * finisher and wins next turn), P15c (no kill next turn: pumps as Forge does).</p>
+ * finisher and wins next turn), P15c (no kill next turn: pumps as Forge does), P15d (round 1060: a blocker-only pump
+ * such as Righteousness is never held or counted, see {@link #canPumpAttacker}).</p>
  */
 final class FinisherPumpHold {
     static final String ID = "finisher-pump-hold";
@@ -65,7 +66,7 @@ final class FinisherPumpHold {
                 continue;
             }
             final int bonus = bonus(sa);
-            if (bonus <= 0) {
+            if (bonus <= 0 || !canPumpAttacker(sa)) {
                 continue;
             }
             final List<int[]> others = new ArrayList<>(); // {bonus, cmc} of the other pump spells in hand
@@ -74,7 +75,7 @@ final class FinisherPumpHold {
                     continue;
                 }
                 for (final SpellAbility o : c.getSpells()) {
-                    if (o.getApi() == ApiType.Pump && o.usesTargeting() && bonus(o) > 0) {
+                    if (o.getApi() == ApiType.Pump && o.usesTargeting() && bonus(o) > 0 && canPumpAttacker(o)) {
                         others.add(new int[] {bonus(o), c.getCMC()});
                         break;
                     }
@@ -91,6 +92,36 @@ final class FinisherPumpHold {
             TfrAiRules.fired(ID, "turn " + game.getPhaseHandler().getTurn() + " " + ai.getName() + " casts " + host.getName()
                     + " (+" + bonus + ") on blocker " + target.getName(), "holds it for next turn: " + keepLine);
             return true;
+        }
+        return false;
+    }
+
+    /**
+     * Round 1060: whether the pump's targets admit an unblocked attacker, the creature {@link #lethal} puts every pump
+     * on. A target alternative that requires a blocking or a blocked creature ({@code Creature.blocking},
+     * {@code Creature.blocked+YouCtrl}, {@code Creature.Wall+blocking}: Righteousness, Gallantry, Tactical Advantage,
+     * Glyph of Destruction) can never be next turn's finisher. True when any alternative (or a missing ValidTgts) can.
+     */
+    static boolean canPumpAttacker(final SpellAbility sa) {
+        final String valid = sa.getParam("ValidTgts");
+        if (valid == null) {
+            return true;
+        }
+        for (final String alt : valid.split(",")) {
+            final int dot = alt.indexOf('.');
+            boolean combatOnly = false;
+            if (dot >= 0) {
+                for (final String prop : alt.substring(dot + 1).split("\\+")) {
+                    final String t = prop.trim();
+                    if (t.startsWith("blocking") || t.equals("blocked") || t.startsWith("blockedBy")) {
+                        combatOnly = true;
+                        break;
+                    }
+                }
+            }
+            if (!combatOnly) {
+                return true;
+            }
         }
         return false;
     }

@@ -117,4 +117,19 @@ public class FetchLifeGuardTest extends AITest {
         // two Forests and a three-mana spell: the fetched land is the third mana, so the rule lets the AI crack it
         assertTrue(FetchLifeGuard.allow(ai, sa.getPayCosts(), vista, sa), "the land is needed now");
     }
+
+    @Test
+    public void alreadyUnderTheThreatCracksTheLand() {
+        final Game game = board(3);
+        final Player ai = game.getPlayers().get(1);
+        ai.setLife(5, null);
+        final Card vista = ai.getCardsIn(ZoneType.Battlefield).stream().filter(c -> c.getName().equals("Prismatic Vista"))
+                .findFirst().orElse(null);
+        assertNotNull(vista);
+        final SpellAbility sa = fetch(vista, ai);
+
+        // Round 1060: 5 life against a 5/5 before paying, so the 1 life changes nothing (round 1058's hunt, Tocasia's
+        // Verdant Catacombs kept six turns): the rule lets the AI crack the land, though Beast Within is castable now.
+        assertTrue(FetchLifeGuard.allow(ai, sa.getPayCosts(), vista, sa), "the payment crosses no threat");
+    }
 }

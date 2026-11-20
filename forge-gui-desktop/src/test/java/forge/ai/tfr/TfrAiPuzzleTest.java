@@ -57,6 +57,7 @@ import static org.testng.Assert.fail;
  *   round 1050);</li>
  *   <li>{@code RulesOff:pass|fail} or per strength {@code RulesOff:off=fail,lite=fail,max=pass}: what the puzzle does
  *   with the rules off (default pass). With the rules on every puzzle must pass every run.</li>
+ *   <li>{@code Strengths:lite,max}: play the puzzle only at these strengths (default all; round 1060, P15d).</li>
  * </ul>
  * A puzzle expected to fail with the rules off that passes every run is upstream fixing what the rule covers: the test
  * fails with "retire" so the merge round sees it (merge protocol in {@code CORE_ENGINE_CHANGES.md}).
@@ -96,6 +97,9 @@ public class TfrAiPuzzleTest extends AITest {
                 }
                 final Map<String, List<String>> sec = FileSection.parseSections(Files.readAllLines(f.toPath(), StandardCharsets.UTF_8));
                 for (final String mc : strengths) {
+                    if (!playsAt(sec, mc.trim())) {
+                        continue;
+                    }
                     final int on = play(f, sec, mc.trim(), true, runs);
                     final int off = play(f, sec, mc.trim(), false, runs);
                     final boolean offFails = "fail".equals(rulesOff(sec, mc.trim()));
@@ -152,6 +156,19 @@ public class TfrAiPuzzleTest extends AITest {
             }
         }
         return "pass";
+    }
+
+    /**
+     * Round 1060: whether the puzzle plays at this strength. {@code Strengths:lite,max} limits it to those (for a
+     * puzzle whose situation the heuristic alone never reaches, so the rule has nothing to act on there); none means all.
+     */
+    static boolean playsAt(final Map<String, List<String>> sec, final String mc) {
+        for (final String m : sec.get("metadata")) {
+            if (m.startsWith("Strengths:")) {
+                return Arrays.stream(m.substring(10).split(",")).map(String::trim).anyMatch(mc::equals);
+            }
+        }
+        return true;
     }
 
     /** Plays the puzzle {@code runs} times; returns how many runs met every Expect line. */

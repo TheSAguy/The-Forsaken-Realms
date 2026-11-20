@@ -1,0 +1,17 @@
+[metadata]
+Name:P20b - a fetchland is cracked when the AI is already under the board's damage (round 1058)
+Description:Found by round 1058's hunt (wl-cur-2 g107, Tocasia T15-T20): fetch-life-guard kept Verdant Catacombs for six turns at 12 life against 12 on-board damage, then at 5-6 against 18, though the life payment changed nothing (the AI was already at or under the damage before paying; its blockers held). Here the AI is at 5, the opponent's three Grizzly Bears show 6, and the AI's three Wall of Wood (0/3) hold them. The AI has three lands and the Catacombs, Thragtusk (5) in hand and a Forest on top of its library: cracking now makes next turn's Forest the fifth land. Expect: Thragtusk on the battlefield after the AI's next turn. Round 1058 result: 3/3 at lite on the current build even with the rule firing on turns 9-11, because its neededNow exception cracks the land on the turn Thragtusk becomes castable. So this is a GUARD for a fix to the already-dead case (it must keep passing), not a failing proof: the dead-on-board hold costs mana only on the opponent's turn and for abilities, which neededNow does not see. Round 1060 fixed the rule (keep the land only when the payment crosses the threat: life > threat and life after <= threat), so the rule no longer fires here; the puzzle guards that the Catacombs still gets Thragtusk cast.
+Turns:3
+Expect:aibattlefield has Thragtusk
+[state]
+humanlife=20
+ailife=5
+turn=9
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Plains;Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Grizzly Bears;Grizzly Bears;Grizzly Bears;Plains;Plains
+aihand=Thragtusk
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest
+aibattlefield=Verdant Catacombs;Forest;Forest;Swamp;Wall of Wood;Wall of Wood;Wall of Wood

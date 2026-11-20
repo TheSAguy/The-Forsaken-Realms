@@ -13,12 +13,14 @@ versionCode 13000, `RELEASE_NOTES_v1.30.md`, GUIDE's What's New in 1.30, the Dis
 reset by round 1054's follow-up 2). Unreleased for 1.31: round 1055 (fetch-life-guard costs a hand spell with no
 activating player; the RC's caught NPE), round 1056 (a New quest's timer, the raid page's Show Map, the primer's Game
 button by duel layout), round 1057 (an Inn tournament keeps the player's match across a walk out during the AI
-simulation; logs-1119b P2-6's crash). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
+simulation; logs-1119b P2-6's crash), round 1060 (finisher-pump-hold skips blocker-only pumps such as Righteousness;
+fetch-life-guard keeps a fetchland only when the payment crosses the board's damage; puzzles P15d and P20b, the puzzle
+test's `Strengths:` line). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
 Forge 2.0.17-SNAPSHOT; round 769's R1-R4 still keep TFR's synchronous auto save, eager shops, Inn events and place
 entry; bosses keep the player's AI setting through `bossAiFollowsSetting`; the TFR AI rules and their stock hooks, round
 1018); next merge from upstream after `d9ae6615afc` (its first commit is `2d8fef80a0a`, #12942, pain lands);
 BASE_INSTALL is that daily, so packages need no `--allow-base-mismatch`. Next version: 1.31 / 13100. Next free round:
-1058. The agent profile's window is
+1061 (1058 was the misplay hunt, notes only; 1059 is taken). The agent profile's window is
 1280x720 - at 3840x2160 it covered the screen, got minimized, and a minimized game stops (the bridge times out, shots
 come back 1x1). Agent games keep their own LOCALAPPDATA cache (round 860). Log sharing (round 698) posts to Discord
 through a webhook kept OUT of git in `C:\TFR\secrets\discord_log_webhook.txt` - never commit it; the packager and
