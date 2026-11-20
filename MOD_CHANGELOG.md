@@ -14264,6 +14264,54 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1065: the trick fixes log once a turn, from the real decision only, with a per-duel count (2026-11-19)
+
+Log review logs-1119c (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119c.md`, "Proposed fix rounds"): the F1 trick allowance
+(rounds 1035, 1036) logged `[TFR-AiFix] trick-block` / `trick-attack` once per game, turn and attacker-blocker pair, so a
+big board logged every pair, and most lines came from combat predictions
+(`AiAttackController.notNeededAsBlockers -> ComputerUtil.predictNextCombat -> AiBlockController.getSafeBlockers`), not
+the real block. In the 1.30 Hard best-of-3 against Agatha (Master), `forge.20261119-164511.log`: **669 of 3,929 lines**
+(537 `trick-block`, 132 `trick-attack`), 176 in turn 12 alone. Logging only: **no AI decision changes.**
+
+Files: `forge-ai/src/main/java/forge/ai/tfr/TfrAiRules.java` (new `stockFixPerTurn`, `duelFixSummary`,
+`resetDuelFixes`), `AiBlockController.java` / `AiAttackController.java` / `AiController.java` (STOCK, see
+`CORE_ENGINE_CHANGES.md`), `forge-gui-mobile/src/forge/adventure/util/SessionLog.java` (two lines), new test
+`forge-gui-desktop/src/test/java/forge/ai/tfr/TfrAiFixLogTest.java`; outside the repo,
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1020\tools\duel_table.py` reads the new line.
+
+- **Only the real declaration logs.** `AiController.declareBlockersFor` and `declareAttackers` build their controller
+  with `.forRealDecision()`; every other controller (`predictNextCombat`, `getPredictedCombat`, `shouldPumpCard`, ...)
+  is a prediction. In a prediction the trick fix still decides exactly as before; it only skips the log call.
+- **One line per game, turn and kind.** `stockFixPerTurn(player, kind, pair, Supplier<String>)`: each new pair in a game
+  and turn is a hit (counted under `fix:<kind>` and for the duel); only the turn's first hit of each kind prints
+  `[TFR-AiFix] <kind> turn N <player> <what>`, same format as before. Kinds: `trick-block`, `trick-attack`,
+  `trick-team`. The other stock fixes (`equip-*`, `temp-token`, ...) keep `stockFix`, per card.
+- **The per-duel line**, printed by `SessionLog.onDuelEnd` after `[TFR-AiCap] this duel:` and before `[TFR-AiDuel]` /
+  `[TFR-Duel]`, only when a kind hit: `[TFR-AiFix] this duel: trick-block 41, trick-attack 7`. The count is reset when
+  a `DuelScene` opens, so an AI-only game (an Inn tournament's simulation) does not add to it. A best-of-3 is one duel.
+- **The line is built only when it prints** (a lambda). Per call, timed by `TfrAiFixLogTest.perCallCost` (200,000
+  calls, two runs on this machine): before, 302 to 626 ns (the line and key built every time, then the synchronized
+  dedupe map); after, inside a prediction 0 to 20 ns (a boolean field); after, in the real block for a pair already
+  counted this turn, 70 to 122 ns (the pair key and a set lookup). The timeouts inside the trick check
+  (`getSafeBlockers -> canDestroyBlocker`) are the combat math, which this round does not touch.
+- **duel_table.py:** `[TFR-AiFix] this duel:` counts replace the line counts of those kinds for the duel (its "Lines"
+  column then reads hits). Old logs without the line count as before.
+- **Line counts:** the Agatha log's 669 trick lines would be at most 33 (its distinct game, turn and kind triples),
+  fewer once the prediction-only turns drop out, plus one summary line for the duel. Agent duel: see below.
+
+Proof: `TfrAiFixLogTest` (3 tests: one line per game, turn and kind with every hit counted and the line built only when
+printed; an unflagged `AiBlockController` neither logs nor counts while `.forRealDecision()` does; the cost figures).
+`TfrAiPuzzleTest` at off and lite: all 103 rows `ok` (52 puzzles; the rules-off FAILs are the puzzles' own
+`RulesOff:fail`). Agent game at 50x (logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1065\`, round classes ahead of the
+agent jar): four duels, each with its summary line. Rattling Bones (a skeleton deck, 18 turns): 4 trick lines and
+`[TFR-AiFix] this duel: trick-block 3, trick-attack 4` (the one turn-16 `trick-block` line stood for 3 hits); Badger
+(Adept, 25 turns): 13 lines, `trick-attack 52`; Badger (22 turns): 6 lines, `trick-attack 16`. Each agent log was
+219 to 236 lines for the whole launch. No true token swarm was reached (other enemies kept stepping into the walk),
+so the biggest-board shape is proven by the unit test and the Agatha count above, not by an agent duel.
+
+Not done: max puzzle strength (round 1062's bench JVMs were running); whether `trick-block` makes the AI too timid on
+wide boards stays the next AI round's question (logs-1119c).
+
 ## Round 1062: the AI regression gate - 400 fixed games on the previous package and the merged build, a standing merge step (2026-11-19)
 
 Rounds 1050 and 1052 were engine-merge AI regressions found by luck in player logs, and round 1058's misplay hunt found

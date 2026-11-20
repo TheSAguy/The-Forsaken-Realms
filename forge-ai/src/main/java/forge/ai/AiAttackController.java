@@ -87,6 +87,15 @@ public class AiAttackController {
     private Player trickAllowanceOf = null;
     private int trickAllowance = 0;
 
+    // TFR round 1065: true only for the attack AiController declares, so a prediction never logs a trick fix
+    private boolean realDecision = false;
+
+    /** TFR round 1065: this controller makes the real attack (AiController.declareAttackers), not a prediction. */
+    public AiAttackController forRealDecision() {
+        realDecision = true;
+        return this;
+    }
+
     /** The +N/+N the defending player may give a blocker, with TRICK_ALLOWANCE_ON_ATTACK on; 0 otherwise. */
     private int attackTrickAllowance() {
         if (nextTurn || defendingOpponent == null || !ai.getController().isAI()
@@ -1502,10 +1511,12 @@ public class AiAttackController {
                     || ComputerUtilCombat.canDestroyBlocker(ai, blocker, attacker, combat, false, false, 0, trick)) {
                 return false;
             }
-            forge.ai.tfr.TfrAiRules.stockFix(ai, "trick-attack:" + attacker.getId() + ":" + blocker.getId(),
-                    "counts " + attacker + " as killed by " + blocker + " at +" + trick + "/+" + trick + " ("
-                            + defendingOpponent.getName() + ": " + defendingOpponent.getCardsIn(ZoneType.Hand).size()
-                            + " cards in hand, mana open)");
+            if (realDecision) { // TFR round 1065: once a turn from the real attack, the line built only when it prints
+                forge.ai.tfr.TfrAiRules.stockFixPerTurn(ai, "trick-attack", attacker.getId() + ":" + blocker.getId(),
+                        () -> "counts " + attacker + " as killed by " + blocker + " at +" + trick + "/+" + trick + " ("
+                                + defendingOpponent.getName() + ": " + defendingOpponent.getCardsIn(ZoneType.Hand).size()
+                                + " cards in hand, mana open)");
+            }
             return true;
         }
 

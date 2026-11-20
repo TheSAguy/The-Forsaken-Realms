@@ -80,6 +80,15 @@ public class AiBlockController {
         ai = p;
     }
 
+    // TFR round 1065: true only for the block AiController declares, so a combat prediction never logs a trick fix
+    private boolean realDecision = false;
+
+    /** TFR round 1065: this controller makes the real block (AiController.declareBlockersFor), not a prediction. */
+    public AiBlockController forRealDecision() {
+        realDecision = true;
+        return this;
+    }
+
     // finds the creatures able to block the attacker
     private static List<Card> getPossibleBlockers(final Combat combat, final Card attacker, final List<Card> blockersLeft, final boolean solo) {
         final List<Card> blockers = new ArrayList<>();
@@ -146,11 +155,13 @@ public class AiBlockController {
         if (blockerValue <= attackerValue) {
             return false;
         }
-        forge.ai.tfr.TfrAiRules.stockFix(ai, "trick-block:" + blocker.getId() + ":" + attacker.getId(),
-                "won't call " + blocker + " (value " + blockerValue + ") a safe block on " + attacker + " (value "
-                        + attackerValue + "): it dies to a +" + trick + "/+" + trick + " trick ("
-                        + attacker.getController().getName() + ": " + attacker.getController().getCardsIn(ZoneType.Hand).size()
-                        + " cards in hand, mana open)");
+        if (realDecision) { // TFR round 1065: once a turn from the real block, the line built only when it prints
+            forge.ai.tfr.TfrAiRules.stockFixPerTurn(ai, "trick-block", blocker.getId() + ":" + attacker.getId(),
+                    () -> "won't call " + blocker + " (value " + blockerValue + ") a safe block on " + attacker + " (value "
+                            + attackerValue + "): it dies to a +" + trick + "/+" + trick + " trick ("
+                            + attacker.getController().getName() + ": " + attacker.getController().getCardsIn(ZoneType.Hand).size()
+                            + " cards in hand, mana open)");
+        }
         return true;
     }
 
@@ -188,11 +199,14 @@ public class AiBlockController {
         // TFR round 1036: a team pump the attacking player has shown grows every unblocked attacker, not one
         final int team = teamTrickAllowance(attacking) * unblocked;
         if (team > trick) {
-            forge.ai.tfr.TfrAiRules.stockFix(ai, "trick-team:" + unblocked,
-                    "counts " + team + " more damage in the danger check: " + attacking.getName()
-                            + " has shown a +" + teamTrickAllowance(attacking) + " team pump, " + unblocked
-                            + " attackers unblocked (" + attacking.getCardsIn(ZoneType.Hand).size()
-                            + " cards in hand, mana open)");
+            if (realDecision) { // TFR round 1065: as trick-block
+                final int open = unblocked;
+                forge.ai.tfr.TfrAiRules.stockFixPerTurn(ai, "trick-team", String.valueOf(open),
+                        () -> "counts " + team + " more damage in the danger check: " + attacking.getName()
+                                + " has shown a +" + teamTrickAllowance(attacking) + " team pump, " + open
+                                + " attackers unblocked (" + attacking.getCardsIn(ZoneType.Hand).size()
+                                + " cards in hand, mana open)");
+            }
             return team;
         }
         return trick;

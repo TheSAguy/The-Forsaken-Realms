@@ -1577,7 +1577,7 @@ public class AiController {
         Object limit = null;
         try {
             // constructed before arming and inside the try: a throwing constructor can no longer leak begin()/arm()
-            final AiBlockController block = new AiBlockController(defender, defender != player);
+            final AiBlockController block = new AiBlockController(defender, defender != player).forRealDecision(); // TFR round 1065
             limit = AITimeoutTracker.arm(AITimeoutTracker.deadlineNanos(id, timeoutNanos), false);
             try {
                 // When player != defender, AI should declare blockers for its benefit.
@@ -1728,7 +1728,7 @@ public class AiController {
             return;
         }
         // 12/2/10(sol) the decision making here has moved to getAttackers()
-        final AiAttackController aiAtk = new AiAttackController(attacker);
+        final AiAttackController aiAtk = new AiAttackController(attacker).forRealDecision(); // TFR round 1065
         final long id = AITimeoutTracker.key(game.getId(), player.getId());
         final long timeoutNanos = TimeUnit.SECONDS.toNanos(game.getAITimeout());
         AITimeoutTracker.begin(id, timeoutNanos);

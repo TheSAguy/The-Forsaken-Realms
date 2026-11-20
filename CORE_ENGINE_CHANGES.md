@@ -35,6 +35,26 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1065 - the trick fixes log once a turn, from the real decision only (logs-1119c)
+- `forge-ai/src/main/java/forge/ai/AiBlockController.java` (STOCK, already TFR-edited by rounds 1024, 1034, 1035, 1036):
+  new private field `realDecision` and public `forRealDecision()` (returns `this`); `diesToTrick` and `trickDamage`
+  call `TfrAiRules.stockFixPerTurn` (a lambda for the line) only when `realDecision` is set, in place of the eager
+  `stockFix` call. The decision itself is unchanged. Marked `TFR round 1065`.
+- `forge-ai/src/main/java/forge/ai/AiAttackController.java` (STOCK, TFR-edited by round 1035): the same field and
+  setter; `SpellAbilityFactors.diesToBlockerTrick` logs through `stockFixPerTurn` only when set. Marked
+  `TFR round 1065`.
+- `forge-ai/src/main/java/forge/ai/AiController.java` (STOCK): `declareBlockersFor` and `declareAttackers` build their
+  controller with `.forRealDecision()` (one call appended on each constructor line, marked `TFR round 1065`).
+  Every other `new AiBlockController` / `new AiAttackController` (`ComputerUtil.predictNextCombat`,
+  `getPredictedCombat`, `ComputerUtilCard.shouldPumpCard`, ...) is a prediction and stays unflagged.
+- TFR's own files: `TfrAiRules.stockFixPerTurn` / `duelFixSummary` / `resetDuelFixes`, two lines in `SessionLog.java`,
+  new test `forge-gui-desktop/src/test/java/forge/ai/tfr/TfrAiFixLogTest.java`.
+- **On a merge:** if upstream rewrites one of the two `AiController` methods, put `.forRealDecision()` back on the
+  controller it declares with; without it the trick fixes still decide, they only stop logging (the puzzle suite
+  does not notice: no puzzle expects a `fix:trick-*` count, `TfrAiFixLogTest.aCombatPredictionNeitherLogsNorCounts`
+  does). If upstream drops `diesToTrick` / `diesToBlockerTrick` (upstream PR drafts of rounds 1035/1036), drop the
+  calls with them.
+
 ### Round 1066 - a won best-of-3 no longer costs the lost game's ante card (logs-1119c P3-41)
 - `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, already TFR-edited): in `GameEnd`, inside
   `if (anteResult != null && !drawn)` and before the `eventData` branch, one call

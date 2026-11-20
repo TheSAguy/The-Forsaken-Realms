@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import forge.ai.AIOption;
 import forge.ai.LobbyPlayerAi;
@@ -367,6 +368,74 @@ public final class TfrAiRules {
         final String kind = colon < 0 ? key : key.substring(0, colon);
         FIRES.computeIfAbsent("fix:" + kind, k -> new AtomicInteger()).incrementAndGet();
         System.out.println("[TFR-AiFix] " + kind + " turn " + turn + " " + p.getName() + " " + what);
+    }
+
+    /** Round 1065: the fix kinds {@link #stockFixPerTurn} serves, in the order of the per-duel summary line. */
+    static final List<String> SUMMARY_KINDS = List.of("trick-block", "trick-attack", "trick-team");
+
+    /** Round 1065: game:turn:kind -> the pairs already counted that turn (a few game-turns kept, for parallel games). */
+    private static final Map<String, Set<String>> TURN_HITS = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<String, Set<String>> e) {
+            return size() > 32;
+        }
+    };
+
+    /** Round 1065: the hits per kind since the last {@link #duelFixSummary()} (or {@link #resetDuelFixes()}). */
+    private static final Map<String, Integer> DUEL_HITS = new LinkedHashMap<>();
+
+    /**
+     * Round 1065 (logs-1119c: 669 trick lines, 17% of one log): a stock fix asked for every attacker-blocker pair of a
+     * big board. Each new pair in a game and turn is a hit, counted for {@link #duelFixSummary()} and under
+     * {@code fix:<kind>}; the {@code [TFR-AiFix] <kind>} line prints once per game, turn and kind, for the first hit.
+     * The caller passes the line as a supplier, so it is only built when it prints. Callers ask only from the real
+     * declaration (AiController's declareAttackers / declareBlockersFor), not from a combat prediction. Never inside
+     * a game copy.
+     */
+    public static void stockFixPerTurn(final Player p, final String kind, final String pair, final Supplier<String> what) {
+        if (p == null || p.getGame().isSimulationCopy()) {
+            return;
+        }
+        final int turn = p.getGame().getPhaseHandler().getTurn();
+        final String gameTurnKind = p.getGame().getId() + ":" + turn + ":" + kind;
+        final boolean first;
+        synchronized (TURN_HITS) {
+            final Set<String> pairs = TURN_HITS.computeIfAbsent(gameTurnKind, k -> new java.util.HashSet<>());
+            if (!pairs.add(pair)) {
+                return;
+            }
+            first = pairs.size() == 1;
+            DUEL_HITS.merge(kind, 1, Integer::sum);
+        }
+        FIRES.computeIfAbsent("fix:" + kind, k -> new AtomicInteger()).incrementAndGet();
+        if (first) {
+            System.out.println("[TFR-AiFix] " + kind + " turn " + turn + " " + p.getName() + " " + what.get());
+        }
+    }
+
+    /**
+     * Round 1065: {@code [TFR-AiFix] this duel: trick-block N, trick-attack M, trick-team K} (the kinds with a hit) since
+     * the last call, or null when none hit. SessionLog prints it once per duel, before the duel's {@code [TFR-Duel]}.
+     */
+    public static String duelFixSummary() {
+        final StringBuilder sb = new StringBuilder();
+        synchronized (TURN_HITS) {
+            for (final String kind : SUMMARY_KINDS) {
+                final Integer n = DUEL_HITS.get(kind);
+                if (n != null && n > 0) {
+                    sb.append(sb.length() == 0 ? "" : ", ").append(kind).append(' ').append(n);
+                }
+            }
+            DUEL_HITS.clear();
+        }
+        return sb.length() == 0 ? null : "[TFR-AiFix] this duel: " + sb;
+    }
+
+    /** Round 1065: a duel starts; hits from games before it (an AI-only game) don't count for it. */
+    public static void resetDuelFixes() {
+        synchronized (TURN_HITS) {
+            DUEL_HITS.clear();
+        }
     }
 
     /**

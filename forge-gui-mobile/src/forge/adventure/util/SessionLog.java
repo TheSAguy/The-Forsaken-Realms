@@ -45,6 +45,8 @@ import java.util.Set;
  *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it.</li>
  * <li>{@code [TFR-AiDuel]} round 1063: just before each {@code [TFR-Duel]} line, the AI seat's held cards, idle turns,
  *     caught AI errors and end state ({@link forge.ai.tfr.AiDuelWatch}).</li>
+ * <li>{@code [TFR-AiFix] this duel:} round 1065: before {@code [TFR-AiDuel]}, the hits of the stock trick fixes
+ *     (trick-block, trick-attack, trick-team) that log one line a turn; absent when none hit.</li>
  * <li>{@code [TFR-Towns]} the held towns and their specialties after each load; {@code taken:} for each town won.</li>
  * <li>{@code [TFR-Perf] save / load} timings.</li>
  * <li>{@code [TFR-Error]} for exceptions Forge.java used to swallow without Sentry, with the trail of the last scenes.</li>
@@ -227,6 +229,9 @@ public final class SessionLog {
             String aiCap = forge.ai.LiteTurnCap.duelSummary(); // round 924
             if (aiCap != null)
                 System.out.println(aiCap);
+            String aiFix = forge.ai.tfr.TfrAiRules.duelFixSummary(); // round 1065: the trick fixes' hits this duel
+            if (aiFix != null)
+                System.out.println(aiFix);
             int aiTimeouts = forge.ai.LiteTurnCap.takeDuelTimeouts(); // round 1020
             String aiDuel = forge.ai.tfr.AiDuelWatch.duelLine(human); // round 1063: the AI seat, before its [TFR-Duel]
             if (aiDuel != null)
@@ -432,6 +437,7 @@ public final class SessionLog {
             duelStartedAt = System.currentTimeMillis();
             MemoryWatch.onDuel(); // round 898
             forge.ai.tfr.AiDuelWatch.arm(); // round 1063: the [TFR-AiDuel] line watches this duel's AI seats
+            forge.ai.tfr.TfrAiRules.resetDuelFixes(); // round 1065: the [TFR-AiFix] this duel: line counts this duel only
         }
         if (scene instanceof forge.adventure.scene.GameScene)
             SpriteSweep.onWorldMap(); // round 969: unload enemy atlases nothing draws from any more
