@@ -14264,6 +14264,28 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1068: [TFR-Duel] names how a duel ended - reason= for every loss kind, via= the card (2026-11-20)
+
+Log review finding P3-42 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1120.md`): 465855fc won two turn-6 Custom(Insane) duels
+with the enemy at 54/57 and 158/161 life, and both logged `reason=other`, so the review could not tell a strong combo
+from a broken interaction. `SessionLog.lossReason` gave only four `GameLossReason` values a word of their own. Logging
+only, no gameplay change. Files: `forge-gui-mobile/src/forge/adventure/util/SessionLog.java` (TFR's own file, so no
+`CORE_ENGINE_CHANGES.md` entry) and new `forge-gui-mobile/test/forge/adventure/util/DuelLossReasonTest.java`.
+
+- **reason=:** `life`, `conceded`, `decked` and `poison` are unchanged (tally scripts read them). New: `altwin`
+  (`OpponentWon`, an opponent's alternate win), `spell` (`SpellEffect`, a "loses the game" effect), `commander`
+  (`CommanderDamage`) and `draw` (`IntentionalDraw`). `other` now means only a value upstream adds later; a drawn duel
+  still logs `reason=other`, as before.
+- **via="card":** last on the line, after `deck=`, when the outcome names a card; quoted like `enemy=`, since card names
+  have spaces. The loser's `PlayerOutcome.loseConditionSpell` holds it for both kinds (`GameAction` copies the winner's
+  `altWinSourceName` into the loser's `OpponentWon` loss; `GameLossEffect` passes the host card for `SpellEffect`); the
+  winner's `altWinSourceName` is the fallback. No field when no card is named (life, decked, commander damage, a
+  concession) and none on a drawn duel. Example: `... deck=81e43a0f via="Felidar Sovereign"`.
+- **Proof:** `mvn -o -q -pl forge-gui-mobile -am test -Dtest=DuelLossReasonTest,PlayerDeckLogTest
+  -Dsurefire.failIfNoSpecifiedTests=false`, exit 0; `DuelLossReasonTest` 3/3 (one case per enum value, a guard that no
+  enum value falls to `other`, and seven `via=` cases), `PlayerDeckLogTest` 3/3. No agent duel was run (optional in the
+  brief); the first alternate win in a 1.31 log is the live check.
+
 ## Round 1067: the player's duel deck in the log - [TFR-PlayerDeck] and deck= on [TFR-Duel] (2026-11-20)
 
 From the user's "What more can we do to improve the AI duel capability?" (a main-thread pick). Every AI misplay hunt

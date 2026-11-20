@@ -43,7 +43,8 @@ import java.util.Set;
  * <li>{@code [TFR-Duel]} one line per duel: result, enemy, where, day, turns, both lives, mulligans, seconds; since round
  *     1020 also difficulty, ai (profile), mc (off/lite/max), aiRules, aiTimeouts and enemyTier, at the end; round 1047 reason=; round
  *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it; round
- *     1067 deck= (the player's deck hash) after those.</li>
+ *     1067 deck= (the player's deck hash) after those; round 1068 via="card" last, the card behind an alternate win
+ *     or a "loses the game" spell, when the outcome names one.</li>
  * <li>{@code [TFR-PlayerDeck]} round 1067: just before a {@code [TFR-Duel]} line, the player's deck as card names and
  *     counts, when it is not the deck last printed this launch ({@link PlayerDeckLog}).</li>
  * <li>{@code [TFR-AiDuel]} round 1063: just before each {@code [TFR-Duel]} line, the AI seat's held cards, idle turns,
@@ -254,12 +255,17 @@ public final class SessionLog {
             int turns = -1, mulligans = -1;
             String life = "?", enemyLife = "?";
             forge.game.player.GameLossReason lossReason = null; // round 1047: the loser's, read below
+            forge.game.player.PlayerOutcome loserOutcome = null, winnerOutcome = null; // round 1068: for via=
             if (game != null) {
                 turns = game.getPhaseHandler().getTurn();
                 // registered players, not getPlayers(): the loser has already left getPlayers() (round 802)
                 for (Player p : game.getRegisteredPlayers()) {
-                    if (p.getOutcome() != null && p.getOutcome().lossState != null && lossReason == null)
+                    if (p.getOutcome() != null && p.getOutcome().lossState != null && lossReason == null) {
                         lossReason = p.getOutcome().lossState;
+                        loserOutcome = p.getOutcome();
+                    }
+                    if (p.getOutcome() != null && p.getOutcome().altWinSourceName != null && winnerOutcome == null)
+                        winnerOutcome = p.getOutcome();
                     String l = p.getLife() + "/" + p.getStartingLife();
                     if (p.getRegisteredPlayer() == human) {
                         life = l;
@@ -277,8 +283,12 @@ public final class SessionLog {
                     if (e.getKey() == human)
                         mulligans = e.getValue().getMulliganCount();
                     forge.game.player.PlayerOutcome po = e.getValue().getOutcome();
-                    if (po != null && po.lossState != null && lossReason == null)
+                    if (po != null && po.lossState != null && lossReason == null) {
                         lossReason = po.lossState;
+                        loserOutcome = po;
+                    }
+                    if (po != null && po.altWinSourceName != null && winnerOutcome == null)
+                        winnerOutcome = po;
                 }
                 // The usual case: HostedMatch has already let go of the game. The match screen keeps its view.
                 GameView view = MatchController.instance.getGameView();
@@ -299,7 +309,8 @@ public final class SessionLog {
                     + aiFields(enemy, game, match, human, aiTimeouts) // round 1020: new fields go at the end only
                     + " reason=" + (drawn ? "other" : lossReason(lossReason)) // round 1047: how the loser lost
                     + counterFields(human) // round 1061: the player's counterspells, after reason=
-                    + deckField); // round 1067: the player's deck hash, after counterKinds=
+                    + deckField // round 1067: the player's deck hash, after counterKinds=
+                    + (drawn ? "" : viaField(loserOutcome, winnerOutcome))); // round 1068: the card that ended it
         } catch (Exception e) {
             System.out.println("[TFR-Duel] line failed: " + e);
         }
@@ -370,9 +381,10 @@ public final class SessionLog {
     }
 
     /**
-     * Round 1047: the loser's GameLossReason as one word - life, conceded, decked, poison, or other (a spell's own loss,
-     * commander damage, a draw); "?" when the game kept no outcome. Concessions were invisible before: a duel conceded at
-     * full life read like any other loss (the new-player study, notes\newplayer-1118.md).
+     * Round 1047: the loser's GameLossReason as one word - life, conceded, decked, poison; round 1068 (logs-1120 P3-42)
+     * split the old "other" into altwin (an opponent's alternate win), spell (a "loses the game" effect), commander and
+     * draw. "other" stays for a value added upstream later; "?" when the game kept no outcome. Concessions were
+     * invisible before round 1047: a duel conceded at full life read like any other loss (notes\newplayer-1118.md).
      */
     static String lossReason(forge.game.player.GameLossReason r) {
         if (r == null)
@@ -382,8 +394,27 @@ public final class SessionLog {
             case Conceded:        return "conceded";
             case Milled:          return "decked";
             case Poisoned:        return "poison";
+            case OpponentWon:     return "altwin";
+            case SpellEffect:     return "spell";
+            case CommanderDamage: return "commander";
+            case IntentionalDraw: return "draw";
             default:              return "other";
         }
+    }
+
+    /**
+     * Round 1068 (logs-1120 P3-42): " via=\"card\"", the card that ended the duel, or "" when no outcome names one. The
+     * loser's loseConditionSpell holds it for both an alternate win (GameAction copies the winner's altWinSourceName
+     * into the loss) and a "loses the game" spell; the winner's altWinSourceName is the fallback. Quoted like enemy=,
+     * since card names have spaces.
+     */
+    static String viaField(forge.game.player.PlayerOutcome loser, forge.game.player.PlayerOutcome winner) {
+        String card = loser == null ? null : loser.loseConditionSpell;
+        if ((card == null || card.isEmpty()) && winner != null)
+            card = winner.altWinSourceName;
+        if (card == null || card.isEmpty())
+            return "";
+        return " via=\"" + card.replace("\"", "'") + "\"";
     }
 
     /** HostedMatch.startGame's choice: off when the preference is off, else lite on a phone or tablet and max on a PC. */
