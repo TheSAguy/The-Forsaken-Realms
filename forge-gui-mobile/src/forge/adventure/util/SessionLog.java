@@ -42,7 +42,10 @@ import java.util.Set;
  * pause when something changed (Android may never come back): duels, reloads after a loss, days, towns, gold.</li>
  * <li>{@code [TFR-Duel]} one line per duel: result, enemy, where, day, turns, both lives, mulligans, seconds; since round
  *     1020 also difficulty, ai (profile), mc (off/lite/max), aiRules, aiTimeouts and enemyTier, at the end; round 1047 reason=; round
- *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it.</li>
+ *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it; round
+ *     1067 deck= (the player's deck hash) after those.</li>
+ * <li>{@code [TFR-PlayerDeck]} round 1067: just before a {@code [TFR-Duel]} line, the player's deck as card names and
+ *     counts, when it is not the deck last printed this launch ({@link PlayerDeckLog}).</li>
  * <li>{@code [TFR-AiDuel]} round 1063: just before each {@code [TFR-Duel]} line, the AI seat's held cards, idle turns,
  *     caught AI errors and end state ({@link forge.ai.tfr.AiDuelWatch}).</li>
  * <li>{@code [TFR-AiFix] this duel:} round 1065: before {@code [TFR-AiDuel]}, the hits of the stock trick fixes
@@ -236,6 +239,7 @@ public final class SessionLog {
             String aiDuel = forge.ai.tfr.AiDuelWatch.duelLine(human); // round 1063: the AI seat, before its [TFR-Duel]
             if (aiDuel != null)
                 System.out.println(aiDuel);
+            String deckField = deckField(human, watched); // round 1067: may print the [TFR-PlayerDeck] line first
             String result = drawn ? "draw" : winner ? "won" : "lost";
             if (!watched) {
                 duels++;
@@ -294,11 +298,31 @@ public final class SessionLog {
                     + " life=" + life + " enemyLife=" + enemyLife + " mulligans=" + mulligans + " secs=" + secs
                     + aiFields(enemy, game, match, human, aiTimeouts) // round 1020: new fields go at the end only
                     + " reason=" + (drawn ? "other" : lossReason(lossReason)) // round 1047: how the loser lost
-                    + counterFields(human)); // round 1061: the player's counterspells, after reason=
+                    + counterFields(human) // round 1061: the player's counterspells, after reason=
+                    + deckField); // round 1067: the player's deck hash, after counterKinds=
         } catch (Exception e) {
             System.out.println("[TFR-Duel] line failed: " + e);
         }
         QuietStream.flush("this duel"); // round 878
+    }
+
+    /**
+     * Round 1067: " deck=<hash>", the player's duel deck ({@link PlayerDeckLog}), and the {@code [TFR-PlayerDeck]} line
+     * with its cards when that deck was not the last one printed this launch. "-" for a watched duel (the AI played
+     * the player's seat with a guard's or the Deck Tester's deck: not a deck the player brought), "?" when unknown.
+     */
+    private static String deckField(RegisteredPlayer human, boolean watched) {
+        if (watched)
+            return " deck=-";
+        try {
+            String[] h = {"?"};
+            String line = PlayerDeckLog.lineIfNew(human == null ? null : human.getDeck(), h);
+            if (line != null)
+                System.out.println(line);
+            return " deck=" + h[0];
+        } catch (Exception e) {
+            return " deck=?";
+        }
     }
 
     /**

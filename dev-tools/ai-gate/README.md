@@ -66,3 +66,8 @@ it the TFR way (a rule or guard, a puzzle, an upstream PR draft), as rounds 1050
 - `thresholds.json`: the limits.
 - `pairs-wide.txt`: the fixed pair list. Do not regenerate it casually: the thresholds are set on it.
 - `pick_pairs.py`: how it was made (`python pick_pairs.py forge-gui/res <out dir> 1058`).
+- `player_decks.py` (round 1067): the players' duel decks from log zips (`[TFR-PlayerDeck]` lines) as
+  `player-<hash>.dck` files plus `index.tsv` (duels, wins, losses per deck):
+  `python -I player_decks.py <out dir> C:/Users/User/Pictures/Screenshots/LOG`. Not part of the gate. A bench loads them
+  like any enemy deck: put the `.dck` files and the enemy decks under one folder and pass it as `GateHarness`'s deck
+  folder with a pairs file of `player-<hash>.dck | <enemy>.dck` lines.

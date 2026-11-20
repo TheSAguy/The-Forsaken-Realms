@@ -14264,6 +14264,42 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1067: the player's duel deck in the log - [TFR-PlayerDeck] and deck= on [TFR-Duel] (2026-11-20)
+
+From the user's "What more can we do to improve the AI duel capability?" (a main-thread pick). Every AI misplay hunt
+so far (rounds 1018, 1022 and 1058) played enemy deck against enemy deck, because player logs never recorded the deck
+the player brought, while players win 86-93% of real duels. With the decks in the logs, a later round can bench the AI
+against the decks it really faces. Logging only, no gameplay change. Files: new
+`forge-gui-mobile/src/forge/adventure/util/PlayerDeckLog.java` and
+`forge-gui-mobile/test/forge/adventure/util/PlayerDeckLogTest.java`; `SessionLog.java` (TFR's own file, so no
+`CORE_ENGINE_CHANGES.md` entry); new `dev-tools/ai-gate/player_decks.py`, a line in `dev-tools/ai-gate/README.md`.
+Notes and proof: `C:\CLAUDE\PROJECTS\TFR1\notes\r1067\README.md`.
+
+- **The deck line:** `[TFR-PlayerDeck] deck=81e43a0f main=50 | Main: 1 Academy Drake; 4 Artificer's Assistant; ...`,
+  just before a `[TFR-Duel]` line, only when the deck differs from the last one printed this launch. Non-empty
+  sections in `DeckSection` order (`Main`, `Sideboard`, `Commander`, ...) joined by ` | `, cards by `; `, merged by name
+  (two printings are one entry) and sorted. The section names are the `.dck` headers. Card names only: no set, no
+  player name, account or device data.
+- **`deck=` on `[TFR-Duel]`:** the first 8 hex digits of the SHA-1 of the card list, last on the line after round
+  1061's `counterKinds=`, so older parsers keep working. The same cards give the same hash on every device and in every
+  printing; one card changed, or moved to the sideboard, gives a new one. `-` in a watched duel (the AI played the
+  player's seat with a guard's or the Deck Tester's deck), `?` when unknown.
+- **Size:** a 50-card starter is 465 characters; a 60-card deck with 40 distinct names about 870. Worst case, a new deck
+  before each of 30 duels in one launch, adds 26 KB raw and about 1.1 KB zipped to a log whose 15-duel zips run 45 KB;
+  a usual session (one or two decks) adds under 1 KB raw.
+- **Tools:** `dev-tools/ai-gate/player_decks.py OUT_DIR <zips, logs or folders>` writes one `player-<hash>.dck` per
+  deck (the hash re-checked) and `index.tsv` (duels, wins, losses, players per deck); the main thread's
+  `notes\r1020\tools\duel_table.py` (outside the repo) gained a player deck table and reads `--by deck`.
+- **Proof:** `mvn -o -q -pl forge-gui-mobile -am test -Dtest=PlayerDeckLogTest,DuelDeckCountersTest
+  -Dsurefire.failIfNoSpecifiedTests=false`, exit 0, 3/3 and 4/4. Agent game, every duel at 50x, fresh Normal save,
+  Blue Starter: duel 1 printed the deck line and `deck=81e43a0f`; duel 2, same deck, only `deck=81e43a0f`; one
+  Counterspell added, duel 3 printed a new line and `deck=a63ab891` (with `counters=2`). `player_decks.py` rebuilt both
+  `.dck` files from that log, and `GateHarness` loaded `player-a63ab891.dck` against the shipped `ekek.dck` and played
+  a 20-turn game to the end.
+- **Not done:** no player-deck bench or misplay hunt yet (log reviews count distinct decks; at 30+ the hunt is
+  proposed); enemy decks are not logged (they are known data); the `.dck` files carry no set codes, so a bench gets
+  each card's default printing (no gameplay difference).
+
 ## Round 1065: the trick fixes log once a turn, from the real decision only, with a per-duel count (2026-11-19)
 
 Log review logs-1119c (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119c.md`, "Proposed fix rounds"): the F1 trick allowance
