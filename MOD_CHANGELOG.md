@@ -14264,6 +14264,39 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1062: the AI regression gate - 400 fixed games on the previous package and the merged build, a standing merge step (2026-11-19)
+
+Rounds 1050 and 1052 were engine-merge AI regressions found by luck in player logs, and round 1058's misplay hunt found
+two more from the 11.13 merge that shipped in 1.29 and 1.30 (fixed in round 1059). Round 1062 makes round 1058's hunt
+tools a gate that every engine merge runs before it is packaged.
+
+- `dev-tools/ai-gate/` (new): `ai_gate.sh <base> <new> [out dir]` is the one command. Each build is `repo` (the built
+  jar), a game folder or a release zip; every jar is copied (and a game folder's `res`), it refuses `live\`. It plays
+  `pairs-wide.txt` (round 1058's 200 enemy-deck pairs, 2 games each, first seat swapped, Flat MC lite, both seats TFR
+  seats with the rules forced on) in 8 jobs a build through plain `xargs -P`, with 8 JVMs for the machine less the Java
+  already running, then `gate_report.py` prints the diff table and the verdict (exit 0 PASS, 1 FAIL, 2 broken).
+- `GateHarness.java` is round 1058's HuntHarness cut down and made version-proof: a `Proxy` GUI stub instead of the
+  desktop classes (the packaged jar has none), compiled against each build's own jar, a per-game timeout, critic
+  detectors with round 1022's false-positive filters. The hold-streak detector uses round 1063's timing (the AI passing
+  priority in its own main 2 with an empty stack, `GameEventPlayerPriority`): round 1058's end-step check never fired,
+  because Forge refuses every sorcery-speed card on timing there (`C:\CLAUDE\PROJECTS\TFR1\notes\r1063\hunt-held-detector.md`).
+- Shown: games, draws, capped games, mean turns and seconds; 999-pass loops by ability and `[TFR-LoopBreak]` lines;
+  `Caused by` exceptions keyed by class, top frame and first `forge.ai.` frame; Flat MC vetoes by `reason@site`
+  (`-Dflatmc.veto=true`); hold streaks; `[TFR-AiRule]`/`[TFR-AiFix]` counts; critic flags.
+- Judged (`thresholds.json`, set on the A/A run): FAIL on a new exception kind, a new looping ability, a veto kind past
+  base x1.25 + 10 per 100 games, holds past base x1.3 + 5; vetoes are not judged when the base has no veto log.
+- `docs/tfr/build-and-deploy.md` gains "Engine merge: the AI checks" (the `TfrAiPuzzleTest` step at off, lite and max,
+  which was only in `CORE_ENGINE_CHANGES.md`'s protocol, and the gate; a FAIL goes to the user with the merge's
+  conflicts) and the release order names the step; the repo `CLAUDE.md` merge rules gain the same paragraph.
+
+Proof runs, both on HEAD `18234e8f0d3` (`C:\CLAUDE\PROJECTS\TFR1\notes\r1062\`):
+- A/A, HEAD against HEAD: PASS, 62 min at 4 JVMs. The play is not repeatable (Flat MC sees timing): veto kinds moved up
+  to 6%, holds 65 vs 59, no exceptions or loops.
+- v1.29 against HEAD: FAIL on holds (36 -> 58, limit 52), 143 min at 1 JVM (15 other JVMs were running). v1.29 looped
+  in 4 games and threw 145 traces (Kogla/Yidaro's NPE, `paysOffFor`'s `ZoneType` error); HEAD did neither. The hold
+  rise spans rounds 1033-1066 of AI changes, not a merge alone, so it shows the gate catching a change, not a confirmed
+  regression. Run time: about 40 minutes at 5 to 8 JVMs.
+
 ## Round 1066: a won best-of-3 no longer costs the lost game's ante card (2026-11-19)
 
 logs-1119c P3-41 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119c.md`): a 1.30 player (Hard, Android) lost game 1 of a

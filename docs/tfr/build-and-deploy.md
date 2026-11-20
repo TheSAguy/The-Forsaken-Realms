@@ -24,14 +24,46 @@ release.** It has to be its own round, planned ahead of the release rather than 
 - Resolve `README.md` conflicts to OURS (it is the game's readme, not upstream Forge's).
   `CORE_ENGINE_CHANGES.md` exists to make the conflict pass fast - grep it per conflicting file.
 
-So the release order is: **merge upstream -> reinstall BASE_INSTALL -> rebuild -> user re-tests ->
-then tag and publish.** v1.04 shipped WITHOUT the merge by explicit user decision, because the merge
+So the release order is: **merge upstream -> reinstall BASE_INSTALL -> rebuild -> the AI checks (below) ->
+user re-tests -> then tag and publish.** v1.04 shipped WITHOUT the merge by explicit user decision, because the merge
 would have invalidated a full day of playtesting; it is the first work of v1.05.
 
 **Android download sizes (round 792):** after building the release `assets.zip` and APK, compare their sizes with
 `packageSize` and `apkSize` in `forge-gui-mobile/src/forge/assets/AssetsDownloader.java` (the first-launch and update
 prompts; decimal MB, v1.24: "430MB" / "16MB"). If either changed noticeably (10% or so), update the constant, its
 comment and the "about N MB" line in the release notes and `dev-tools/discord_faq/messages.py`, then rebuild.
+
+## Engine merge: the AI checks
+
+Every engine merge runs two AI checks after the merged build compiles and before it is packaged (round 1062). Rounds
+1050 and 1052 were merge regressions found by luck in player logs, and round 1058's hunt found two more from the 11.13
+merge that shipped in 1.29 and 1.30.
+
+1. **The puzzles:** `TfrAiPuzzleTest` with the rules on and off at `off`, `lite` and `max`
+   (`mvn -pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest -Dsurefire.failIfNoSpecifiedTests=false`, under a
+   minute, under `locks\build`). Read the verdicts in `forge-gui-desktop/target/tfr-ai-puzzles.txt` as
+   `CORE_ENGINE_CHANGES.md`'s "The AI rules merge protocol" says: RULES ON FAILS is fixed before packaging, RETIRE?
+   retires the rule or says why it stays, RULES OFF FAILS goes to the user.
+2. **The AI regression gate** (`dev-tools/ai-gate/`, its `README.md`): the same fixed 400 enemy-deck games on the
+   previous package and on the merged build, then a diff table and a verdict. After
+   `mvn -pl forge-gui-mobile-dev -am package -DskipTests` (under `locks\build`), while the agent game still holds the
+   previous package, from Git Bash:
+
+   ```bash
+   bash dev-tools/ai-gate/ai_gate.sh "C:/CLAUDE/PROJECTS/TFR1/agent/The Forsaken Realms" repo C:/CLAUDE/PROJECTS/TFR1/notes/r<round>
+   ```
+
+   Read `C:\CLAUDE\PROJECTS\TFR2\heavy.lock` first; the gate uses 8 JVMs for the whole machine less the Java already
+   running. About 40 minutes at 5 to 8 JVMs; 62 minutes at 4, 143 at 1 (round 1062).
+   **It fails (exit 1) on:** an exception kind the previous package never threw, an ability that hits Forge's 999-pass
+   loop the previous package never looped on, a Flat Monte Carlo veto kind or the hold-streak count past
+   `thresholds.json` (set on round 1062's A/A run). Exit 2 means the gate itself broke (a build that does not start,
+   the harness not compiling against the merged jar, under 90% of the games played): fix the gate and rerun.
+
+**A FAIL, a RULES ON FAILS or a RULES OFF FAILS is reported to the user with the merge's conflicts** (the repo
+`CLAUDE.md` rule "Engine updates - conflicts go to the user"): each failing line, what it points to (the card, the
+frame, the ability), what was fixed and what remains, before the merge is packaged. Put both outputs in the merge round's
+notes folder and say the verdicts in its changelog entry.
 
 ## Build/toolchain
 

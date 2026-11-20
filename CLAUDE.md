@@ -17,12 +17,12 @@ simulation; logs-1119b P2-6's crash), round 1060 (finisher-pump-hold skips block
 fetch-life-guard keeps a fetchland only when the payment crosses the board's damage; puzzles P15d and P20b, the puzzle
 test's `Strengths:` line), round 1059 (three stock AI fixes from round 1058's hunt: payoff creatures cast before the
 spell they pay off for (upstream #12949's line), a creature whose enter trigger has no target cast for its body, Kogla
-and Yidaro's NPE; puzzles P24-P28b; two upstream PR drafts in `notes\r1059\upstream-pr`), round 1061 (the `[TFR-Duel]` line's `counters=` / `counterKinds=`, the player's main-deck counterspells, after `reason=`, so log reviews can count F12's exposure), round 1063 (a `[TFR-AiDuel]` line before each `[TFR-Duel]`: the AI seat's held cards, idle turns, caught rule and Flat Monte Carlo errors, end state; `AiDuelWatch`, no stock line), round 1066 (a won best-of-3 costs no ante card: the lost game's card stays, the won games' cards are kept; `AnteMatchRule`, logs-1119c P3-41). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
+and Yidaro's NPE; puzzles P24-P28b; two upstream PR drafts in `notes\r1059\upstream-pr`), round 1061 (the `[TFR-Duel]` line's `counters=` / `counterKinds=`, the player's main-deck counterspells, after `reason=`, so log reviews can count F12's exposure), round 1063 (a `[TFR-AiDuel]` line before each `[TFR-Duel]`: the AI seat's held cards, idle turns, caught rule and Flat Monte Carlo errors, end state; `AiDuelWatch`, no stock line), round 1066 (a won best-of-3 costs no ante card: the lost game's card stays, the won games' cards are kept; `AnteMatchRule`, logs-1119c P3-41), round 1062 (the AI regression gate, `dev-tools/ai-gate/`: 400 fixed enemy-deck games on the previous package and the merged build, a standing step of every engine merge with the puzzles; build-and-deploy.md's "Engine merge: the AI checks"). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
 Forge 2.0.17-SNAPSHOT; round 769's R1-R4 still keep TFR's synchronous auto save, eager shops, Inn events and place
 entry; bosses keep the player's AI setting through `bossAiFollowsSetting`; the TFR AI rules and their stock hooks, round
 1018); next merge from upstream after `d9ae6615afc` (its first commit is `2d8fef80a0a`, #12942, pain lands);
 BASE_INSTALL is that daily, so packages need no `--allow-base-mismatch`. Next version: 1.31 / 13100. Next free round:
-1067 (1058 was the misplay hunt, notes only; 1062 and 1065 are open; the main thread hands them out). The agent profile's window is
+1067 (1058 was the misplay hunt, notes only; 1065 is open; the main thread hands them out). The agent profile's window is
 1280x720 - at 3840x2160 it covered the screen, got minimized, and a minimized game stops (the bridge times out, shots
 come back 1x1). Agent games keep their own LOCALAPPDATA cache (round 860). Log sharing (round 698) posts to Discord
 through a webhook kept OUT of git in `C:\TFR\secrets\discord_log_webhook.txt` - never commit it; the packager and
@@ -91,6 +91,13 @@ behavior, a contract, a file both sides reworked), not whitespace or import nois
 round and before it is packaged: each conflict (file and feature), what upstream changed, what we kept vs took, and the
 impact on the game (what players will notice, saves, risk, what to test). Trivial textual conflicts get one line. If a
 conflict forces a choice between upstream's behavior and ours, ask before choosing.
+
+**Every engine merge runs the AI checks before it is packaged (round 1062).** `TfrAiPuzzleTest` at off, lite and
+max, then the AI regression gate (`bash dev-tools/ai-gate/ai_gate.sh "<agent game, still the previous package>" repo
+<notes dir>`, about 40 minutes): the same 400 enemy-deck games on both builds. The gate fails on a new exception kind, a
+new 999-pass loop, or a veto kind or the hold count past `dev-tools/ai-gate/thresholds.json`. Report every gate FAIL
+and every puzzle RULES ON / RULES OFF FAILS to the user with the merge's conflicts (the rule above). Steps:
+`docs/tfr/build-and-deploy.md`, "Engine merge: the AI checks".
 
 **The TFR AI rules take priority over Forge's AI, and survive every merge (round 1018; the user: "an amended set of rules
 we use that take priority").** Forge decides; the rules in `forge-gui/res/ai/tfr-rules.json` (code in
