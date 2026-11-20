@@ -14264,6 +14264,50 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1066: a won best-of-3 no longer costs the lost game's ante card (2026-11-19)
+
+logs-1119c P3-41 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1119c.md`): a 1.30 player (Hard, Android) lost game 1 of a
+best-of-3 against Agatha (Master), then won games 2 and 3. The win still took Squirrel Nest from the collection and showed
+the "Card Lost" popup with Buy Back, and the player paid 100 gold to get it back. Stock Forge settles ante per game
+(`Match.getAnteResult` adds every game's won and lost cards together), and `DuelScene.GameEnd` applied `lostCards` with
+no check on the match result. The user's call (answering "Should a won best-of-3 stop costing the lost game's ante
+card?"): "Yes, change it".
+
+- **The rule:** a won match costs no cards. In `DuelScene.GameEnd`, right after the draw check (round 708) and before the
+  event and world branches, `AnteMatchRule.keepLostCardsOnMatchWin(winner, drawn, anteResult.lostCards)` empties
+  `lostCards` when the player won. So nothing leaves the collection or the deck, there's no `[TFR-AnteLoss]` line, no
+  "Card Lost" row and no Buy Back or Bronze Coin offer. One line logs it:
+  `[TFR-AnteResult] match won: N lost-game card(s) kept, M won card(s) taken`.
+- **Cards won in the games the player won stay won** (as before, including round 775's banned-card swap). Paper ante
+  would take them too, and they're the match's prize. **The enemy's ante from the game it won** goes back to the enemy.
+  Enemies keep no collection, so nothing changes there. I didn't choose netting (keeping only the difference): a 2-1 win
+  would still read as "you won, but here's a card you lost", which is the complaint.
+- **Unchanged:** a lost match loses every lost game's card, as before, including a game the player won inside it (they
+  keep that card). That covers boss losses, `inMap=` true or false, and the Buy Back / Bronze Coin flow. A drawn match
+  still moves no ante. Inn events already play without ante (`playForAnte` is false when `eventData != null`). The rule
+  sits before the event branch anyway, so an event deck would follow it too. `lostCards` / `getAnteResult` have no
+  other reader in adventure code: `QuestWinLoseController` is Quest mode, and `ModifierData.lostCards` is the run
+  modifiers' own loss (round 1031), which already skips a win.
+- **Files:** `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, 6 lines), new
+  `forge-gui-mobile/src/forge/adventure/util/AnteMatchRule.java`, new
+  `forge-gui-mobile/test/forge/adventure/util/AnteMatchRuleTest.java` (4 tests: a won match keeps the lost game's card, a
+  lost match loses every card, a draw is left alone, a clean win or no list changes nothing).
+- **Proof:** the unit test passed 4 of 4 (TestNG, run by hand against the agent jar). A full Maven build was blocked
+  by round 1065's in-progress `TfrAiRules.java` (a missing `Supplier` import at the time), so the two classes were
+  compiled with javac against the agent jar into `C:\CLAUDE\PROJECTS\TFR1\agent\r1066classes` and loaded ahead of
+  it. Agent game (Normal, day 9, past round 1046's week-1 ante grace, every duel at 50x; the agent copy's
+  `enemies.json` gave Badger `gamesPerMatch: 3` for the test, restored after). The log is
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1066\agent-forge.log` and the shots are in `C:\CLAUDE\PROJECTS\TFR1\notes\r1066\`:
+  - Won match (conceded game 1 after ante, the AI won games 2 and 3): `raw=won=2 lost=1`, then
+    `[TFR-AnteResult] match won: 1 lost-game card(s) kept, 2 won card(s) taken`, `winner=true won=2 lost=0`, no
+    `[TFR-AnteLoss]`, two won-card prompts and no Card Lost. The collection went from 50 to 52 and the deck stayed at 50
+    (log L800-L804; shot `11-wonmatch-reward.png`).
+  - Lost match 0-2: `raw=won=0 lost=2`, two `[TFR-AnteLoss]` lines, `winner=false won=0 lost=2`, Buy Back offered
+    (L1050-L1058; shot `22-bo3-lostmatch-card-lost.png`). A best-of-1 loss: the same (L997-L1001;
+    `21-bo1-loss-card-lost.png`).
+- **Not done:** the game text (GUIDE, tips) doesn't describe per-game ante, so it needs no edit. Not seen on Android
+  (the code is shared).
+
 ## Round 1063: the [TFR-AiDuel] line - what the AI seat held back in a player's duel (2026-11-19)
 
 The main thread's second pick for "What else can we do to help improve the Duel AI?": let real player duels show where

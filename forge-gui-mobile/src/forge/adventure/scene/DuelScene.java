@@ -277,6 +277,12 @@ public class DuelScene extends ForgeScene {
                     : "won=" + anteResult.wonCards.size() + " lost=" + anteResult.lostCards.size())
                     + " " + matchProbe);
             if (anteResult != null && !drawn) { // round 708: a draw moves no ante
+                // Round 1066 (logs-1119c P3-41): stock ante settles per game, so a best-of-3 won 2-1 still took the
+                // lost game's card. A won match costs no cards; the cards won in the games won are kept.
+                int keptOnWin = forge.adventure.util.AnteMatchRule.keepLostCardsOnMatchWin(winner, drawn, anteResult.lostCards);
+                if (keptOnWin > 0)
+                    System.out.println("[TFR-AnteResult] match won: " + keptOnWin + " lost-game card(s) kept, "
+                            + anteResult.wonCards.size() + " won card(s) taken");
                 if (eventData != null) {
                     //In an event. Apply the ante result to the current event deck.
                     eventData.registeredDeck.getOrCreate(DeckSection.Sideboard).add(anteResult.wonCards);

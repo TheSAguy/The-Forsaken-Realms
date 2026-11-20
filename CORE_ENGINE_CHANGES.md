@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1066 - a won best-of-3 no longer costs the lost game's ante card (logs-1119c P3-41)
+- `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, already TFR-edited): in `GameEnd`, inside
+  `if (anteResult != null && !drawn)` and before the `eventData` branch, one call
+  `AnteMatchRule.keepLostCardsOnMatchWin(winner, drawn, anteResult.lostCards)` (it empties `lostCards` on a won match)
+  and one `[TFR-AnteResult] match won:` line. A merge that reworks the ante block keeps the call ahead of the first
+  read of `lostCards`. Stock `Match.getAnteResult` / `GameOutcome.AnteResult` are untouched.
+- New TFR files (not stock): `util/AnteMatchRule.java`, `test/.../AnteMatchRuleTest.java`.
+
 ### Round 1063 - the [TFR-AiDuel] line (no stock edit)
 - New TFR file `forge-ai/src/main/java/forge/ai/tfr/AiDuelWatch.java`, called only from TFR files
   (`TfrPlayerControllerAi`, `TfrAiRules`, `forge-gui-mobile/.../SessionLog.java`). It reads stock APIs that a merge
