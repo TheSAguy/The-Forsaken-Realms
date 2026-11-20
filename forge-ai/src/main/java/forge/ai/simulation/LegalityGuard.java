@@ -216,7 +216,8 @@ public final class LegalityGuard {
 
     /**
      * The permanent has a mandatory, aimed enters trigger and nothing the AI would want to aim it at: no legal target
-     * at all, or (for a hostile effect) only permanents the AI controls itself.
+     * at all, or (for a hostile effect) only permanents the AI controls itself. A creature with no target at all is not
+     * held (TFR round 1059): its trigger does nothing and the body stays.
      */
     public static boolean etbWithoutTarget(final Player ai, final Card card) {
         for (final Trigger t : card.getTriggers()) {
@@ -241,15 +242,26 @@ public final class LegalityGuard {
                 continue;
             }
             final List<GameEntity> candidates = tr.getAllCandidates(ability);
+            final boolean hostile = isHostile(ability);
             if (candidates.isEmpty()) {
                 // the permanent is still in the hand here, but it is on the battlefield when its trigger is aimed:
                 // it can be its own target (Merfolk Skydiver: +1/+1 counter on target creature you control)
-                if (!isHostile(ability) && card.isValid(tr.getValidTgts(), ai, card, ability)) {
+                final boolean aimsAtItself = card.isValid(tr.getValidTgts(), ai, card, ability);
+                if (!hostile && aimsAtItself) {
+                    continue;
+                }
+                // TFR round 1059: a creature is not wasted when its trigger has nothing to aim at: the trigger does
+                // nothing and the body stays (Magnetic Snuffler with no Equipment in the graveyard, Viridian Shaman
+                // with no artifact). Held only when a hostile trigger would have to hit the creature itself
+                // (Flametongue Kavu alone). checkETBEffects still weighs the trigger like any other.
+                if (card.isCreature() && !(hostile && aimsAtItself)) {
+                    forge.ai.tfr.TfrAiRules.stockFix(ai, "etb-no-target-body:" + card.getId(),
+                            card.getName() + ": its enters trigger has no target, not held for it (the body stays)");
                     continue;
                 }
                 return true;
             }
-            if (isHostile(ability)) {
+            if (hostile) {
                 boolean enemy = false;
                 for (final GameEntity e : candidates) {
                     if (e instanceof Player) {
@@ -268,6 +280,9 @@ public final class LegalityGuard {
 
     /** A removal effect on the battlefield: it helps the AI only when it hits something an opponent controls. */
     private static boolean isHostile(final SpellAbility ability) {
+        if (aimsOnlyAtItsController(ability)) {
+            return false; // TFR round 1059: Oath of Teferi exiles "another target permanent you control" by design
+        }
         final ApiType api = ability.getApi();
         if (api == ApiType.Destroy || api == ApiType.DealDamage || api == ApiType.Sacrifice || api == ApiType.Tap
                 || api == ApiType.Fight || api == ApiType.Counter) {
@@ -277,6 +292,23 @@ public final class LegalityGuard {
             return "Battlefield".equals(ability.getParam("Origin")) && !ability.hasParam("GainControl");
         }
         return false;
+    }
+
+    /**
+     * TFR round 1059: every target the effect allows is the controller's own ({@code YouCtrl}, {@code YouOwn}): the card
+     * means to hit its controller's permanents (a flicker, a reanimation), so hitting them is no waste.
+     */
+    private static boolean aimsOnlyAtItsController(final SpellAbility ability) {
+        final TargetRestrictions tr = ability.getTargetRestrictions();
+        if (tr == null || tr.getValidTgts() == null || tr.getValidTgts().length == 0) {
+            return false;
+        }
+        for (final String valid : tr.getValidTgts()) {
+            if (!valid.contains("YouCtrl") && !valid.contains("YouOwn")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------ sacrifice unless

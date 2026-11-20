@@ -40,7 +40,9 @@ public class CharmEffect extends SpellAbilityEffect {
             List<AbilitySub> toRemove = Lists.newArrayList();
             for (AbilitySub ch : choices) {
                 // 603.3c If one of the modes would be illegal, that mode can't be chosen.
-                if ((ch.usesTargeting() && ch.getMinTargets() > 0 &&
+                // TFR round 1059: a mode with no activating player yet (the card's text rendered for Kogla and Yidaro's
+                // enter trigger) has no candidates to count: getAllCandidates threw an NPE
+                if ((ch.usesTargeting() && ch.getMinTargets() > 0 && ch.getActivatingPlayer() != null &&
                         ch.getTargetRestrictions().getNumCandidates(ch) == 0) ||
                         (restriction != null && restriction.contains(ch.getDescription()))) {
                     toRemove.add(ch);

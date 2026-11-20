@@ -1,0 +1,17 @@
+[metadata]
+Name:P26 - Young Pyromancer is cast before the instant it pays off for (round 1058)
+Description:Found by round 1058's hunt. ComputerUtilAbility.paysOffFor (stock, 11.13 merge, upstream #12809) passes a trigger's ValidCard comma list ("Instant,Sorcery") to Card.isValid(String) as one restriction, so it never matches: PermanentAi.paysOffForSpellInHand says no, and the payoff creature waits for main 2, after the spell. 562 TFR enemy decks hold such a payoff (Young Pyromancer 39, Guttersnipe 37, Sram 36, Talrand 34, ...). Here the AI has three Mountains, Young Pyromancer and Lightning Bolt, and the opponent's Grizzly Bears to Bolt. Right play: Pyromancer, then Bolt, for an Elemental token. Expect: an Elemental token. Fixed in round 1059 by upstream's own line (#12949, ValidCard split on commas).
+Turns:1
+Expect:aibattlefield has Elemental Token
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains
+aihand=Young Pyromancer;Lightning Bolt
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain
+aibattlefield=Mountain;Mountain;Mountain

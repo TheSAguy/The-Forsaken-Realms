@@ -1,0 +1,18 @@
+[metadata]
+Name:P28 - a creature whose enter trigger has no target is still cast for its body (round 1058)
+Description:Found by round 1058's hunt (wm-cur-1 g097: Magnetic Snuffler held T12-T18 and never cast; Viridian Shaman, Oath of Teferi). Stock LegalityGuard.etbWithoutTarget (upstream FlatMC PRs in the 11.18 merge), called from AiController.canPlaySa, answers BadEtbEffects for any permanent whose mandatory targeted enter trigger has no legal target. Right for Journey to Nowhere (the permanent is the effect), wrong for a creature (the trigger just does nothing and the body stays). Here: Magnetic Snuffler (5 mana 4/4; enters: return target Equipment card from your graveyard) with five lands and no Equipment in the graveyard. Expect: the Snuffler is cast. Guard: P28b (Journey to Nowhere with no creature to exile stays in hand). Fixed in round 1059 (LegalityGuard: a creature with no target is not held there; [TFR-AiFix] etb-no-target-body). With the rules off the stock heuristic still holds it at off and lite: AiController.checkETBEffects refuses a creature whose trigger it would not run (no target) unless its life is in danger; TFR's etb-drawback-allow (round 1018) weighs that refusal and casts the 4/4. Max's discovery casts it without the rules.
+Turns:1
+RulesOff:off=fail,lite=fail,max=pass
+Expect:aibattlefield has Magnetic Snuffler
+[state]
+humanlife=20
+ailife=20
+turn=8
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains
+aihand=Magnetic Snuffler
+ailibrary=Plains;Plains;Plains;Plains;Plains
+aibattlefield=Plains;Plains;Plains;Plains;Plains

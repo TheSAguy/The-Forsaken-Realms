@@ -56,12 +56,56 @@ public class LegalityGuardTest extends FlatMcTestBase {
         AssertJUnit.assertEquals("etb-no-target", LegalityGuard.problem(ai, ring));
     }
 
+    // TFR round 1059: a creature whose trigger has no target is not held here (the trigger does nothing, the body
+    // stays; checkETBEffects still weighs it). Was banisherPriestNeedsAnOpposingCreature.
     @Test
-    public void banisherPriestNeedsAnOpposingCreature() {
+    public void banisherPriestWithNothingToExileIsStillABody() {
         final SpellAbility priest = spellOf(put("Banisher Priest", ai, ZoneType.Hand));
-        AssertJUnit.assertEquals("etb-no-target", LegalityGuard.problem(ai, priest));
+        AssertJUnit.assertNull(LegalityGuard.problem(ai, priest));
         put("Grizzly Bears", opp, ZoneType.Battlefield);
         AssertJUnit.assertNull(LegalityGuard.problem(ai, priest));
+    }
+
+    @Test
+    public void magneticSnufflerWithNoEquipmentIsStillABody() {
+        put("Plains", 5, ai, ZoneType.Battlefield);
+        final SpellAbility snuffler = spellOf(put("Magnetic Snuffler", ai, ZoneType.Hand));
+        AssertJUnit.assertNull(LegalityGuard.problem(ai, snuffler));
+    }
+
+    @Test
+    public void viridianShamanWithNoArtifactIsStillABody() {
+        final SpellAbility shaman = spellOf(put("Viridian Shaman", ai, ZoneType.Hand));
+        AssertJUnit.assertNull(LegalityGuard.problem(ai, shaman));
+    }
+
+    @Test
+    public void viridianShamanWithOnlyItsOwnArtifactIsHeld() {
+        put("Ornithopter", ai, ZoneType.Battlefield);
+        final SpellAbility shaman = spellOf(put("Viridian Shaman", ai, ZoneType.Hand));
+        AssertJUnit.assertEquals("etb-no-target", LegalityGuard.problem(ai, shaman));
+    }
+
+    @Test
+    public void nekrataalWithOnlyItsOwnCreatureIsHeld() {
+        put("Grizzly Bears", ai, ZoneType.Battlefield);
+        final SpellAbility nekrataal = spellOf(put("Nekrataal", ai, ZoneType.Hand));
+        AssertJUnit.assertEquals("etb-no-target", LegalityGuard.problem(ai, nekrataal));
+        put("Grizzly Bears", opp, ZoneType.Battlefield);
+        AssertJUnit.assertNull(LegalityGuard.problem(ai, nekrataal));
+    }
+
+    @Test
+    public void flametongueKavuAloneWouldHitItself() {
+        final SpellAbility kavu = spellOf(put("Flametongue Kavu", ai, ZoneType.Hand));
+        AssertJUnit.assertEquals("etb-no-target", LegalityGuard.problem(ai, kavu));
+    }
+
+    @Test
+    public void oathOfTeferiAimsAtItsOwnPermanentsByDesign() {
+        put("Plains", 5, ai, ZoneType.Battlefield);
+        final SpellAbility oath = spellOf(put("Oath of Teferi", ai, ZoneType.Hand));
+        AssertJUnit.assertNull(LegalityGuard.problem(ai, oath));
     }
 
     @Test

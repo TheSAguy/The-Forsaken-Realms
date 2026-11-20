@@ -35,6 +35,36 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1059 - three stock AI fixes from round 1058's hunt: payoff comma list, creature with no enter target, Kogla and Yidaro's NPE (two upstream PR drafts)
+- `forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java` (STOCK): `paysOffFor` splits the trigger's `ValidCard` on
+  commas: upstream #12949's line (`5a778af0140`, 2026-11-19), taken verbatim with no marker, so the next merge sees the
+  same change on both sides.
+- `forge-ai/src/main/java/forge/ai/simulation/LegalityGuard.java` (STOCK): `etbWithoutTarget` no longer holds a creature
+  whose trigger has no legal target (unless the trigger is hostile and the creature could only hit itself), logged
+  `[TFR-AiFix] etb-no-target-body` through `TfrAiRules.stockFix`; `isHostile` returns false for a trigger whose every
+  `ValidTgts` entry is `YouCtrl`/`YouOwn` (new private `aimsOnlyAtItsController`; Oath of Teferi). The method Javadoc
+  says so. Marked `TFR round 1059`. Covers both callers (`AiController.canPlaySa`, `LegalityGuard.problem`); neither
+  call site changed.
+- `forge-ai/src/main/java/forge/ai/ComputerUtilCost.java` (STOCK): `checkDiscardCost` asks new private
+  `hasBloodrush(source)` (an ability whose `PrecostDesc` starts with "Bloodrush") instead of
+  `source.getAbilityText().contains("Bloodrush")`. Marked `TFR round 1059`.
+- `forge-game/src/main/java/forge/game/ability/effects/CharmEffect.java` (STOCK): `makePossibleOptions` skips the 603.3c
+  candidate count for a mode with no activating player (`ch.getActivatingPlayer() != null &&`). Marked
+  `TFR round 1059`.
+- `forge-gui-desktop/src/test/java/forge/ai/simulation/LegalityGuardTest.java` (STOCK test):
+  `banisherPriestNeedsAnOpposingCreature` replaced by `banisherPriestWithNothingToExileIsStillABody`, six new cases
+  (Magnetic Snuffler, Viridian Shaman x2, Nekrataal, Flametongue Kavu, Oath of Teferi).
+- New test `forge-gui-desktop/src/test/java/forge/ai/simulation/CharmTextWithoutActivatorTest.java`.
+- TFR's own files: puzzles P24, P24b, P26, P26b, P28 (`RulesOff:off=fail,lite=fail,max=pass`), P28b in
+  `forge-gui/res/ai/tfr-puzzles/`.
+- **On a merge:** site 1 resolves itself (identical line). Upstream `master` `9b6054482cd` (2026-11-19) still has the
+  other two bugs; drafts 0001 (LegalityGuard) and 0002 (CharmEffect + ComputerUtilCost + the test) in
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1059\upstream-pr\` are the same changes without the log call. If upstream takes them,
+  take theirs and drop ours (the blocks, `aimsOnlyAtItsController`, `hasBloodrush`, the tests). If upstream rewrites
+  `etbWithoutTarget`, keep P28 and P28b green; if it makes `checkETBEffects` cast a creature whose trigger has no
+  target, P28 turns "RETIRE?" for `etb-drawback-allow` at off and lite (check, don't delete blindly: that rule also
+  covers Crocodile and Ichor Rats).
+
 ### Round 1057 - an Inn tournament keeps the player's match across a walk out of the Inn (logs-1119b P2-6)
 - `forge-gui-mobile/src/forge/adventure/scene/EventScene.java` (STOCK):
   - `startRound()` reads `getMatches(currentRound)` into a local first. A null list (a Bracket round that cannot be paired)

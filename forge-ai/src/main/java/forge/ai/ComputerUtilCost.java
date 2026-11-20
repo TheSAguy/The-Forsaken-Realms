@@ -132,6 +132,20 @@ public class ComputerUtilCost {
     }
 
     /**
+     * TFR round 1059: a bloodrush card (Ghor-Clan Rampager) discards itself as its ability. Read from the abilities'
+     * "Bloodrush —" reminder, not from the whole card's rendered text: rendering Kogla and Yidaro's modal enter trigger
+     * threw (CharmEffect counted a mode's targets with no activating player) and cost the AI its priority.
+     */
+    private static boolean hasBloodrush(final Card source) {
+        for (final SpellAbility ability : source.getSpellAbilities()) {
+            if (ability.getParamOrDefault("PrecostDesc", "").startsWith("Bloodrush")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Check discard cost.
      *
      * @param cost
@@ -157,7 +171,7 @@ public class ComputerUtilCost {
                     num = hand.size();
                 } else {
                     if (type.equals("CARDNAME")) {
-                        if (source.getAbilityText().contains("Bloodrush")) {
+                        if (hasBloodrush(source)) { // TFR round 1059: was source.getAbilityText().contains("Bloodrush")
                             continue;
                         }
                         if (ai.getGame().getPhaseHandler().is(PhaseType.END_OF_TURN, ai)

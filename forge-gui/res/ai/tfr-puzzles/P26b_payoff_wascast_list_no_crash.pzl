@@ -1,0 +1,17 @@
+[metadata]
+Name:P26b - a "cast from your library" payoff in hand does not crash the AI's main phase (round 1058)
+Description:Found by round 1058's hunt (wl-cur-7 g363-g364 Mark Justice vs Grand Arbiter, ctr-cur g013/g014/g079; the same pairing 16 times on 1.29). With a payoff whose ValidCard is a comma list with a cast-from property (Melek, Izzet Paragon: Instant.wasCastFromYourLibrary,Sorcery.wasCastFromYourLibrary; also Harness the Storm, Cryptic Pursuit, Taigam, Dirgur Focusmage...) in hand, ComputerUtilAbility.paysOffFor's single-string isValid reads the zone "Library,Sorcery.wasCastFromYourLibrary" and ZoneType.smartValueOf throws (IllegalArgumentException) in the AI's eval thread: no play at all that priority. Here Melek can't be cast (5 lands) and Hill Giant can; the crash shows only in the console (count "No element named"), since main 2 still casts the Giant. Expect: the Giant is cast; the round's check is zero "No element named" lines (round 1059 took upstream #12949's split: zero in the suite's console).
+Turns:1
+Expect:aibattlefield has Hill Giant
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Plains;Plains;Plains
+aihand=Melek, Izzet Paragon;Hill Giant;Opt
+ailibrary=Island;Island;Island;Island;Island
+aibattlefield=Island;Island;Mountain;Mountain;Mountain

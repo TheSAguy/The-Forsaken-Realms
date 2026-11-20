@@ -1,0 +1,19 @@
+[metadata]
+Name:P24b - Cemetery Recruitment on a Zombie draws a card (round 1058)
+Description:Raise Dead's shape (graveyard to hand, Creature.YouCtrl) plus a Zombie draw sub-ability. P22c's board: 4 nonland permanents on the AI's side, its main phase, a deep library. Before round 1050 Flat MC's ParadoxOutcome.sureCast picked it as a Paradoxical Outcome and the cast failed until the 999th pass. Expect: the AI casts it and gets the Walking Corpse back and draws.
+Turns:1
+Expect:failedplays<=0
+Expect:aigraveyard has Cemetery Recruitment
+Expect:aigraveyard lacks Walking Corpse
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Island;Island;Island;Island;Island
+humanbattlefield=Grizzly Bears;Island;Island
+aihand=Cemetery Recruitment
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aigraveyard=Walking Corpse;Forest
+aibattlefield=Forest;Forest;Forest;Swamp;Sol Ring;Arcane Signet;Llanowar Elves;Elvish Mystic

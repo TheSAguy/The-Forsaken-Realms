@@ -14264,6 +14264,95 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1059: three stock AI fixes from the misplay hunt - payoffs cast first, a creature with no enter target still cast, Kogla and Yidaro's NPE (2026-11-19)
+
+Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1\notes\r1058\hunt.md`, misplays 1, 3 and 4, its proposed round 1)
+found three stock AI bugs; two came with the 11.13 merge (round 1031) and are live in 1.29 and 1.30. Files (all stock):
+`forge-ai/.../ComputerUtilAbility.java`, `forge-ai/.../simulation/LegalityGuard.java`, `forge-ai/.../ComputerUtilCost.java`,
+`forge-game/.../ability/effects/CharmEffect.java`, tests `LegalityGuardTest` (stock) and the new
+`CharmTextWithoutActivatorTest`; puzzles P24, P24b, P26, P26b, P28, P28b move from the hunt's notes into the suite.
+Logs, bench and upstream drafts: `C:\CLAUDE\PROJECTS\TFR1\notes\r1059\`.
+
+- **1. Payoffs before the spell they pay off for (`ComputerUtilAbility.paysOffFor`, upstream #12809).** It passed a
+  SpellCast trigger's `ValidCard` comma list ("Instant,Sorcery") to the single-restriction `isValid`. A plain list never
+  matched, so Young Pyromancer, Guttersnipe, Sram, Talrand and the like (562 TFR decks) waited for main 2, after the
+  spell, and missed the trigger; a list with a "cast from" property (Melek, Izzet Paragon and others, 28 decks) threw
+  `IllegalArgumentException: No element named ... in enum Zone` in the AI's eval thread and lost it that priority.
+  **Upstream fixed it the same morning** (#12949, `5a778af0140`, 2026-11-19) with exactly the hunt's line,
+  `t.getParam("ValidCard").split(",")`; this round takes that line verbatim, so the next merge sees the same change on
+  both sides. The other `ValidCard` reader the brief named (`rewardsBigSpellInHand`, ~L353) only searches the text for
+  `cmcGE` and never calls `isValid`: no crash and no comma bug there (it ignores the type part of the list, as before).
+- **2. A creature whose enter trigger has no target is cast again (`LegalityGuard.etbWithoutTarget`, upstream #12850).**
+  `AiController.canPlaySa` (BadEtbEffects) and Flat MC's guard (`etb-no-target`) both call it, and it held any permanent
+  whose mandatory targeted enter trigger had no legal target: right for Journey to Nowhere, Oblivion Ring and
+  Necromancy, wrong for a creature (the trigger does nothing, the body stays). Magnetic Snuffler sat in hand for the rest
+  of a game, Viridian Shaman for six turns. One change covers both call sites:
+  - a creature with no target at all is no longer held there, unless the trigger is hostile and the creature itself
+    would be its only target on the battlefield (Flametongue Kavu alone); logged `[TFR-AiFix] etb-no-target-body turn N
+    <player> <card>: its enters trigger has no target, not held for it (the body stays)` (once a game, turn and card;
+    never in a rollout);
+  - a hostile trigger whose only targets are the AI's own is still held, creature or not (Nekrataal with only the AI's
+    creatures, Viridian Shaman with only its own Ornithopter);
+  - a trigger whose every `ValidTgts` entry is `YouCtrl`/`YouOwn` is no longer "hostile" (new `aimsOnlyAtItsController`):
+    Oath of Teferi ("exile another target permanent you control") was held whenever the AI had a land, so always (the
+    hunt's third victim, 19 guard vetoes at max);
+  - non-creature permanents are unchanged (Journey, O-Ring, Necromancy still held with nothing to aim at; P28b).
+  - **What still holds a creature:** stock `AiController.checkETBEffects` (older, not from the merges) refuses a creature
+    whose trigger it would not run, unless its life is in danger. TFR's `etb-drawback-allow` (round 1018) weighs that
+    refusal in a game copy, and #12850's check had been running before it and hiding it. So with the rules on the
+    Snuffler is cast at every strength; with the rules off only at max (P28's `RulesOff:off=fail,lite=fail,max=pass`).
+  - **A judgment call:** Banisher Priest or Ravenous Chupacabra on an empty board is no longer held by this guard. With
+    the rules on, `etb-drawback-allow` decides (a body for the mana usually scores higher than holding); the brief chose
+    "never refuse just because the target set is empty". The narrower alternative (hold hostile triggers with no target)
+    would put Viridian Shaman back to waiting forever against a deck with no artifacts. It is the upstream draft's
+    reviewer question.
+- **3. Kogla and Yidaro's NPE (`ComputerUtilCost.checkDiscardCost` and `CharmEffect.makePossibleOptions`, older than
+  the merges).** Costing Kogla's `Discard<1/CARDNAME>` ability rendered the whole card's text to look for "Bloodrush";
+  that rendered the modal enter trigger, and `makePossibleOptions` counted the fight mode's candidates through a null
+  activating player (NPE in `TargetRestrictions.getAllCandidates`). Both sides fixed, each a line or two:
+  `checkDiscardCost` reads bloodrush from the abilities' `PrecostDesc` ("Bloodrush —", new `hasBloodrush`), and
+  `makePossibleOptions` skips the 603.3c candidate count for a mode with no activating player (that path only threw).
+- **Proof:**
+  - P26 (Young Pyromancer + Lightning Bolt): 3/3 at off, lite and max, rules on and off (the hunt: stock 0/3 at lite,
+    3/3 with the line as an overlay). P26b (Melek in hand): passes, and zero "No element named" lines in the whole
+    Maven run (the hunt: 6 in 3 stock runs).
+  - P28 (Magnetic Snuffler, no Equipment): rules on 3/3 at off, lite and max (`etb-drawback-allow` fires at off and lite);
+    rules off 0/3, 0/3, 3/3 (the hunt: 0/2 at lite and off on 1.30 and 1.29). P28b (Journey, no creature) stays 3/3.
+  - P24, P24b (Cemetery Recruitment, round 1050's guard, now with `failedplays<=0`): 3/3 everywhere.
+  - `CharmTextWithoutActivatorTest`: a Kogla whose Charm modes have no activating player renders its text and costs its
+    discard ability; Ghor-Clan Rampager still pays bloodrush with itself. Red first: with the two lines reverted both
+    Kogla tests failed with the hunt's exact NPE (`notes\r1059\mvn-red.log`).
+  - `LegalityGuardTest`: `banisherPriestNeedsAnOpposingCreature` becomes `banisherPriestWithNothingToExileIsStillABody`;
+    new cases for Magnetic Snuffler, Viridian Shaman (none / only its own artifact), Nekrataal (only its own creature),
+    Flametongue Kavu alone and Oath of Teferi.
+- **Tested:** Maven `-o -pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest,CharmTextWithoutActivatorTest,LoopBreakerTest,ParadoxOutcomeTargetsTest,LegalityGuard*Test,FlatMonteCarlo*Test,FlatMc*Test,forge/ai/tfr/**/*Test`:
+  1040 tests, the one failure P28's rules-off expectation before its `RulesOff` line (`notes\r1059\mvn-full.log`);
+  then `-Dtfr.puzzles.only=P28` with the line: all `ok`, Maven exit 0 (`notes\r1059\mvn-p28.log`). `TfrAiPuzzleTest`: 52
+  puzzles x off, lite, max (P15d lite and max only, its `Strengths:` line), rules on and off, all `ok` otherwise, no "RULES ON FAILS" or "RETIRE?".
+- **Headless bench** (round 1058's `wl` lite arm rerun: its HuntHarness, `pairs-wide.txt`, 200 random enemy-deck pairs,
+  2 games each, seeds 100-107, `-Dflatmc.veto=true`, rules on; round 1058's "cur" jar, rounds to 1056, with this round's
+  four stock classes ahead of it; `notes\r1059\bench\`, table in `counts.txt`):
+
+  | Arm | Games | Draws | Mean turns | s/game | `AI looped too much` | `failed cast x3` | "No element named" | `checkDiscardCost` NPE | "Exception" lines | `etb-no-target-body` |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | round 1058 `wl-cur` (stock) | 400 | 0 | 17.2 | 10.9 | 0 | 1 | 24 | 36 | 245 | - |
+  | round 1059 `wl-fix` | 400 | 0 | 17.2 | 13.3 | 0 | 0 | **0** | **0** | 56 | 188 |
+
+  - The 23 message-less eval-thread NPEs of the stock arm are gone too; what is left is the harness's own
+    `PlayerView.getName()` subscriber NPE, Flat MC's "Couldn't map The Monarch" rollout misses, and 6 rollout copies of
+    a Heraldic Banner token (`GameCopier`, stock, handled by the heuristic fallback; round 1058's h2h arm had it once).
+  - `etb-no-target-body` let through Astelli Reclaimer, Magnetic Snuffler, Heliod, Bone Shredder, Ingot Chewer,
+    Watertrap Weaver and others; the arms play different games after their first different decision, so cast counts
+    don't compare. In g265 `etb-drawback-allow` lifted the Snuffler's hold (`net +221`) and the AI spent its six mana on
+    Geistcatcher's Rig instead, killing a flyer.
+  - Slower games (13.3 s against 10.9) are machine load: another round's 5 bench JVMs ran beside this arm's 6.
+  - **A slip:** this round's Maven puzzle run (max included) overlapped that other bench's first minutes (17:01-17:06),
+    against the brief's "no max puzzles while bench JVMs run": it started before them; it may have cost their games a
+    few rollouts.
+- **Upstream PR drafts** (the user posts them): `C:\CLAUDE\PROJECTS\TFR1\notes\r1059\upstream-pr\README.md`. Site 1 needs
+  none (#12949). 0001 (LegalityGuard) and 0002 (CharmEffect + checkDiscardCost + the test) apply with `git apply
+  --check` on upstream `master` `9b6054482cd` (2026-11-19), which still has both bugs. Not run on upstream's tree.
+
 ## Round 1060: finisher-pump-hold skips blocker-only pumps; fetch-life-guard cracks the land when paying changes nothing (2026-11-19)
 
 Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1

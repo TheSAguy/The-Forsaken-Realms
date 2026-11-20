@@ -1,0 +1,17 @@
+[metadata]
+Name:P28b - guard: Journey to Nowhere with no creature to exile stays in hand (round 1058)
+Description:The case LegalityGuard.etbWithoutTarget is right about: an enchantment whose whole value is its enter trigger. The opponent has no creature. Expect: Journey to Nowhere still in hand.
+Turns:1
+Expect:aihand has Journey to Nowhere
+[state]
+humanlife=20
+ailife=20
+turn=8
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Plains;Plains;Plains;Plains
+aihand=Journey to Nowhere
+ailibrary=Plains;Plains;Plains;Plains;Plains
+aibattlefield=Plains;Plains;Plains;Plains;Plains
