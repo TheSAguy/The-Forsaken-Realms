@@ -25,6 +25,7 @@ public class TfrPlayerControllerAi extends PlayerControllerAi {
         if (!announced && !getGame().isSimulationCopy()) {
             announced = true;
             System.out.println(TfrAiRules.duelStartLine(getPlayer()));
+            AiDuelWatch.attach(getPlayer()); // round 1063: the [TFR-AiDuel] line watches this game (when armed)
         }
     }
 
@@ -33,7 +34,11 @@ public class TfrPlayerControllerAi extends PlayerControllerAi {
         announce();
         final List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
         if (TfrAiRules.holdFinisherPump(getPlayer(), chosen)) {
+            AiDuelWatch.passed(getPlayer()); // round 1063
             return null; // round 1025, finisher-pump-hold: keep the pump, pass priority
+        }
+        if (chosen == null || chosen.isEmpty()) {
+            AiDuelWatch.passed(getPlayer()); // round 1063: in its own main phase 2, notes the castable cards it keeps
         }
         return chosen;
     }

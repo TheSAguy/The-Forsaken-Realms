@@ -14264,6 +14264,67 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1063: the [TFR-AiDuel] line - what the AI seat held back in a player's duel (2026-11-19)
+
+The main thread's second pick for "What else can we do to help improve the Duel AI?": let real player duels show where
+the AI goes wrong. Player logs had the result (`[TFR-Duel]`) and the rules that fired, never what the AI held back;
+round 1058's dead cards were only findable in headless AI-vs-AI games. Files: new
+`forge-ai/src/main/java/forge/ai/tfr/AiDuelWatch.java` and
+`forge-gui-desktop/src/test/java/forge/ai/tfr/AiDuelWatchTest.java`; one call each in `TfrPlayerControllerAi.java`
+(its first decision attaches the game; a pass with nothing to play notes the hand), four `noteRuleError` calls in
+`TfrAiRules.java`'s catches, two lines in `SessionLog.java` (`onScene(DuelScene)` arms the watch, `onDuelEnd` prints
+the line). All TFR files: no stock line.
+
+- **The line**, printed just before its duel's `[TFR-Duel]` line (as `[TFR-AiCap]` is), so a reader attaches it to the
+  next duel line:
+  `[TFR-AiDuel] aiTurns=35 checked=35 held=4 heldCards="Pyroclasm:21x4" idle=21 ruleErrors=0 mcErrors=0 aiHand=5 aiLands=35/35 costMs=51.0`
+  - `aiTurns`: the AI seat's own turns (every game of a best-of-three); `checked`: those whose main-phase-2 pass was
+    looked at (the counts below see only these).
+  - `held`: card copies kept castable in hand at the end of 3 or more of the AI's own turns (not necessarily in a row);
+    `heldCards`: the top 3 names by the longest-held copy, `name:turns` plus `xN` for N copies, names cut at 24
+    characters, quotes dropped. Omitted when nothing was held.
+  - `idle`: AI turns that ended with 3+ untapped lands, a castable card kept and no spell cast.
+  - `ruleErrors`: TFR rule errors caught this duel, with `firstError=<rule>:<Exception>@<Class.method:line>` for the
+    first; `mcErrors`: Flat Monte Carlo failures this duel (`FlatMonteCarloStats.getFailureCount()` read at arm and at
+    the end).
+  - `aiHand`, `aiLands` (untapped/all): the AI at the end of the last game (`?` if unknown); `aiSeats=N` only when more
+    than one AI seat; `costMs`: the time the watch itself took over the duel.
+- **What "castable" means:** a sorcery-speed card in hand (not a land, instant or flash card: a held instant is often a
+  right hold), a legal target if the spell targets, `canPlay`, and `ComputerUtilMana.canPayManaCost` from the lands left
+  untapped (X at 1). Copies of one name are asked once. A creature whose enter trigger has no target (Magnetic
+  Snuffler) counts: the spell itself has no target.
+- **When it looks:** when the TFR AI seat passes priority with nothing to play in its own main phase 2 on an empty
+  stack (usually once a turn); the start of its end step (`GameEventTurnPhase`) commits the turn's last note. Not in
+  the end step itself: `Spell.canPlay` checks timing, so no sorcery-speed card is castable there. **Round 1058's
+  HuntHarness HELD detector asked at the end step, so its "0 hold streaks" was the detector, not the AI**
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1063\hunt-held-detector.md`; `AiDuelWatchTest.theEndStepAloneSeesNoCastableSorcery`).
+- **Who it watches:** nothing until `SessionLog.onScene(DuelScene)` arms it; then each TFR AI seat attaches its game on
+  its first real-game decision (never a simulation copy). Headless benches, puzzles and the Deck Tester never arm it, so
+  they stay silent. The player's seat is left out (it is an AI seat in an agent auto-battle or a watched duel). Arming
+  always starts fresh, so a quit duel or a Deck Tester batch cannot carry counts into the next duel.
+- **Dropped:** Flat Monte Carlo vetoes by reason. `VetoLog` is stock, off in play, and its `refused` builds a string
+  per refused candidate, rollouts included, with a simulated player under the same name; counting there would be a stock
+  edit with a per-action cost, and `heldCards` already names the card a veto (or a heuristic refusal VetoLog never sees)
+  kept in hand. The eval thread's own errors (`AiController`'s `ExecutionException`) were not counted either: that
+  stock catch prints the full stack already, and the player logs on disk show only `TimeoutException`s there, which
+  `aiTimeouts=` counts.
+- **Cost** (desktop, 50x agent duels, the line's own `costMs` / `aiTurns`): 0.26, 0.90 and 1.46 ms per AI turn over
+  three duels; 2.75 ms in a 7-Pyroclasm hand before copies were asked once. Nothing per action: an unarmed seat pays one
+  volatile read per priority.
+- **Proof:** `mvn -o -q -pl forge-gui-mobile,forge-gui-desktop -am test -Dtest=AiDuelWatchTest`, exit 0, 13/13 (the
+  tally, the line format, copies grouped, Snuffler castable and Giant Growth / Flame Slash with no creature / Craw Wurm
+  short of mana / a land not, X at 1, the end-step trap, the armed life cycle with the player's seat left out, rule
+  errors only while armed). Agent test copy, classes ahead of the jar, every duel at 50x, clean quit from the menu
+  (logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1063\agent-forge-run1.log` to `run3.log`): seven duels, each with its line;
+  a Doppelganger mirror of 20 Pyroclasm + 20 Mountain (no creature anywhere, so Pyroclasm is castable and never worth
+  casting) gave `held=4 heldCards="Pyroclasm:21x4" idle=21`; Tinkerwork Mender and Hedge Villager duels gave `held=0`
+  (the log does not say whether a Snuffler or Shaman was drawn; round 1059 now casts a creature whose enter trigger has
+  no target, so they are no longer the held-card test).
+- **Also:** `duel_table.py` (`C:\CLAUDE\PROJECTS\TFR1\notes\r1020\tools\`) joins the line to its duel as `aid_<field>`
+  and prints an AI seat table (held cards by name across duels, idle per checked turn, errors, cost per AI turn);
+  `C:\CLAUDE\PROJECTS\TFR1\HANDOFF.md`'s next log review brief counts it.
+- **Not done:** no rule acts on the line; enemy decks are not named in it (the `[TFR-Duel]` line has the enemy).
+
 ## Round 1061: the [TFR-Duel] line counts the player's counterspells (2026-11-19)
 
 The user: "Add the log field". Round 1058's misplay hunt (`C:\CLAUDE\PROJECTS\TFR1\notes\r1058\hunt.md`, F12) found the AI casts into open

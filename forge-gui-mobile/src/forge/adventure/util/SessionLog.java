@@ -43,6 +43,8 @@ import java.util.Set;
  * <li>{@code [TFR-Duel]} one line per duel: result, enemy, where, day, turns, both lives, mulligans, seconds; since round
  *     1020 also difficulty, ai (profile), mc (off/lite/max), aiRules, aiTimeouts and enemyTier, at the end; round 1047 reason=; round
  *     1061 counters= and counterKinds= (the player's main-deck counterspells, {@link DuelDeckCounters}) after it.</li>
+ * <li>{@code [TFR-AiDuel]} round 1063: just before each {@code [TFR-Duel]} line, the AI seat's held cards, idle turns,
+ *     caught AI errors and end state ({@link forge.ai.tfr.AiDuelWatch}).</li>
  * <li>{@code [TFR-Towns]} the held towns and their specialties after each load; {@code taken:} for each town won.</li>
  * <li>{@code [TFR-Perf] save / load} timings.</li>
  * <li>{@code [TFR-Error]} for exceptions Forge.java used to swallow without Sentry, with the trail of the last scenes.</li>
@@ -226,6 +228,9 @@ public final class SessionLog {
             if (aiCap != null)
                 System.out.println(aiCap);
             int aiTimeouts = forge.ai.LiteTurnCap.takeDuelTimeouts(); // round 1020
+            String aiDuel = forge.ai.tfr.AiDuelWatch.duelLine(human); // round 1063: the AI seat, before its [TFR-Duel]
+            if (aiDuel != null)
+                System.out.println(aiDuel);
             String result = drawn ? "draw" : winner ? "won" : "lost";
             if (!watched) {
                 duels++;
@@ -426,6 +431,7 @@ public final class SessionLog {
         if (scene instanceof DuelScene) {
             duelStartedAt = System.currentTimeMillis();
             MemoryWatch.onDuel(); // round 898
+            forge.ai.tfr.AiDuelWatch.arm(); // round 1063: the [TFR-AiDuel] line watches this duel's AI seats
         }
         if (scene instanceof forge.adventure.scene.GameScene)
             SpriteSweep.onWorldMap(); // round 969: unload enemy atlases nothing draws from any more

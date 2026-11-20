@@ -17,12 +17,12 @@ simulation; logs-1119b P2-6's crash), round 1060 (finisher-pump-hold skips block
 fetch-life-guard keeps a fetchland only when the payment crosses the board's damage; puzzles P15d and P20b, the puzzle
 test's `Strengths:` line), round 1059 (three stock AI fixes from round 1058's hunt: payoff creatures cast before the
 spell they pay off for (upstream #12949's line), a creature whose enter trigger has no target cast for its body, Kogla
-and Yidaro's NPE; puzzles P24-P28b; two upstream PR drafts in `notes\r1059\upstream-pr`), round 1061 (the `[TFR-Duel]` line's `counters=` / `counterKinds=`, the player's main-deck counterspells, after `reason=`, so log reviews can count F12's exposure). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
+and Yidaro's NPE; puzzles P24-P28b; two upstream PR drafts in `notes\r1059\upstream-pr`), round 1061 (the `[TFR-Duel]` line's `counters=` / `counterKinds=`, the player's main-deck counterspells, after `reason=`, so log reviews can count F12's exposure), round 1063 (a `[TFR-AiDuel]` line before each `[TFR-Duel]`: the AI seat's held cards, idle turns, caught rule and Flat Monte Carlo errors, end state; `AiDuelWatch`, no stock line). Engine = the 11.18 daily (round 1049, upstream `d9ae6615afc`,
 Forge 2.0.17-SNAPSHOT; round 769's R1-R4 still keep TFR's synchronous auto save, eager shops, Inn events and place
 entry; bosses keep the player's AI setting through `bossAiFollowsSetting`; the TFR AI rules and their stock hooks, round
 1018); next merge from upstream after `d9ae6615afc` (its first commit is `2d8fef80a0a`, #12942, pain lands);
 BASE_INSTALL is that daily, so packages need no `--allow-base-mismatch`. Next version: 1.31 / 13100. Next free round:
-1062 (1058 was the misplay hunt, notes only). The agent profile's window is
+1064 (1058 was the misplay hunt, notes only; 1062 is taken). The agent profile's window is
 1280x720 - at 3840x2160 it covered the screen, got minimized, and a minimized game stops (the bridge times out, shots
 come back 1x1). Agent games keep their own LOCALAPPDATA cache (round 860). Log sharing (round 698) posts to Discord
 through a webhook kept OUT of git in `C:\TFR\secrets\discord_log_webhook.txt` - never commit it; the packager and

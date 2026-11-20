@@ -285,6 +285,7 @@ public final class TfrAiRules {
         try {
             return McAttackCutGuard.keepHeuristic(ai, heuristic, result);
         } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(McAttackCutGuard.ID, e); // round 1063
             System.out.println(TAG + " " + McAttackCutGuard.ID + " error, Flat Monte Carlo's attack stands: " + e);
             return false;
         }
@@ -299,6 +300,7 @@ public final class TfrAiRules {
         try {
             PressureAttack.review(attacker, combat); // round 1021: after the lethal count, so a lethal attack is never cut
         } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(PressureAttack.ID, e); // round 1063
             System.out.println(TAG + " " + PressureAttack.ID + " error, Forge's attack stands: " + e);
         }
     }
@@ -313,6 +315,7 @@ public final class TfrAiRules {
         } catch (final forge.util.AITimeoutTracker.Expired e) {
             throw e;
         } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(FinisherPumpHold.ID, e); // round 1063
             System.out.println(TAG + " " + FinisherPumpHold.ID + " error, Forge's play stands: " + e);
             return false;
         }
@@ -328,6 +331,7 @@ public final class TfrAiRules {
         } catch (final forge.util.AITimeoutTracker.Expired e) {
             throw e;
         } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(FetchLifeGuard.ID, e); // round 1063
             System.out.println(TAG + " " + FetchLifeGuard.ID + " error, Forge's play stands: " + e);
             return true;
         }

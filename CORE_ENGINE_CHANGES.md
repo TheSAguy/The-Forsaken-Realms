@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1063 - the [TFR-AiDuel] line (no stock edit)
+- New TFR file `forge-ai/src/main/java/forge/ai/tfr/AiDuelWatch.java`, called only from TFR files
+  (`TfrPlayerControllerAi`, `TfrAiRules`, `forge-gui-mobile/.../SessionLog.java`). It reads stock APIs that a merge
+  could change: `GameEventTurnPhase` / `GameEventGameOutcome` (Guava `@Subscribe` on the game's event bus),
+  `Player.getSpellsCastThisTurn`, `ComputerUtilMana.canPayManaCost(sa, p, extraMana, false)` (extraMana is multiplied by
+  the cost's X count), `FlatMonteCarloStats.getFailureCount()`. If one is renamed the build fails; if `Spell.canPlay`
+  stops checking timing, the main-phase-2 note still works.
+
 ### Round 1059 - three stock AI fixes from round 1058's hunt: payoff comma list, creature with no enter target, Kogla and Yidaro's NPE (two upstream PR drafts)
 - `forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java` (STOCK): `paysOffFor` splits the trigger's `ValidCard` on
   commas: upstream #12949's line (`5a778af0140`, 2026-11-19), taken verbatim with no marker, so the next merge sees the
