@@ -28,8 +28,9 @@ bash dev-tools/ai-gate/ai_gate.sh "C:/CLAUDE/PROJECTS/TFR1/agent/The Forsaken Re
 
 ## What it compares
 
-The 400 games: `pairs-wide.txt` (200 random pairs of the TFR plane's enemy decks, round 1058, `pick_pairs.py` seed 1058),
-2 games a pair with the first seat swapped, Flat MC lite, both seats TFR seats with the AI rules forced on, 8 jobs per
+The 400 games: `pairs-wide.txt` (200 random pairs of the TFR plane's enemy decks, `pick_pairs.py` seed 1058; since round
+1071 a tier-family enemy (round 642) counts as playing its adept tier deck, `decks/tiers/*_adept.dck`, as it does in
+game, where before about 40% of the seats were enemies.json base decks no enemy is dealt), 2 games a pair with the first seat swapped, Flat MC lite, both seats TFR seats with the AI rules forced on, 8 jobs per
 build with seeds 100-107 (the same on both builds). `GateHarness.java` is round 1058's HuntHarness cut down and made
 version-proof: a do-nothing GUI proxy instead of the desktop classes, compiled against each build's own jar. If it no
 longer compiles against a merged jar, an API it uses changed: fix the harness.
@@ -40,7 +41,7 @@ longer compiles against a merged jar, an API it uses changed: fix the harness.
 | stock 999-pass loops (`AI looped too much`, keyed by the looping ability's text), `[TFR-LoopBreak]` lines | **FAIL** on a looping ability the base never looped on |
 | exceptions: each `Caused by:` keyed by its class, top frame and first `forge.ai.` frame (method names, no line numbers) | **FAIL** on a kind the base never threw; a warning past 3x + 10 |
 | Flat MC vetoes by `reason@site` per 100 games (`-Dflatmc.veto=true`) | **FAIL** when a kind rises past base x1.25 + 10 per 100 games (skipped when the base has no veto log, before round 1052) |
-| hold streaks: a card castable at sorcery speed when the AI passes priority in its own main 2 with an empty stack, 3+ own turns in a row (round 1063's `AiDuelWatch` timing; at the end step Forge refuses every sorcery-speed card on timing) | **FAIL** past base x1.3 + 5 |
+| hold streaks: a card castable at sorcery speed when the AI passes priority in its own main 2 with an empty stack, 3+ own turns in a row (round 1063's `AiDuelWatch` timing; at the end step Forge refuses every sorcery-speed card on timing; since round 1071 an X spell counts only when X can be at least 1) | **FAIL** past max(base x1.3 + 5, 85); a warning past base x1.3 + 5 under that (round 1071) |
 | `[TFR-AiRule]` / `[TFR-AiFix]` counts | shown only: they change when the rules change |
 | critic flags after round 1022's false-positive filters (SUICIDE_ATTACK, NO_BLOCK_DIES, MISSED_LETHAL, WEAK_TARGET) | a warning past base x2 + 5 |
 
@@ -50,6 +51,15 @@ the big veto kinds moved up to 6% (a small one 5.6 per 100 games), holds 65 vs 5
 or looped. `C:\CLAUDE\PROJECTS\TFR1\notes\r1062\` holds it. The gate compares two builds, so it flags any AI change
 between them: run it on the merge alone (base = the package just before the merge), or a FAIL may be an intended
 rule change rather than a regression.
+
+Round 1064 then found the hold count is mostly seed noise: one build reads 36 to 73 streaks on other seeds of the same
+pairs (`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`). So round 1071 made holds fail only past
+max(base x1.3 + 5, 85), 85 being the highest count seen plus about 15% (`floor` in `thresholds.json`).
+
+**Round 1071 changed the pairs and the hold detector.** Each run still plays both builds, so one run compares like with
+like, but a gate report from before round 1071 does not compare with a later one, and the limits were set on the old
+pairs. The first gate run after round 1071 should be an A/A run (one build against itself, as round 1062's) to re-check
+the hold floor and the veto limits on the new pairs.
 
 ## On a FAIL
 
@@ -64,8 +74,10 @@ it the TFR way (a rule or guard, a puzzle, an upstream PR draft), as rounds 1050
 - `GateHarness.java`: the game runner.
 - `gate_report.py`: the diff table and the verdict.
 - `thresholds.json`: the limits.
-- `pairs-wide.txt`: the fixed pair list. Do not regenerate it casually: the thresholds are set on it.
-- `pick_pairs.py`: how it was made (`python pick_pairs.py forge-gui/res <out dir> 1058`).
+- `pairs-wide.txt`: the fixed pair list. Do not regenerate it casually: the thresholds are set on it. Round 1071
+  regenerated it once, for the tier-deck mapping.
+- `pick_pairs.py`: how it was made (`python -I pick_pairs.py forge-gui/res <out dir> 1058`, then copy
+  `<out dir>\pairs-wide.txt` here).
 - `player_decks.py` (round 1067): the players' duel decks from log zips (`[TFR-PlayerDeck]` lines) as
   `player-<hash>.dck` files plus `index.tsv` (duels, wins, losses per deck):
   `python -I player_decks.py <out dir> C:/Users/User/Pictures/Screenshots/LOG`. Not part of the gate. A bench loads them

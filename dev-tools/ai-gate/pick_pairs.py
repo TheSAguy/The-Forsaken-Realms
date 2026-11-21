@@ -3,6 +3,7 @@
 pick_pairs.py <res root> <out dir> [seed]
 Writes:
   decks.tsv        every enemy deck: path, enemies using it, counterspells (instants that counter a spell) in it
+                   (round 1071: a tier-family enemy counts as using its adept tier deck, not its enemies.json deck)
   pairs-wide.txt   200 random pairs (any two enemy decks), seed fixed
   pairs-counter.txt 120 pairs: a deck with 3+ counterspells against a random non-counter deck
 Counterspell = a card script with an SP$ Counter (or AB$ Counter) whose TargetType includes Spell.
@@ -14,9 +15,22 @@ res, out = sys.argv[1], sys.argv[2]
 seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1058
 plane = os.path.join(res, 'adventure', 'The Forsaken Realms')
 enemies = json.load(open(os.path.join(plane, 'world', 'enemies.json'), encoding='utf-8'))
+# Round 1071: a tier-family enemy (round 642, world/enemy_tiers.json) never plays its enemies.json decks: the game swaps
+# in its family's tier decks (EnemyTiers.applyCatalog: the enemy's name is in the table, its deck count matches, its tier
+# is Common, Uncommon or Rare). Pick the adept (middle) tier deck in place of each base deck, so every seat is a deck a
+# player can meet; before this, about 40% of the gate's seats were base decks no enemy is dealt.
+tiers_path = os.path.join(plane, 'world', 'enemy_tiers.json')
+tiers = json.load(open(tiers_path, encoding='utf-8')) if os.path.exists(tiers_path) else {}
+ADEPT = 1  # the tier columns: apprentice (Common), adept (Uncommon), master (Rare)
 users = defaultdict(list)
+mapped = 0
 for e in enemies:
-    for d in e.get('deck', []) or []:
+    decks = e.get('deck', []) or []
+    fam = tiers.get(e.get('name'))
+    if fam and len(fam['decks']) == len(decks) and str(e.get('tier', '')).lower() in ('common', 'uncommon', 'rare'):
+        decks = [row[ADEPT] for row in fam['decks']]
+        mapped += 1
+    for d in decks:
         if d.endswith('.dck'):
             users[d].append(e.get('name', '?'))
 
@@ -76,5 +90,5 @@ plain = [r[0] for r in rows if r[2] == 0]
 with open(os.path.join(out, 'pairs-counter.txt'), 'w', encoding='utf-8') as w:
     for _ in range(120):
         w.write(f'{pre}{rnd.choice(cdecks)} | {pre}{rnd.choice(plain)}\n')
-print(f'{len(rows)} enemy decks; {len(counters)} counterspells in the pool; '
+print(f'{mapped} tier-family enemies mapped to their adept deck; {len(rows)} enemy decks; {len(counters)} counterspells in the pool; '
       f'{sum(1 for r in rows if r[2] > 0)} decks hold one or more, {len(cdecks)} hold 3+')

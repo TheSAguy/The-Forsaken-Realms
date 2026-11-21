@@ -15,7 +15,8 @@ hunt (notes/r1058/tools/analyze.py):
 - hold streaks: a castable sorcery-speed card kept at the end of 3 or more own turns in a row
 - critic flags after round 1022's false-positive filters (SUICIDE_ATTACK, NO_BLOCK_DIES, MISSED_LETHAL, WEAK_TARGET)
 Fails: any exception kind new in the new build, any loop new in the new build, a veto kind or the hold streaks rising past
-thresholds.json. The rest is shown for the reader, not judged.
+thresholds.json (holds fail past max(base x factor + abs, floor); past base x factor + abs alone is a warning, round
+1071). The rest is shown for the reader, not judged.
 """
 import argparse, json, os, re, sys
 from collections import Counter, defaultdict
@@ -258,10 +259,19 @@ if keys:
 print('## Hold streaks (a castable sorcery-speed card kept 3+ own turns in a row)\n')
 ht = TH['holds']
 sb, sn = sum(hb.values()), sum(hn.values())
-limit = sb * ht['factor'] + ht['abs']
-print(f'base {sb}, new {sn} (limit {limit:.0f})' + (' **UP**' if sn > limit else '') + '\n')
+# Round 1071: one 400-game run of a single build reads anywhere from 36 to 73 streaks (round 1064's seed check), so
+# base x factor + abs alone fails on noise. Fail only past max(base x factor + abs, floor); past base x factor + abs
+# but under the floor, warn.
+rise = sb * ht['factor'] + ht['abs']
+limit = max(rise, ht.get('floor', 0))
+mark = ' **UP**' if sn > limit else (' (warning: past base x factor + abs)' if sn > rise else '')
+print(f'base {sb}, new {sn} (fail limit {limit:.0f} = max(base x{ht["factor"]} + {ht["abs"]}, '
+      f'{ht.get("floor", 0)}))' + mark + '\n')
 if sn > limit:
     fails.append(f'hold streaks up: {sb} -> {sn} (limit {limit:.0f})')
+elif sn > rise:
+    warns.append(f'hold streaks up: {sb} -> {sn} (past base x{ht["factor"]} + {ht["abs"]} = {rise:.0f}, '
+                 f'under the fail limit {limit:.0f})')
 for name in sorted(set(hb) | set(hn), key=lambda k: -(hn[k] + hb[k]))[:15]:
     print(f'- {name}: {hb[name]} -> {hn[name]}')
 print()

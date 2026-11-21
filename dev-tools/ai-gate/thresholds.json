@@ -1,11 +1,11 @@
 {
-  "_doc": "Round 1062: the AI gate's limits, set on the A/A run (HEAD 18234e8f0d3 against itself, notes/r1062/gate-aa-head.md). Two runs of one build differed by up to 6% on the big veto kinds, 5.6 per 100 games on a small one, and 65 vs 59 holds (HEAD's three runs: 58, 59, 65); nothing threw or looped. A veto kind fails when new > base*factor + abs_per100 and new - base >= abs_per100 (per 100 games). Holds fail when new > base*factor + abs. A new exception kind or a new looping ability always fails.",
+  "_doc": "Round 1062: the AI gate's limits, set on the A/A run (HEAD 18234e8f0d3 against itself, notes/r1062/gate-aa-head.md). Two runs of one build differed by up to 6% on the big veto kinds, 5.6 per 100 games on a small one, and 65 vs 59 holds (HEAD's three runs: 58, 59, 65); nothing threw or looped. A veto kind fails when new > base*factor + abs_per100 and new - base >= abs_per100 (per 100 games). Holds fail when new > base*factor + abs. A new exception kind or a new looping ability always fails. Round 1071: holds fail only past max(base*factor + abs, floor), because one build alone reads 36 to 73 streaks on these pairs (round 1064, notes/r1064/held-scan.md); floor 85 is the highest count seen plus about 15%. Past base*factor + abs but under the floor is a warning. Round 1071 also moved the pairs to the tier decks tier-family enemies really play and stopped counting X spells at X=0 as castable, so these limits (set on the old pairs) are not yet calibrated on the new ones: older gate reports do not compare with newer ones, and the first gate run after round 1071 should be an A/A run (one build against itself) to re-check the floor and the veto limits.",
   "games": 400,
   "exception_new_min_lines": 1,
   "exception_rise_factor": 3.0,
   "exception_rise_abs": 10,
   "veto": {"factor": 1.25, "abs_per100": 10},
-  "holds": {"factor": 1.3, "abs": 5},
+  "holds": {"factor": 1.3, "abs": 5, "floor": 85},
   "critic_warn_factor": 2.0,
   "critic_warn_abs": 5
 }

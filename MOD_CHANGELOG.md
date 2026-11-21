@@ -14264,6 +14264,61 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1071: Patriarch's Bidding, Teferi's Protection and Meekstone out of enemy decks; the AI gate's hold limit, X spells and tier-deck pairs (2026-11-21)
+
+The user's "Start both" on round 1064's calls (`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`). Three cards the AI
+holds came out of the enemy decks, and the AI regression gate (`dev-tools/ai-gate/`) got the fixes round 1064
+proposed. Deck data and gate tooling only; no game code.
+
+- **Deck swaps, 107 copies in 85 files** (round 1017's replacement rule: the deck's colors, same type, mana value
+  within 1, not RemoveDeck:All, printed in a set TFR loads, singleton decks get a card they do not already run).
+  Tool: `C:\CLAUDE\PROJECTS\TFR1\notes\r1071\tools\swap.py` (round 1064's, plus a `KEEP` line), rules in
+  `notes\r1071\swaps.txt`, the per-deck log in `notes\r1071\swaps-applied.log`.
+  - **Patriarch's Bidding** (RemoveDeck:All; 0 casts in 20 games at lite), 35 copies in 34 files. It sits in tribal
+    decks, so its stand-in is a reanimation spell that brings back one fallen tribe member, which Forge's AI casts
+    once a creature is in its graveyard:
+    - **Bond of Revival** (4B, returns a creature with haste): 30 copies in 29 files: aclazotz, ascendant_evincar,
+      edgar_markov, ertai, firja, grub (already runs Grub's Command), horde_of_notions, karumonix, mr_orfeo,
+      razaketh, sarulf, sliver_gravemother, sliver_legion, syrix, taborax, the_first_sliver, valgavoth, veko,
+      miniboss sliver_queen (2), standard stinky_skunk, and the tiers legends_syrix, standard_rat_leader and
+      standard_stinky_skunk (apprentice, adept, master each).
+    - **Fearsome Awakening** (4B, +2 counters on a Dragon) in the Dragon decks crosis, karrthus,
+      scion_of_the_ur-dragon and teneb.
+    - **Grub's Command** (Kindred Goblin sorcery) in wort.
+    - Kept: wc03_wolfgang_eder's 3 copies. It is the WC03 "Goblin Bidding" replica and the card is its namesake (the
+      user's signature-card rule). wc03_peer_kroger's copy is in the sideboard, which no duel uses.
+  - **Teferi's Protection** (0 casts in 23 games: no AI logic for its effect), 41 copies in 41 files, all 1 copy:
+    **Generous Gift** (2W instant, destroy target permanent) in 33 (atraxa, aurelia, breya, denzilore_fatehold,
+    edgar_markov, estrid, gahiji, heliod, isshin, jared, jodah, kaalia, kenrith, oloro, oros, progenitus, radiant,
+    saskia, scion_of_the_ur-dragon, sephara, sharuum, sheldon, sliver_hivelord, sliver_overlord, syr_gwyn,
+    the_first_sliver, the_ur-dragon, toluz, tymna_and_tana, ulalek, worzel, zacama, standard iron_golem), and
+    **Valorous Stance** (1W instant) in the 8 that already run Generous Gift (ajani, amareth, dihada,
+    general_jarkeld, marath, ms_bumbleflower, phelddagrif, phlage). Kept: miniboss teferi_boss's 2 copies, part of
+    its all-Teferi list.
+  - **Meekstone** (RemoveDeck:Random, 0 casts in 13 games), 31 copies in 13 files: **Bonesplitter** in the Scarecrow
+    tiers (standard_scarecrow apprentice, adept, master: 4 each) and the aggro legends arabella, purphoros and
+    queen_kayla; **Mind Stone** in the control decks elas_il-kor, reidane, elite mill_mole (4), miniboss
+    twister_of_time (2), standard_frost_titan adept and master (2 each) and standard_sandghoul master (4). Kept, as
+    the user said: the World Champion replicas (wc94_zak_dolan; wc00/wc01 hold it only in the sideboard) and the
+    shandalar97 decks (colorless_whim and its tiers, tibalts_torturer).
+  - deckcheck (`notes\ai-audit\deckcheck\deckcheck.py`): RemoveDeck:All copies in the 4,312 reachable `.dck` files
+    514 → 481, decks with one 330 → 299, enemies with one 268 → 243; RemoveDeck:Random copies 8,257 → 8,226. No
+    replacement card is flagged. The report from before this round is in `notes\r1071\deckcheck-before\`.
+- **The gate's hold limit:** `gate_report.py` fails holds only past max(base × 1.3 + 5, 85) (`"floor": 85` in
+  `thresholds.json`); past base × 1.3 + 5 but under that, the verdict lists a warning. One build alone reads 36 to 73
+  streaks on these pairs, so the old limit failed on noise. Checked on a made-up work folder: base 40 against 50
+  passes, against 70 warns, against 90 fails; a `thresholds.json` without `floor` keeps the old limit.
+- **X spells at X=0:** `GateHarness.java`'s held detector counts an X spell as castable only when it can pay one more
+  mana per X (X at least 1). It compiles against the current mobile-dev jar and the agent game's packaged jar.
+- **Pairs on decks enemies play:** `pick_pairs.py` gives a tier-family enemy (round 642: its name in
+  `world/enemy_tiers.json`, matching deck count, tier Common/Uncommon/Rare; `EnemyTiers.applyCatalog`) its adept tier
+  deck in place of its enemies.json deck; 1,064 enemies are mapped. `pairs-wide.txt` is regenerated (seed 1058): 190
+  of the 400 seats are now tier decks and no seat is a base deck no enemy is dealt (before, 163 were).
+- **A new baseline is needed:** a gate report from before this round does not compare with a later one, and the
+  limits were set on the old pairs. The first gate run after this round should be an A/A run (one build against
+  itself). The gate README and build-and-deploy.md's "Engine merge: the AI checks" say so.
+- Not done: Secret Rendezvous, Sea Drake and Insurrection stay (the user's call). No gate run, no package.
+
 ## Round 1064: the held-card scan - dead cards out of enemy decks, the AI gate's hold rise explained (2026-11-20)
 
 Round 1058's "0 dead cards" came from a blind end-step detector. This round scanned 3,702 headless AI-vs-AI games at

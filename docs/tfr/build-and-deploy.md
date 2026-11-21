@@ -56,8 +56,11 @@ merge that shipped in 1.29 and 1.30.
    Read `C:\CLAUDE\PROJECTS\TFR2\heavy.lock` first; the gate uses 8 JVMs for the whole machine less the Java already
    running. About 40 minutes at 5 to 8 JVMs; 62 minutes at 4, 143 at 1 (round 1062).
    **It fails (exit 1) on:** an exception kind the previous package never threw, an ability that hits Forge's 999-pass
-   loop the previous package never looped on, a Flat Monte Carlo veto kind or the hold-streak count past
-   `thresholds.json` (set on round 1062's A/A run). Exit 2 means the gate itself broke (a build that does not start,
+   loop the previous package never looped on, a Flat Monte Carlo veto kind past `thresholds.json` (set on round 1062's
+   A/A run), or the hold-streak count past max(base x 1.3 + 5, 85) (round 1071: one build alone reads 36 to 73 streaks,
+   so a rise under 85 is only a warning). Round 1071 changed the pairs (tier-family enemies' adept tier decks in place
+   of base decks no enemy is dealt) and stopped counting X spells at X=0 as held: older gate reports do not compare
+   with newer ones, and the first gate run after it should be an A/A run to re-check the limits. Exit 2 means the gate itself broke (a build that does not start,
    the harness not compiling against the merged jar, under 90% of the games played): fix the gate and rerun.
 
 **A FAIL, a RULES ON FAILS or a RULES OFF FAILS is reported to the user with the merge's conflicts** (the repo

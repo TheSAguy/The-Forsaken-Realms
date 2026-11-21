@@ -316,7 +316,10 @@ public class GateHarness {
                     sa.setActivatingPlayer(p);
                     if (sa.usesTargeting() && !sa.getTargetRestrictions().hasCandidates(sa)) continue;
                     if (!sa.canPlay()) continue;
-                    if (ComputerUtilMana.canPayManaCost(sa, p, 0, false)) {
+                    // Round 1071: an X spell counts as castable only when X can be at least 1 (one more mana per X
+                    // in its cost); at X=0 it does nothing, so the AI holding it is no misplay (round 1064's scan).
+                    int xs = sa.getPayCosts() != null && sa.getPayCosts().hasManaCost() ? sa.getPayCosts().getTotalMana().countX() : 0;
+                    if (ComputerUtilMana.canPayManaCost(sa, p, xs, false)) {
                         String hint = c.getRules() != null && c.getRules().getAiHints().getRemAIDecks() ? " [AI:RemoveDeck]" : "";
                         castable.add(c.getName() + " (" + c.getCMC() + ")" + hint);
                         break;
