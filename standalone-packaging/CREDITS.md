@@ -506,6 +506,14 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Jace's Echo** (a command-zone card the Theorist's necklaces carry) - its face uses *The Theorist, Jace Beleren*
   by **Ekaterina Burmak**, card art from *Magic: The Gathering*, © Wizards of the Coast LLC.
 
+- **Liliana's Favor** and **Chandra's Favor** (the cards of the Walkers' Pledges) - their faces use *Liliana of the
+  Veil* by **Steve Argyle** and *Chandra, Torch of Defiance* by **Kieran Yanner**, card art from *Magic: The
+  Gathering*, © Wizards of the Coast LLC.
+
+- **The win-ratio Clue and Treasure tokens** (the help tokens of the 50-duel win ratio) - their faces are the
+  *Outlaws of Thunder Junction* Clue token by **Clint Lockwood** and the *Adventures in the Forgotten Realms* Treasure
+  token by **Dan Murayama Scott** (signed Dan Scott), card art from *Magic: The Gathering*, © Wizards of the Coast LLC.
+
 - **Human portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits.
   Male: *Abdel Adrian, Gorion's Ward* by **Karl Kopinski**; *Baird, Steward of Argive* by **Christine Choi**; *Crovax,
   Ascendant Hero* by **Pete Venters**; *Jodah, Archmage Eternal* by **Yongjae Choi**; *Kamahl, Fist of Krosa* by

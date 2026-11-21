@@ -14264,6 +14264,22 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1069: credits for six card faces with Magic card art (2026-11-20)
+
+The Art thread's MTG asset audit (`C:\CLAUDE\PROJECTS\ART\notes\mtg_assets_audit\REPORT.md`) found six TFR-added faces
+in `common/custom_card_pics` with WotC art and no credit; the user: "Fix the credits only." Text only, no art or code
+change. `standalone-packaging/CREDITS.md` gains two entries after Jace's Echo:
+
+- **Liliana's Favor, Chandra's Favor (round 630):** *Liliana of the Veil* by Steve Argyle and *Chandra, Torch of
+  Defiance* by Kieran Yanner. `dev-tools/walker_pledges/make_pledges.py` names the cached sources
+  (`PUMA/Liliana of the Veil.full.jpg`, `FRA/Chandra, Torch of Defiance1.full.jpg`); their crops match the faces' art
+  pixel for pixel (mean difference 0.0, against 67.8 for FRA's other printing, Aleksi Briclot's), and the PUMA and FRA
+  edition files give the artists.
+- **The four `tfr_ratio_*` tokens (round 620):** the AFR Treasure token (015, Dan Murayama Scott, signed Dan Scott)
+  matches `tokens/AFR/15_c_a_treasure_sac.jpg` pixel for pixel. The OTJ Clue is not in the local cache; its face
+  carries the token's own collector line (T 0016, OTJ, Clint Lockwood), and the OTJ edition file lists 16
+  c_a_clue_draw @Clint Lockwood.
+
 ## Round 1068: [TFR-Duel] names how a duel ended - reason= for every loss kind, via= the card (2026-11-20)
 
 Log review finding P3-42 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1120.md`): 465855fc won two turn-6 Custom(Insane) duels
