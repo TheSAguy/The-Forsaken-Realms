@@ -14264,6 +14264,38 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1064: the held-card scan - dead cards out of enemy decks, the AI gate's hold rise explained (2026-11-20)
+
+Round 1058's "0 dead cards" came from a blind end-step detector. This round scanned 3,702 headless AI-vs-AI games at
+lite Flat Monte Carlo (the phone setting), each of the 1,851 enemies.json decks twice. Per card it counted how often
+the card was castable at the AI's own main-2 pass with an empty stack (round 1063's `AiDuelWatch` moment) and how often
+it was cast. The gate's 400 games also ran on v1.29, v1.30 and HEAD. Note, tables and tools:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`. Deck data only, no code change.
+
+- **Swapped (round 1017's replacement rule, `notes\r1064\tools\swap.py`), 18 copies in 16 files:**
+  - **Imposing Grandeur** (AI:RemoveDeck:NonCommander: outside Commander it discards your hand and draws 0; cast 0
+    times on every build) becomes **Reforge the Soul** in arjun, bosh, ovika, reaper_king, strefan, velomachus and
+    zagras, and **Explosive Revelation** in brallin_and_shabraz, which already runs Reforge.
+  - **Claws of Gix** becomes **Wayfarer's Bauble** in lynde, fungal_myconid and metathran_m (3 copies).
+  - **Oreskos Explorer** becomes **Knight of the White Orchid** in kalemne, leori, vish_kal and wyleth, and **Helpful
+    Hunter** in abuelo, which already runs the Knight.
+  - Claws of Gix and Oreskos Explorer are RemoveDeck:All cards that round 1017 missed (0 casts on 64 and 12 castable
+    turns). Their base files belong to tier-family enemies, which play their already clean tier decks, so these two
+    swaps change no duel in game. They clean the sources and the AI gate's games.
+- **The gate's hold rise (round 1062: 36 → 58, limit 52) is seed noise.** On a second seed set of the same 400 pairs
+  (seeds 100-115 in 16 slices), the hold streaks were v1.29 73, v1.30 68 and HEAD 54. HEAD's runs so far: 58, 59, 65
+  and 54. The merge (round 1049, in v1.30) did not raise holds. Flat MC's veto accounts for 38 of HEAD's attributed held
+  turns, all `nothing-to-affect` on board wipes. The gate's named cards are correct holds (Fireball, Banefire, Dark
+  Salvation: X spells; Meekstone: its NeedsToPlay rule) or dead cards swapped here (Imposing Grandeur, Claws of Gix).
+  Proposed, not made: fail holds only past max(base × 1.3 + 5, 85), and stop the detector counting X spells at X=0.
+- **Calls left to the user** (in the note): Patriarch's Bidding (kept by round 1017 as a Flat MC card, but 0 casts at
+  lite); the merge's new `TargetOnlyAi` (upstream #12858) leaving Maelstrom Pulse, Tithe, Decimate and Donate mostly
+  uncast; Sea Drake; Teferi's Protection; Meekstone; Insurrection; Secret Rendezvous.
+- **Gap found:** about 40% of the gate's deck seats are enemies.json base decks that no enemy is dealt (tier-family
+  enemies play their tier decks), so `dev-tools/ai-gate/pick_pairs.py` should map them to a tier deck.
+- deckcheck after the swaps: 514 RemoveDeck:All copies in 4,312 reachable `.dck` files, unchanged (the two
+  RemoveDeck:All swaps are in unreachable base files; Imposing Grandeur is flagged NonCommander).
+
 ## Round 1069: credits for six card faces with Magic card art (2026-11-20)
 
 The Art thread's MTG asset audit (`C:\CLAUDE\PROJECTS\ART\notes\mtg_assets_audit\REPORT.md`) found six TFR-added faces
