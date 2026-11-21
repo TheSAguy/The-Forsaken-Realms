@@ -14264,6 +14264,28 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1072: Human start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-21)
+
+The user ("Let's now first proceed with the Main Character images. The ones you select when you start a game", then
+"Yes, install" through the Art thread) is replacing the card-art player portraits race by race, Human first. ChatGPT
+painted five sheets from prompts that keep each slot's role, costume and colors but ask for a new, original person.
+The Art thread cut them (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_human`: `cut_sheets.py` finds the gutters,
+`faces.json` places each face, `build_previews.py` builds the page) and previewed them at the game's sizes (192 px
+picker, 90 px duel seat, 64 and 48 px markers). The user picked a face-centered framing for all 24 (a square of 65% of
+the panel around the face, so faces read at 48 px) and the red-braid torchlit knight for `Human_f` 12.
+
+- `sprites/heroes/portraits/human.png`: the new page (sha256 `ede11f20...ca1be`). `human.atlas` is unchanged: the same
+  11 `Human_m` and 13 `Human_f` regions, order and coordinates, so every save keeps its slot (saves store a raw index
+  taken modulo the region count, so the count must not change; the sheets' spare duelist was left out for that).
+  Same 8-px edge extrusion as `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Human portraits card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits`: `human.json` gains a `"frozen"` note naming the sources; `make_portraits.py` skips a frozen
+  race and keeps its atlas and page (without that it would rebuild Human from card art, or delete it as stale), with
+  the line `Human        frozen, not rebuilt`.
+- TFR 2 has the byte-identical files (TFR 2 `a519499f2b7`); the Art Library has the page, the 24 portraits and their
+  native-size masters (`22ff086`).
+
 ## Round 1070: Tithe, Maelstrom Pulse, Turn to Slag and Eaten by Spiders are cast again - two AI rules for the TargetOnly and DestroyAll blind spots (2026-11-21)
 
 Round 1064's held-card scan (`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`, call 2) blamed upstream #12858's new

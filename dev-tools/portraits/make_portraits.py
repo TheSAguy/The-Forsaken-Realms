@@ -13,6 +13,8 @@ such as a planeswalker's, whose art ends higher. "gender": "shared" puts it in b
 the pools are the race's maleAvatar / femaleAvatar region names in world/heroes.json (a dragon's one region serves
 both, so every pick goes in it). Cells are 256 px with 8-px extruded gutters (linear filtering and mipmaps stay inside a
 cell). A portrait atlas whose race has no JSON any more is deleted.
+A race JSON with a "frozen" note (Human, 2026-11-21: original ChatGPT portraits) is skipped and its
+atlas and page are kept.
 
 python -I dev-tools/portraits/make_portraits.py <TFR repo root> <card cache dir> [--preview <dir>]
 --preview writes one numbered sheet a race to <dir> instead of the atlases."""
@@ -68,6 +70,10 @@ heroes = {h['name']: h for h in json.loads(re.sub(r'^\s*//.*$', '', heroes_text,
 made = set()
 for path in sorted(glob.glob(os.path.join(ROOT, 'dev-tools', 'portraits', '*.json'))):
     race = json.load(open(path, encoding='utf-8'))
+    if race.get('frozen'):  # 2026-11-21: art made outside this tool - keep its atlas and page, never rebuild them
+        made.add(slug(race['race']))
+        print('%-12s frozen, not rebuilt (see "frozen" in %s)' % (race['race'], os.path.basename(path)))
+        continue
     hero = heroes[race['race']]
     pools = {'m': hero['maleAvatar'], 'f': hero['femaleAvatar']}
     picks = race['picks']
