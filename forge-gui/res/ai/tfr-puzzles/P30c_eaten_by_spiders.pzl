@@ -1,0 +1,17 @@
+[metadata]
+Name:P30c - Eaten by Spiders destroys a flyer (round 1070)
+Description:Eaten by Spiders is TargetOnly (target creature with flying, a curse) plus DB$ DestroyAll | ValidCards$ Targeted.Self,Card.Equipment+Attached: the TargetOnly and DestroyAll paths together. Stock vetoed it like P30 (v1.29 as well). Expect: the Angel is destroyed.
+Turns:1
+RulesOff:fail
+Expect:humangraveyard has Serra Angel
+[state]
+humanlife=20
+ailife=20
+turn=8
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains;Plains
+aihand=Eaten by Spiders
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest
+aibattlefield=Forest;Forest;Forest;Forest

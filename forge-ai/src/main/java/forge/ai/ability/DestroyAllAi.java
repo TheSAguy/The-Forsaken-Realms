@@ -33,7 +33,7 @@ public class DestroyAllAi extends SpellAbilityAi {
 
     @Override
     public AiAbilityDecision chkDrawback(Player aiPlayer, SpellAbility sa) {
-        return doMassRemovalLogic(aiPlayer, sa);
+        final AiAbilityDecision d = doMassRemovalLogic(aiPlayer, sa); return d.willingToPlay() || !forge.ai.tfr.TfrAiRules.allowTargetedDestroyAll(aiPlayer, sa) ? d : new AiAbilityDecision(100, AiPlayDecision.WillPlay); // TFR round 1070: targeted-destroy-all (Maelstrom Pulse)
     }
 
     @Override

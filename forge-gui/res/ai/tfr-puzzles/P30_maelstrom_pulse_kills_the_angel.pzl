@@ -1,0 +1,18 @@
+[metadata]
+Name:P30 - Maelstrom Pulse destroys the opponent's Serra Angel (round 1070)
+Description:Maelstrom Pulse is TargetOnly (target nonland permanent) plus DB$ DestroyAll with ValidCards$ TargetedCard.Self,Permanent.NotDefinedTargeted+sharesNameWith Targeted. TargetOnlyAi picks the Angel, then SpellAbilityAi.chkDrawbackWithSubs asks DestroyAllAi.chkDrawback, which reads ValidCards with CardLists.getValidCards: that cannot read a list that starts with TargetedCard (only the effect's AbilityUtils.filterListByType can), so it sees no victim and answers CantPlayAi. The spell was never cast, on v1.29 as well (round 1070's probes), so this is older than the 11.18 merge. Rule targeted-destroy-all reads the victims the way the effect does. Expect: the Angel is destroyed.
+Turns:1
+RulesOff:fail
+Expect:humangraveyard has Serra Angel
+Expect:aigraveyard has Maelstrom Pulse
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains;Plains
+aihand=Maelstrom Pulse
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aibattlefield=Swamp;Forest;Forest

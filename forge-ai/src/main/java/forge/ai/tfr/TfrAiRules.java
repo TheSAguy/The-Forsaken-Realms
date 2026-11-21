@@ -39,8 +39,9 @@ import forge.game.spellability.SpellAbility;
  *
  * <p>Stock hooks: {@code GamePlayerUtil.createAiPlayer} (the seat), one line in {@code AiController.saSideEffects}
  * (rule etb-drawback-allow), one in {@code AiController.refineAttackWithFlatMonteCarlo} (rule mc-attack-cut-guard) and,
- * round 1034, one in {@code ChangeZoneAi.willPayCosts} (rule fetch-life-guard). All four are in
- * {@code CORE_ENGINE_CHANGES.md}.</p>
+ * round 1034, one in {@code ChangeZoneAi.willPayCosts} (rule fetch-life-guard) and, round 1070, one in
+ * {@code TargetOnlyAi.generic} (rule target-only-reference) and one in {@code DestroyAllAi.chkDrawback} (rule
+ * targeted-destroy-all). All six are in {@code CORE_ENGINE_CHANGES.md}.</p>
  */
 public final class TfrAiRules {
     public static final String TAG = "[TFR-AiRule]";
@@ -76,7 +77,7 @@ public final class TfrAiRules {
     /** The rules this build knows, by id. A rule in the file that is not here is ignored (with a log line). */
     static final Set<String> KNOWN = Collections.unmodifiableSet(new LinkedHashSet<>(List.of(
             EtbDrawbackAllow.ID, AlphaStrikeCount.ID, McAttackCutGuard.ID, PressureAttack.ID, FinisherPumpHold.ID,
-            FetchLifeGuard.ID)));
+            FetchLifeGuard.ID, TargetOnlyReference.ID, TargetedDestroyAll.ID)));
 
     private static volatile Map<String, Entry> rules = Collections.emptyMap();
     private static volatile String version = "none";
@@ -335,6 +336,41 @@ public final class TfrAiRules {
             AiDuelWatch.noteRuleError(FetchLifeGuard.ID, e); // round 1063
             System.out.println(TAG + " " + FetchLifeGuard.ID + " error, Forge's play stands: " + e);
             return true;
+        }
+    }
+
+    /**
+     * The stock hook in {@code TargetOnlyAi.generic} (round 1070): the stock choice failed; true when rule
+     * target-only-reference chose an opponent that what follows only reads (Tithe). The target is set on {@code sa}.
+     * Never throws.
+     */
+    public static boolean targetOnlyReference(final Player ai, final SpellAbility sa) {
+        try {
+            return TargetOnlyReference.choose(ai, sa);
+        } catch (final forge.util.AITimeoutTracker.Expired e) {
+            throw e;
+        } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(TargetOnlyReference.ID, e);
+            System.out.println(TAG + " " + TargetOnlyReference.ID + " error, Forge's choice stands: " + e);
+            sa.resetTargets();
+            return false;
+        }
+    }
+
+    /**
+     * The stock hook in {@code DestroyAllAi.chkDrawback} (round 1070): stock refused a "destroy all" follow-up whose
+     * victims are named by the spell's target; true when rule targeted-destroy-all lifts that refusal (Maelstrom Pulse,
+     * Turn to Slag). Never throws.
+     */
+    public static boolean allowTargetedDestroyAll(final Player ai, final SpellAbility sa) {
+        try {
+            return TargetedDestroyAll.allow(ai, sa);
+        } catch (final forge.util.AITimeoutTracker.Expired e) {
+            throw e;
+        } catch (final RuntimeException e) {
+            AiDuelWatch.noteRuleError(TargetedDestroyAll.ID, e);
+            System.out.println(TAG + " " + TargetedDestroyAll.ID + " error, Forge's play stands: " + e);
+            return false;
         }
     }
 

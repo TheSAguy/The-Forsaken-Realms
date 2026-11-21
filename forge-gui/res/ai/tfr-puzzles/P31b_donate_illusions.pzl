@@ -1,0 +1,16 @@
+[metadata]
+Name:P31b - Donate gives away Illusions of Grandeur (round 1070, guard)
+Description:Guard for the TargetOnly path with AILogic$ DonateTargetPlayer (upstream #12858 moved Donate's first step from Pump to TargetOnly; SpecialCardAi.Donate is unchanged). Donate only fires when the AI controls a permanent with SVar:DonateMe, so its holds in round 1064's scan (2 casts in 7 games) are correct waits for Illusions of Grandeur. Expect: the opponent gets the Illusions.
+Turns:1
+Expect:humanbattlefield has Illusions of Grandeur
+[state]
+humanlife=20
+ailife=30
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains
+aihand=Donate
+ailibrary=Island;Island;Island;Island;Island;Island
+aibattlefield=Illusions of Grandeur;Island;Island;Island;Island

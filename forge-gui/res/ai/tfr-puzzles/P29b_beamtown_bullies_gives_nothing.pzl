@@ -1,0 +1,19 @@
+[metadata]
+Name:P29b - The Beamtown Bullies gives the opponent no creature (round 1070, guard)
+Description:Guard for target-only-reference. The Beamtown Bullies' TargetOnly ability ("target opponent whose turn it is") puts a creature card from the AI's graveyard onto the battlefield under THAT player's control (DefinedPlayer$ ParentTarget, GainControl$ ParentTarget), goaded: in a two-player game it attacks the AI. The rule must not choose the opponent for an ability that gives them something. Here: the opponent's main phase, the Bullies untapped, a Serra Angel in the AI's graveyard. Expect: the Angel stays in the AI's graveyard, and the rule never fires.
+Turns:1
+Expect:aigraveyard has Serra Angel
+Expect:humanbattlefield lacks Serra Angel
+Expect:fired target-only-reference=0
+[state]
+humanlife=20
+ailife=20
+turn=5
+activeplayer=human
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Plains;Plains;Plains
+aihand=
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp
+aigraveyard=Serra Angel
+aibattlefield=The Beamtown Bullies;Swamp;Swamp;Swamp;Mountain;Forest

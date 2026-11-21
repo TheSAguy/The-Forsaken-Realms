@@ -35,6 +35,25 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1070 - two rule hooks: TargetOnly "target opponent" references (Tithe), DestroyAll follow-ups named by the target (Maelstrom Pulse); one upstream PR draft
+- `forge-ai/src/main/java/forge/ai/ability/TargetOnlyAi.java` (STOCK, new upstream in the 11.18 merge, #12858): one
+  line in `generic`, in the `TargetingFailed` branch after `sa.resetTargets()`:
+  `if (!mandatory && forge.ai.tfr.TfrAiRules.targetOnlyReference(ai, sa)) return new AiAbilityDecision(100,
+  AiPlayDecision.WillPlay);` (rule `target-only-reference`). The fifth rule hook. Marked `TFR round 1070`.
+- `forge-ai/src/main/java/forge/ai/ability/DestroyAllAi.java` (STOCK): `chkDrawback`'s one line becomes
+  `final AiAbilityDecision d = doMassRemovalLogic(aiPlayer, sa); return d.willingToPlay() ||
+  !forge.ai.tfr.TfrAiRules.allowTargetedDestroyAll(aiPlayer, sa) ? d : new AiAbilityDecision(100,
+  AiPlayDecision.WillPlay);` (rule `targeted-destroy-all`). The sixth rule hook. Marked `TFR round 1070`.
+- TFR's own files: `forge-ai/src/main/java/forge/ai/tfr/TargetOnlyReference.java`, `TargetedDestroyAll.java`, two
+  wrappers and two `KNOWN` ids in `TfrAiRules.java`, two entries in `forge-gui/res/ai/tfr-rules.json`, puzzles
+  `forge-gui/res/ai/tfr-puzzles/P29*`, `P30*`, `P31*`.
+- **On a merge:** upstream `master` at `4bff784b7a9` (2026-11-21) still has both bugs (neither file changed since
+  `d9ae6615afc`). Re-apply the two lines on top of upstream. If upstream rewrites `generic`'s failure branch or
+  `chkDrawback`, put each line where the stock refusal is returned. Upstream draft 0001
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1070\upstream-pr\`) is the same logic without the rule switch. If upstream takes it,
+  the puzzle test says `RETIRE?` for P29, P30, P30b and P30c: delete the two rules (classes, wrappers, `KNOWN` ids,
+  `tfr-rules.json` entries) and their stock lines in that round.
+
 ### Round 1065 - the trick fixes log once a turn, from the real decision only (logs-1119c)
 - `forge-ai/src/main/java/forge/ai/AiBlockController.java` (STOCK, already TFR-edited by rounds 1024, 1034, 1035, 1036):
   new private field `realDecision` and public `forRealDecision()` (returns `this`); `diesToTrick` and `trickDamage`
@@ -679,8 +698,8 @@ New files (no merge conflicts possible; listed so a merge round knows they exist
 
 #### The AI rules merge protocol (every engine merge, TFR 1 and TFR 2)
 1. Merge as usual. The stock lines are the only conflict points (round 1018's three, round 1019's one in
-   `AiController.refineAttackWithFlatMonteCarlo`, round 1034's one in `ChangeZoneAi.willPayCosts`); re-apply them on
-   top of upstream.
+   `AiController.refineAttackWithFlatMonteCarlo`, round 1034's one in `ChangeZoneAi.willPayCosts`, round 1070's one in
+   `TargetOnlyAi.generic` and one in `DestroyAllAi.chkDrawback`); re-apply them on top of upstream.
 2. Run `TfrAiPuzzleTest` (`mvn -pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest
    -Dsurefire.failIfNoSpecifiedTests=false`, under a minute: every puzzle with the rules on and off, 3 runs, at `off`, `lite` and `max`). The table goes to
    `forge-gui-desktop/target/tfr-ai-puzzles.txt`.

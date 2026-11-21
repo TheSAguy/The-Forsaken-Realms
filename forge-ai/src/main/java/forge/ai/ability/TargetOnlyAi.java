@@ -282,6 +282,7 @@ public class TargetOnlyAi extends SpellAbilityAi {
         }
         if (!sa.isMinTargetChosen() || sa.getTargets().size() == 0 && !sa.isZeroTargets()) {
             sa.resetTargets();
+            if (!mandatory && forge.ai.tfr.TfrAiRules.targetOnlyReference(ai, sa)) return new AiAbilityDecision(100, AiPlayDecision.WillPlay); // TFR round 1070: target-only-reference (Tithe)
             return new AiAbilityDecision(0, AiPlayDecision.TargetingFailed);
         }
         return new AiAbilityDecision(forcedPick ? 50 : 100,

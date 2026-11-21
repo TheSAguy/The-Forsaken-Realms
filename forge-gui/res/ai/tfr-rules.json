@@ -49,6 +49,22 @@
       "params": {},
       "test": ["P20_fetch_into_lethal", "P20b_fetch_already_dead_on_board"],
       "retireWhen": "Round 1034 (round 1029's study F10): ChangeZoneAi pays a fetchland's life whenever 4 or more is left, so at 6 life the AI cracked Bloodstained Mire for a tapped Triome with nothing to cast and stood at 5 against a 5/5. The rule keeps the land when life after paying is at most the opponents' on-board damage (creatures without defender, unblocked, present power), unless it is the AI's main phase and a spell in hand needs one more mana or the fetched color. Round 1060: only when life before paying is above that damage (a payment that changes nothing keeps nothing; P20b). Hook: one line in ChangeZoneAi.willPayCosts. Retire when P20 passes with the rules off at off, lite and max (the puzzle test says RETIRE?); then delete the rule and its ChangeZoneAi line."
+    },
+    {
+      "id": "target-only-reference",
+      "kind": "spell",
+      "enabled": ["Easy", "Normal", "Hard", "Insane", "Other"],
+      "params": {},
+      "test": ["P29_tithe_targets_the_opponent", "P29b_beamtown_bullies_gives_nothing"],
+      "retireWhen": "Round 1070: upstream #12858 (11.18 merge, round 1049) moved 187 scripts from Pump to the new TargetOnly API. TargetOnlyAi.generic aims a non-hostile choice at the AI's own things and takes an opponent only for a mandatory ability, so 'target opponent' abilities that only read that player (Tithe, Curious Herd, Recurring Insight, Reap, Keeper of the Light) answer TargetingFailed: Tithe went from cast (v1.29) to 0 casts in 52 castable turns. The rule, only after that failure: every legal target is an opponent, no AILogic, and nothing that follows acts on the chosen player except to hurt them; then it targets the opponent with the most permanents and cards in hand. A bug fix that restores v1.29, so it runs at Easy too. Hook: one line in TargetOnlyAi.generic. Retire when P29 passes with the rules off at off, lite and max (the puzzle test says RETIRE?; our draft PR in notes/r1070/upstream-pr); then delete the rule and its TargetOnlyAi line."
+    },
+    {
+      "id": "targeted-destroy-all",
+      "kind": "spell",
+      "enabled": ["Easy", "Normal", "Hard", "Insane", "Other"],
+      "params": {},
+      "test": ["P30_maelstrom_pulse_kills_the_angel", "P30b_turn_to_slag_no_equipment", "P30c_eaten_by_spiders", "P30d_pulse_shared_name_held", "P30e_pulse_on_tokens"],
+      "retireWhen": "Round 1070: DestroyAllAi.chkDrawback reads a follow-up's ValidCards with CardLists.getValidCards, which cannot read one that starts with Targeted/TargetedCard (the effect's AbilityUtils.filterListByType swaps it for the parent's target), so it sees no victim and vetoes the whole spell: Maelstrom Pulse, Turn to Slag, Eaten by Spiders, Echoing Ruin, Echoing Calm, Wake of Destruction, Blastfire Bolt never cast (v1.29 too; older than the 11.18 merge). The rule, only after that veto: it reads the victims the way the effect does; none (a rider with nothing to hit) allows the spell, otherwise the opponents must lose more permanent value than the AI (P30d holds a Pulse that would take the AI's own two Angels). A bug fix, so it runs at Easy too. Hook: one line in DestroyAllAi.chkDrawback. Retire when P30 passes with the rules off at off, lite and max (the puzzle test says RETIRE?; our draft PR in notes/r1070/upstream-pr); then delete the rule and its DestroyAllAi line."
     }
   ]
 }

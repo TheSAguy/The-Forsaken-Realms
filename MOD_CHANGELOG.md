@@ -14264,6 +14264,67 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1070: Tithe, Maelstrom Pulse, Turn to Slag and Eaten by Spiders are cast again - two AI rules for the TargetOnly and DestroyAll blind spots (2026-11-21)
+
+Round 1064's held-card scan (`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`, call 2) blamed upstream #12858's new
+TargetOnly AI (the 11.18 merge, round 1049) for four mostly uncast cards: Tithe, Maelstrom Pulse, Decimate and Donate.
+Puzzle probes on v1.29 and HEAD (`C:\CLAUDE\PROJECTS\TFR1\notes\r1070\bench\`) split them three ways: Tithe is the
+merge's regression; Maelstrom Pulse was never cast on v1.29 either (an older DestroyAll bug that also kills Turn to Slag
+and Eaten by Spiders); Decimate and Donate are cast in main 1 on both builds. Two TFR rules with one stock hook line
+each. Files: `forge-ai/src/main/java/forge/ai/tfr/TargetOnlyReference.java`, `TargetedDestroyAll.java` (new),
+`TfrAiRules.java`, stock `forge-ai/src/main/java/forge/ai/ability/TargetOnlyAi.java` and `DestroyAllAi.java` (one line
+each; `CORE_ENGINE_CHANGES.md` round 1070), `forge-gui/res/ai/tfr-rules.json`, puzzles
+`forge-gui/res/ai/tfr-puzzles/P29*`, `P30*`, `P31*`.
+
+- **Tithe (rule `target-only-reference`).** #12858 moved 187 scripts from `SP$ Pump` to `SP$ TargetOnly`.
+  `TargetOnlyAi.generic` aims a non-hostile choice at the AI's own things and takes an opponent only for a mandatory
+  ability. Tithe's only target is an opponent and its Plains search doesn't hurt them, so every candidate was "forced"
+  and the AI answered TargetingFailed (0 casts on 52 castable turns; v1.29's `PumpAi` targeted the opponent through
+  `canOnlyTgtOpponent`). The rule, only after that failure: every legal target is an opponent, no AILogic, and nothing
+  that follows acts on the chosen player except to hurt them (Discard, LoseLife, Mill ...); Branch, GenericChoice,
+  Charm and ChooseNumber follow-ups are opaque and keep the refusal. It targets the opponent with the most permanents
+  and cards in hand. Log: `[TFR-AiRule] target-only-reference turn N AI Tithe (only an opponent to choose; the stock
+  choice failed) -> targets Human`. Covers Tithe (29 enemy deck files, 24 dealt in game) and Curious Herd (4); also
+  Recurring Insight, Reap, Keeper of the Light and Borrowed Knowledge (no enemy deck). Kept out by design: The Beamtown
+  Bullies (gives the opponent a creature; guard P29b), Tempest Efreet, Expert-Level Safe, Agent of Raffine.
+- **Maelstrom Pulse, Turn to Slag, Eaten by Spiders (rule `targeted-destroy-all`).** `DestroyAllAi.chkDrawback` reads a
+  follow-up's `ValidCards` with `CardLists.getValidCards`, which cannot read one that starts with `Targeted` /
+  `TargetedCard`; only `AbilityUtils.filterListByType` (what `DestroyAllEffect` uses) swaps that for the parent's
+  target. So it saw no victim, answered CantPlayAi, and `chkDrawbackWithSubs` vetoed the whole spell: TargetOnlyAi had
+  already picked the Serra Angel (debug overlay: `canPlay Maelstrom Pulse MAIN1 -> WillPlay tgts=[Serra Angel]`, then
+  `subs -> CantPlayAi`, `opp=[]`). The rule, only after that veto: it reads the victims the way the effect does; none (a
+  rider with nothing to hit, Turn to Slag on a creature without Equipment) allows the spell; otherwise it drops what
+  stock `DestroyAi` would not spend removal on (indestructible, harmless creatures) and allows when the opponents lose
+  more than the AI, each card counted as 1 + its mana value (`evaluatePermanentList` counts mana value only, so tokens
+  were worth 0). Log: `[TFR-AiRule] targeted-destroy-all turn N AI Maelstrom Pulse destroys [Serra Angel (6)] (value 6
+  vs 0; stock read no victim) -> allowed`. Covers Maelstrom Pulse (18 files, 15 dealt), Eaten by Spiders (4, 3), Turn
+  to Slag (4, 3), and Echoing Ruin, Echoing Calm, Wake of Destruction, Blastfire Bolt, Awaken the Sleeper, Fires of
+  Mount Doom (no enemy deck).
+- **Decimate and Donate are not broken.** Both are cast 3/3 at off and lite on v1.29 and HEAD in a main-1 position
+  (guards P31, P31b). The scan's held turns come from its main-2 sampling (TargetOnlyAi, like `PumpAi` before it,
+  refuses every non-fight choice after declare blockers, so no TargetOnly sorcery is cast in main 2) and from boards
+  missing one of Decimate's four target types (the scan checked only the artifact). Donate waits for a `DonateMe`
+  permanent (Illusions of Grandeur), by design. Decimate: 35 files (32 dealt); Donate: 2 (2).
+- **Both rules run at every difficulty, Easy included:** they are bug fixes. Tithe was cast at every difficulty in v1.29,
+  and no difficulty means "never casts Maelstrom Pulse".
+- **Proof:** Maven `-o -pl forge-gui-desktop -am test -Dtest=TfrAiPuzzleTest
+  -Dtfr.puzzles.strengths=off,lite,max` exit 0, 182 of 182 rows ok (60 puzzles x 3 strengths; table in
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1070\tfr-ai-puzzles-full.txt`, log `mvn-full.log` beside it). P29, P30, P30b and
+  P30c: rules on 3/3, rules off 0/3 at off, lite and max. Guards P29b, P30d, P30e, P31, P31b: 3/3 both ways at every
+  strength. Every old puzzle still ok. The upstream draft's own form (the two patched stock classes, TFR rules off) also
+  passes all nine at off and lite (`bench\puz\*-upstream.out`). The v1.29 probes (`bench\puzzle129.sh`, the release
+  zip unpacked to scratch): Tithe 3/3, Maelstrom Pulse 0/3, Turn to Slag 0/2, Eaten by Spiders 0/2, Decimate 3/3,
+  Donate 3/3.
+- **Rules still live:** all eight (etb-drawback-allow, mc-attack-cut-guard, alpha-strike-count in shadow,
+  pressure-attack, finisher-pump-hold, fetch-life-guard, target-only-reference, targeted-destroy-all).
+- **Upstream:** neither file changed on upstream `master` `4bff784b7a9`. Draft PR (both fixes in stock form, no switch):
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1070\upstream-pr\`.
+- **Not done (open):** the same `getValidCards` blind spot in `PumpAll` / `DamageAll` follow-ups (Echoing Courage 6
+  files, Sigil Blessing 5, Joint Assault 3, Exhilarating Elocution 1: not checked); TargetOnly sorceries never cast in
+  main 2 (stock, and `PumpAi` before it); Devour Intellect never cast (`aimedAtOpponents` misses Discard; no enemy
+  deck); Curious Herd is now cast even when the opponent has no artifact (0 tokens, as in v1.29). No AI gate or
+  headless bench run (the brief: ask before the gate).
+
 ## Round 1071: Patriarch's Bidding, Teferi's Protection and Meekstone out of enemy decks; the AI gate's hold limit, X spells and tier-deck pairs (2026-11-21)
 
 The user's "Start both" on round 1064's calls (`C:\CLAUDE\PROJECTS\TFR1\notes\r1064\held-scan.md`). Three cards the AI

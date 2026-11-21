@@ -1,0 +1,17 @@
+[metadata]
+Name:P30e - Maelstrom Pulse still destroys three Saproling tokens (round 1070, guard)
+Description:Guard for targeted-destroy-all. With three Saproling tokens stock already casts Pulse (DestroyAllAi's getValidCards reads the 'other permanents that share a name with the target' part, so it sees two victims), and the rule is never asked. The rule weighs each card as one plus its mana value (Forge's evaluatePermanentList counts mana value only, so tokens would be worth 0); this puzzle checks that nothing in the round stops the token sweep, Pulse's best use. Expect: the tokens are gone and Pulse is cast.
+Turns:1
+Expect:aigraveyard has Maelstrom Pulse
+Expect:humanbattlefield lacks Saproling
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=T:g_1_1_saproling;T:g_1_1_saproling;T:g_1_1_saproling;Forest;Forest;Forest
+aihand=Maelstrom Pulse
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aibattlefield=Swamp;Forest;Forest

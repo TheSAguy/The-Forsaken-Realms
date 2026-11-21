@@ -1,0 +1,17 @@
+[metadata]
+Name:P29 - Tithe targets the opponent it only reads (round 1070)
+Description:Upstream #12858 (the 11.18 merge, round 1049) moved Tithe from SP$ Pump to SP$ TargetOnly. TargetOnlyAi.generic aims a non-hostile choice at the AI's own things and takes an opponent only for a mandatory ability; Tithe's only legal target is an opponent and its search does not hurt them, so the AI answered TargetingFailed every time (round 1064's scan: 0 casts in 52 castable turns; v1.29 cast it). Rule target-only-reference (round 1070) targets the opponent when every legal target is one and nothing that follows acts on them except to hurt them. Here: the AI has 2 Plains and a hand of Tithe, the opponent 4 Islands. Expect: Tithe is cast within the AI's turn or the opponent's (it is an instant; Forge casts a non-curse instant in combat). Guard: P29b.
+Turns:2
+RulesOff:fail
+Expect:aigraveyard has Tithe
+[state]
+humanlife=20
+ailife=20
+turn=4
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Island;Island;Island;Island;Island
+humanbattlefield=Island;Island;Island;Island
+aihand=Tithe
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains
+aibattlefield=Plains;Plains

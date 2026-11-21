@@ -1,0 +1,17 @@
+[metadata]
+Name:P30b - Turn to Slag is cast on a creature with no Equipment (round 1070)
+Description:Turn to Slag deals 5 damage to target creature, then DB$ DestroyAll | ValidCards$ Targeted.Equipment+Attached. DestroyAllAi.chkDrawback cannot read the Targeted list (see P30), finds no victim and vetoes the whole spell, so the damage was never dealt (v1.29 as well). Rule targeted-destroy-all: a destroy-all part that hits nothing changes nothing; the damage spell's own AI already chose. Expect: the Angel dies.
+Turns:1
+RulesOff:fail
+Expect:humangraveyard has Serra Angel
+[state]
+humanlife=20
+ailife=20
+turn=8
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains;Plains
+aihand=Turn to Slag
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain

@@ -1,0 +1,16 @@
+[metadata]
+Name:P31 - Decimate is cast with all four targets on the opponent's side (round 1070, guard)
+Description:Guard for the TargetOnly path with AILogic$ Destroy (upstream #12858 moved Decimate's four Pump steps to TargetOnly). Round 1064's scan listed Decimate as mostly uncast (3 casts in 18 games); round 1070's probes cast it at off and lite on v1.29 and HEAD alike in main 1. Its held turns come from the scan sampling at main 2 (Forge refuses every TargetOnly or Pump sorcery after combat) and from boards that lack one of the four target types (the scan only checked the artifact). Expect: Decimate is cast.
+Turns:1
+Expect:aigraveyard has Decimate
+[state]
+humanlife=20
+ailife=20
+turn=6
+activeplayer=ai
+activephase=MAIN1
+humanlibrary=Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Serra Angel;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains;Plains
+aihand=Decimate
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest
+aibattlefield=Mountain;Mountain;Forest;Forest
