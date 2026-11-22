@@ -14264,6 +14264,28 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1084: White Dragon start-game portraits - 13 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+The last race of the set, after Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin
+(round 1077), Angel (round 1078), Black Dragon (round 1079), Blue Dragon (round 1081), Green Dragon (round 1082) and
+Red Dragon (round 1083). The user saved ChatGPT images made with both dragon rules built in (White Dragons, no red,
+green, blue, black or pure white backgrounds; a set pose per panel), and through the Art thread said "Yes, install
+both" to the set as staged, with no mirroring. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_white_dragon`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the dragon's head, set per panel; the pale heads
+on gold (`Dragon_w` 3, 8 and 12) are framed tighter so they hold at 48 px.
+
+**No count change:** 13 portraits in the one shared region `Dragon_w`. Every region keeps its name, `index:` and
+coordinates, the page stays 1632x816, and `white_dragon.atlas` is unchanged. The region serves both genders.
+
+- `sprites/heroes/portraits/white_dragon.png` (1632x816, sha256
+  `ef6dee16b0710b3448ba3269ede38ccffa66b07935952a4ac17e988cfe102367`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the White Dragon card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits/white_dragon.json`: a `"frozen"` note naming the sources, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 13 portraits and their native-size masters.
+
 ## Round 1083: Red Dragon start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

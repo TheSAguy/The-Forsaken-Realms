@@ -1,5 +1,6 @@
 {
  "race": "White Dragon",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps white_dragon.atlas/.png as they are. 13 portraits in the one shared region Dragon_w; every region keeps its name, index and coordinates (no count change). No slot is mirrored. Sources: the three ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits White Dragon, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_white_dragon\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 547 (the user, from the 27-candidate sheet: '1, 2, 3, 4, 8, 11, 12, 14, 15, 18, 23, 26, 27'). A dragon's one avatar region (Dragon_w) serves both genders.",
  "picks": [
   {"region": "white_dragon", "gender": "shared", "card": "White Dragon", "artist": "Billy Christian", "file": "White Dragon1.full.jpg", "u": 0.42, "v": 0.48, "zoom": 0.88},
