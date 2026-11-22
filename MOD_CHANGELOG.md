@@ -14264,6 +14264,36 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1090: Undead start-game portraits - 16 original ChatGPT paintings replace the 15 card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085), Kor (round 1086), Leonin (round
+1087), Metathran (round 1088) and Phyrexian (round 1089). The user saved three ChatGPT images (a sheet for portraits
+0-5, a sheet for 6-11 and a 2x2 for 12-14 plus one new hero) and, through the Art thread, said "Yes, with mirroring"
+to the set as staged with the two proposed mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_undead`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the head, so the liches, mummies and ghouls
+read at 48 px.
+
+**One shared pool, 15 -> 16:** `Undead_m` n and `Undead_f` n point at the same cell, so male and female players draw
+from the same faces. Every existing region keeps its name, `index:` and coordinates; `Undead_m` 15 and `Undead_f` 15
+(the banshee queen) are appended after each name's last region, both on the page's next free cell (824, 552). The
+1632x816 page doesn't grow. A save stores a raw `avatarIndex` that `HeroListData.getAvatar` takes modulo the region
+count, so **an existing Undead save may show a different face**. Acceptable before 1.31: every Undead face is new
+anyway.
+
+**Mirrored:** shared 1 (the lich-alchemist) and 5 (the zombie) are flipped horizontally, so the picker doesn't run
+one way.
+
+- `sprites/heroes/portraits/undead.png` (1632x816, sha256
+  `d1d8828ffd2e9f53902b6bd9478e2565813260a49e173f7eb4e5d0806a246409`) and `undead.atlas`: new cell pixels, same 8-px
+  edge extrusion as `make_portraits.py`, and the two appended regions.
+- `standalone-packaging/CREDITS.md`: the Undead card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/undead.json`: a `"frozen"` note naming the sources, the appended slot and the mirrored slots,
+  so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 16 portraits and their native-size masters.
+
 ## Round 1089: Phyrexian start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

@@ -63,6 +63,10 @@ Undead_m
   xy: 552, 552
   size: 256, 256
   index: 14
+Undead_m
+  xy: 824, 552
+  size: 256, 256
+  index: 15
 Undead_f
   xy: 8, 8
   size: 256, 256
@@ -123,3 +127,7 @@ Undead_f
   xy: 552, 552
   size: 256, 256
   index: 14
+Undead_f
+  xy: 824, 552
+  size: 256, 256
+  index: 15

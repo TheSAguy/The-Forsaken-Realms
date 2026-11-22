@@ -1,5 +1,6 @@
 {
  "race": "Undead",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps undead.atlas/.png as they are. 16 portraits in one shared pool: Undead_m n and Undead_f n (0-15) point at the same cell. 15 -> 16: every existing region keeps its name, index and coordinates; appended: shared 15 (Undead_m 15 and Undead_f 15, both at 824, 552, the banshee queen). Shared 0-5 from 'Dark Fantasy Undead Portraits Grid.png', 6-11 from 'Undead Heroes Across Six Realms.png', 12-15 from 'Four Grim Portraits of the Undead.png'. Mirrored (flipped horizontally): shared 1 and 5. Sources: the ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Undead, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_undead\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 542 (the user, from the 37-candidate sheet: '1, 2, 4, 5, 6, 8, 10, 17, 21, 23, 24, 32, 33, 35, 36'). One pool for both genders (undead art seldom reads as either).",
  "picks": [
   {"region": "lord_undead", "gender": "shared", "card": "Lord of the Undead", "artist": "Brom", "file": "10E/Lord of the Undead.full.jpg", "u": 0.3, "v": 0.35, "zoom": 0.7},
