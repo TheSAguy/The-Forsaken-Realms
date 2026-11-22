@@ -1,5 +1,5 @@
 human.png
-size: 1632,1088
+size: 1632,1360
 format: RGBA8888
 filter: MipMapLinearLinear,Linear
 repeat: none
@@ -47,6 +47,10 @@ Human_m
   xy: 1096, 280
   size: 256, 256
   index: 10
+Human_m
+  xy: 824, 1096
+  size: 256, 256
+  index: 11
 Human_f
   xy: 1368, 280
   size: 256, 256
@@ -99,3 +103,15 @@ Human_f
   xy: 1368, 824
   size: 256, 256
   index: 12
+Human_f
+  xy: 8, 1096
+  size: 256, 256
+  index: 13
+Human_f
+  xy: 280, 1096
+  size: 256, 256
+  index: 14
+Human_f
+  xy: 552, 1096
+  size: 256, 256
+  index: 15

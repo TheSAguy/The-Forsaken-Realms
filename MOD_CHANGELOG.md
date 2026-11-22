@@ -14264,6 +14264,37 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1075: Elf start-game portraits - 34 original ChatGPT paintings replace the card-art crops; Human grows to 28 (2026-11-21)
+
+The third race after Human (round 1072) and Dwarf (round 1074). The user saved six ChatGPT sheets and said, through the
+Art thread: "Okay to use all 4 variations of the single one. (Same for the Previous time we had 4 variations. Use
+all)", then "Yes, add him" for the Human men's spare, and "Yes, install". This retires 6 more Universes Beyond crops
+(Celeborn, Legolas, Thranduil, Urianger, Arwen, Galadriel); the Legolas, Thranduil, Galadriel and Arwen slots are
+steered away from their film looks. The Art thread cut the sheets (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_elf`:
+`build_previews.py` with `faces.json`) and previewed them at 192, 90, 64 and 48 px. Face framing for all.
+
+**Portrait counts change, for the first time.** Elf goes from 31 to 34 (14 male, 20 female) and Human from 24 to 28
+(12 male, 16 female). Every existing region keeps its name, `index:` and coordinates; the new ones are appended after
+each name's last index (`Elf_f` 17-19, `Human_f` 13-15, `Human_m` 11) in fresh cells after the last used one, and
+libGDX sorts a page's regions by index, so `createSprites` lists them last. A save stores a raw `avatarIndex` that
+`HeroListData.getAvatar` takes modulo the region count, so **an existing Elf woman's, Human woman's or Human man's save
+may show a different face** (Elf men keep theirs: 14 before and after). Acceptable before 1.31: none of these
+portraits has shipped (v1.30 is round 1054).
+
+- `sprites/heroes/portraits/elf.png` (1632x1632, sha256
+  `af61a8e2e14deec67fc681e700c091201a2721b0a615c7f281bd6588b450dfbe`) and `elf.atlas`: the 31 old regions as before, plus `Elf_f` 17, 18, 19 (the three other versions of the herbalist
+  panel; `Elf_f` 16 is the first).
+- `sprites/heroes/portraits/human.png` (1632x1088 -> 1632x1360, sha256
+  `653eaf4a8677b67a1bcbc41b7dc27bf7b869d470c75a211194a0828030a959d0`; its first 1088 rows are round 1072's page byte
+  for byte) and `human.atlas`: plus `Human_f` 13-15 (round 1072's other three torchlit candidates) and `Human_m` 11
+  (the men B spare duelist). Same 8-px edge extrusion as `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Elf card and artist paragraph becomes one line, made by TheSAguy with ChatGPT
+  image generation; the Human line now reads 28 portraits, 12 male and 16 female.
+- `dev-tools/portraits/elf.json`: a `"frozen"` note naming the sources (`make_portraits.py` now prints
+  `Elf          frozen, not rebuilt`); `human.json`'s note names the additions (`...\tfr_player_portraits_human\extras_2026-11-21`).
+- TFR 2 gets the byte-identical files; its rivals screen and lord candidates count portraits at runtime. The Art
+  Library has both pages, the portraits and their native-size masters (`e0480fe`).
+
 ## Round 1074: Dwarf start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-21)
 
 The second race after Human (round 1072). The user asked for the next set after Human, saved four ChatGPT sheets, and

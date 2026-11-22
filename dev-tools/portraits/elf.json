@@ -1,5 +1,6 @@
 {
  "race": "Elf",
+ "frozen": "2026-11-21: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps elf.atlas/.png as they are. 34 portraits, 14 male and 20 female: the 31 card-art slots plus Elf_f 17-19 (the user used all four versions of the single herbalist panel, appended after the old regions, which keep their names, indices and coordinates). Sources: the six ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Elf, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_elf\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 560 (the user, from a male and a female sheet: 'Elf Male: 7, 10, 13, 21, 32, 36, 39, 41, 46, 47,60, 64, 65, 68 / Elf Female: 2, 8, 10, 14, 17, 25, 26, 31, 40, 42, 47, 48, 53, 54, 69, 71, 7'). 14 male, 17 female.",
  "picks": [
   {"region": "celeborn_the_wise", "gender": "m", "card": "Celeborn the Wise", "artist": "Wangjie Li", "file": "Celeborn the Wise1.full.jpg", "u": 0.36, "v": 0.21, "zoom": 0.35},

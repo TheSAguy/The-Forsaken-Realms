@@ -127,3 +127,15 @@ Elf_f
   xy: 8, 1368
   size: 256, 256
   index: 16
+Elf_f
+  xy: 280, 1368
+  size: 256, 256
+  index: 17
+Elf_f
+  xy: 552, 1368
+  size: 256, 256
+  index: 18
+Elf_f
+  xy: 824, 1368
+  size: 256, 256
+  index: 19

@@ -413,21 +413,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
   *Disruptive Stormbrood* by **Dan Mumford**; *Karrthus, Tyrant of Jund* by **Dave Kendall**; *Old Gnawbone* by
   **Filip Burburan**; *Rith, the Awakener* by **Mathias Kollros**; and *Sagu Wildling* by **Justine Jones**.
 
-- **Elf portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits; the
-  Lord of the Rings and Hobbit cards (Celeborn, Legolas, Thranduil, Arwen, Galadriel) also © Middle-earth Enterprises,
-  and Urianger Augurelt (Final Fantasy) also © Square Enix. Male: *Celeborn the Wise* by **Wangjie Li**; *Dionus,
-  Elvish Archdruid* by **Bodax**; *Eladamri, Korvecdal* and *Pelt Collector* by **Zoltan Boros**; *Elvish Reclaimer*
-  by **Victor Adame Minguez**; *Harald, King of Skemfar* by **Grzegorz Rutkowski**; *Joraga Warcaller* by **Steven
-  Belledin**; *Legolas, Master Archer* by **Campbell White**; *Llanowar Elves* and *Nath of the Gilt-Leaf* by **Kev
-  Walker**; *Sunblade Elf* by **Lucas Graciano**; *Thranduil, the Elvenking* by **Magali Villeneuve**; *Tolsimir
-  Wolfblood* by **Donato Giancola**; and *Urianger Augurelt* by **Vilhelmas Banys**. Female: *Arwen, Mortal Queen* by
-  **Miranda Meeks**; *Boreal Druid* by **Dan Dos Santos**; *Celebrity Fencer* by **Inka Schulz**; *Darling of the
-  Masses* and *Jaheira, Friend of the Forest* by **Mila Pesic**; *Disciple of Freyalise* by **Valera Lutfullina**;
-  *Emmara Tandris* by **Mark Winters**; *Emmara, Soul of the Accord* by **Kai Carpenter**; *Galadriel, Gift-Giver* and
-  *Kagha, Shadow Archdruid* by **Alexander Mokhov**; *Mayael the Anima* by **Jason Chan**; *Meria, Scholar of
-  Antiquity* by **Aurore Folny**; *Nissa, Sage Animist* by **Wesley Burt**; *Nissa, Worldsoul Speaker* by **Magali
-  Villeneuve**; *Shessra, Death's Whisper* by **Marie Magny**; *Sumala Woodshaper* by **Sara Winters**; and *Bloodline
-  Shaman* by **Rebecca Guay**.
+- **Elf portraits** (the 34 start-game portraits, 14 male and 20 female, 2026-11-21) - made by TheSAguy with
+  ChatGPT image generation.
 
 - **Goblin portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits;
   Battle-Scarred Goblin (the Lord of the Rings) also © Middle-earth Enterprises. Male: *Adder-Staff Boggart* by **Jeff
@@ -503,7 +490,7 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
   *Outlaws of Thunder Junction* Clue token by **Clint Lockwood** and the *Adventures in the Forgotten Realms* Treasure
   token by **Dan Murayama Scott** (signed Dan Scott), card art from *Magic: The Gathering*, © Wizards of the Coast LLC.
 
-- **Human portraits** (the 24 start-game portraits, 11 male and 13 female, 2026-11-21) - made by TheSAguy with
+- **Human portraits** (the 28 start-game portraits, 12 male and 16 female, 2026-11-21) - made by TheSAguy with
   ChatGPT image generation.
 
 - **Doppelganger portrait** (round 880, both genders) - the art of the card *Alternate Reality Doppelganger*, cropped
