@@ -1,5 +1,6 @@
 {
  "race": "Angel",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps angel.atlas/.png as they are. 30 portraits, 10 male and 20 female, no count change: every region keeps its name, index and coordinates. Sources: the ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Angel (men sheet A and women sheet B in two versions each, one picked per slot), cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_angel\\build_previews.py with faces.json there (README.md has the slot map and the picks). The picks below are the replaced card art, kept as history only.",
  "note": "Round 550 (the user, from a male sheet and the main sheet: 'Angel Male: 1, 3, 5, 9, 11, 14, 16, 20, 22, 24. Angel Female: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 18, 21, 25, 28, 33, 39, 42'). 10 male, 20 female.",
  "picks": [
   {"region": "angel_of_sanctions", "gender": "m", "card": "Angel of Sanctions", "artist": "Min Yum", "file": "Angel of Sanctions.full.jpg", "u": 0.5, "v": 0.3, "zoom": 0.55},

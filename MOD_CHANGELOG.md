@@ -14264,6 +14264,31 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1078: Angel start-game portraits - 30 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+The sixth race after Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076) and Goblin (round
+1077). The user saved five ChatGPT sheets plus a second version of two of them and, through the Art thread, said "Yes,
+install both" to the set as staged. This retires 1 more Universes Beyond crop (Sephiroth, One-Winged Angel, Final
+Fantasy). The Art thread cut the sheets (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_angel`:
+`build_previews.py` with `faces.json`) and previewed them at 192, 90, 64 and 48 px.
+
+- **Two versions, one pick each.** The men's first sheet (`Angel_m` 0-5) and the women's second sheet (`Angel_f` 6-11)
+  came back in two versions; one version was picked per slot, so the count stays 30.
+- **Wide framing** (the user: "Yes, wide framing"): a 60% square on the face, shifted toward a wing where the panel
+  has one, so each portrait shows a wing edge and reads as an Angel rather than a Human on the HUD. Faces are about
+  10-14 px tall at 48 px.
+- **No count change:** 10 men and 20 women, as before. Every region keeps its name, `index:` and coordinates, so
+  saves keep their slot; `angel.atlas` is unchanged.
+
+Files:
+- `sprites/heroes/portraits/angel.png` (1632x1360, sha256
+  `592394ea0ee877dde234268528d6591ea8c8ffa6ffcb685c87477ff735269b29`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Angel card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/angel.json`: a `"frozen"` note naming the sources, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 30 portraits and their native-size masters.
+
 ## Round 1077: Goblin start-game portraits - 34 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 The fifth race after Human (round 1072), Dwarf (round 1074), Elf (round 1075) and Merfolk (round 1076). The user
