@@ -1,5 +1,6 @@
 {
  "race": "Viashino",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps viashino.atlas/.png as they are. 10 portraits in one shared pool: Viashino_m n and Viashino_f n (0-9) point at the same cell. No count change: every region keeps its name, index and coordinates; only the cell pixels changed. Shared 0-5 from 'Reptilian Legends_ Six Fantasy Warriors.png', 6-9 from 'Four Dragonborn Legends in Action-1.png'. Mirrored (flipped horizontally): shared 3, 5 and 8. Sources: the ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Viashino, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_viashino\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 544 (the user, from the 25-candidate sheet: 'Viashino: 1, 2, 3, 4, 7, 9, 10, 12, 21, 23'). One pool for both genders.",
  "picks": [
   {"region": "rivaz", "gender": "shared", "card": "Rivaz of the Claw", "artist": "Joshua Raphael", "file": "Rivaz of the Claw1.full.jpg", "u": 0.55, "v": 0.35, "zoom": 0.6},

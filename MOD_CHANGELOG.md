@@ -14264,6 +14264,33 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1092: Viashino start-game portraits - 10 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085), Kor (round 1086), Leonin (round
+1087), Metathran (round 1088), Phyrexian (round 1089), Undead (round 1090) and Vampire (round 1091). The user
+saved two ChatGPT images (a sheet for portraits 0-5 and a 2x2 for 6-9) and, through the Art thread, said "Yes, both
+with flips" to the set as staged with the three proposed mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_viashino`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the head with the whole snout and crest, so the
+lizard-folk read at 48 px.
+
+**One shared pool, no count change:** `Viashino_m` n and `Viashino_f` n point at the same cell, so male and female
+players draw from the same faces. The new set mixes four women and six men. All 20 regions keep their name, `index:`
+and coordinates, and `viashino.atlas` is unchanged, so saves keep their face slot.
+
+**Mirrored:** shared 3 (the magenta rider), 5 (the tinkerer) and 8 (the raider) are flipped horizontally, so the
+picker doesn't run one way.
+
+- `sprites/heroes/portraits/viashino.png` (1632x544, sha256
+  `a31fe2207c41f6ac023a81e4bba565ca802cb36bc5f47bdaf18af75542849db2`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`. `viashino.atlas` is untouched.
+- `standalone-packaging/CREDITS.md`: the Viashino card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/viashino.json`: a `"frozen"` note naming the sources and the mirrored slots, so
+  `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 10 portraits and their native-size masters.
+
 ## Round 1091: Vampire start-game portraits - 28 original ChatGPT paintings replace the 26 card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

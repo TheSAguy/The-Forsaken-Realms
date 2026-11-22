@@ -318,11 +318,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Vampire portraits** (the 28 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
   generation.
 
-- **Viashino portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
-  portraits: *Rivaz of the Claw* by **Joshua Raphael**; *Viashino Bey* by **Bradley Williams**; *Viashino Bladescout*
-  by **Dany Orizio**; *Viashino Branchrider* by **Andrew Mar**; *Viashino Firstblade* by **Matt Stewart**; *Viashino
-  Heretic* by **Douglas Shuler**; *Viashino Lashclaw* by **Caio Monteiro**; *Viashino Pyromancer* by **Jesper
-  Ejsing**; *Viashino Slasher* by **Glenn Fabry**; and *Viashino Spearhunter* by **Carl Critchlow**.
+- **Viashino portraits** (the 10 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
+  generation.
 
 - **Werewolf portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
   portraits: *Tovolar, the Midnight Scourge* and *Ravager of the Fells* by **Chris Rahn**; *Arlinn, the Moon's Fury* by
