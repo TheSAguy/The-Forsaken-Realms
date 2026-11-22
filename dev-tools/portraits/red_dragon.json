@@ -1,5 +1,6 @@
 {
  "race": "Red Dragon",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps red_dragon.atlas/.png as they are. 12 portraits in the one shared region Dragon_r; every region keeps its name, index and coordinates (the atlas is unchanged). Dragon_r 6 and 9 are mirrored horizontally so they do not twin Dragon_r 3 and 0 (the user: \"Yes, install both\"). Sources: the two ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Red Dragon, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_red_dragon\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 540 (the user, from the 30-candidate sheet: 'Let's do: 6, 8, 9, 15, 17, 18, 20, 24, 26, 27, 29, 30'). A dragon's one avatar region (Dragon_r) serves both genders, so every pick is shared.",
  "picks": [
   {"region": "utvara", "gender": "shared", "card": "Utvara Hellkite", "artist": "Mark Zug", "file": "Utvara Hellkite1.full.jpg", "u": 0.62, "v": 0.32, "zoom": 0.66},
