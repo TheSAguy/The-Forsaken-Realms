@@ -107,3 +107,11 @@ Vampire_f
   xy: 280, 1096
   size: 256, 256
   index: 11
+Vampire_f
+  xy: 552, 1096
+  size: 256, 256
+  index: 12
+Vampire_f
+  xy: 824, 1096
+  size: 256, 256
+  index: 13

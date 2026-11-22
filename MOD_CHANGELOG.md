@@ -14264,6 +14264,36 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1091: Vampire start-game portraits - 28 original ChatGPT paintings replace the 26 card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085), Kor (round 1086), Leonin (round
+1087), Metathran (round 1088), Phyrexian (round 1089) and Undead (round 1090). The user saved five ChatGPT images (two
+sheets of men, two of women, and a 2x2 with two more men and two new women) and, through the Art thread, said "Yes,
+both with flips" to the set as staged with the five proposed mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_vampire`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the head, keeping the horns, crowns, the
+halo-crown and the antlered helm, so every vampire reads at 48 px.
+
+**Separate pools, 14 + 12 -> 14 + 14:** every existing region keeps its name, `index:` and coordinates; `Vampire_f`
+12 (the crossbow hunter) and 13 (the masquerade lady) are appended after the last female region, on the page's next
+two free cells (552, 1096 and 824, 1096). The 1632x1360 page doesn't grow. A save stores a raw `avatarIndex` that
+`HeroListData.getAvatar` takes modulo the region count, so **an existing female Vampire save may show a different
+face**, since the female count changes. Male saves keep their slot. Acceptable before 1.31: every Vampire face is new
+anyway.
+
+**Mirrored:** `Vampire_m` 4 and 12, and `Vampire_f` 2, 4 and 9 are flipped horizontally, so the picker doesn't run
+one way.
+
+- `sprites/heroes/portraits/vampire.png` (1632x1360, sha256
+  `f00e0ced2b7a570c46692380a27e1afea236c949aadb03bf197605f10cbd7611`) and `vampire.atlas`: new cell pixels, same
+  8-px edge extrusion as `make_portraits.py`, and the two appended regions.
+- `standalone-packaging/CREDITS.md`: the Vampire card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/vampire.json`: a `"frozen"` note naming the sources, the appended slots and the mirrored
+  slots, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 28 portraits and their native-size masters.
+
 ## Round 1090: Undead start-game portraits - 16 original ChatGPT paintings replace the 15 card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

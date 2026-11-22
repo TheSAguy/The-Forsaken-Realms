@@ -1,5 +1,6 @@
 {
  "race": "Vampire",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps vampire.atlas/.png as they are. 28 portraits, 14 male (Vampire_m 0-13) and 14 female (Vampire_f 0-13); the 26 old regions keep their name, index and coordinates, and Vampire_f 12-13 are new, appended in the page's next two free cells (552, 1096 and 824, 1096). Mirrored (flipped horizontally): Vampire_m 4 and 12, Vampire_f 2, 4 and 9. Sources: the five ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Vampire, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_vampire\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 543 (the user, from the two sheets: 'Vampire Male: 1, 2, 4, 5, 7, 10, 11, 12, 14, 19, 21. 26. 27, 29 / Vampire Female: 2, 3, 4, 5, 7, 8, 10, 11, 12, 14, 16, 17'). Separate pools: 14 male, 12 female.",
  "picks": [
   {"region": "sorin_markov", "gender": "m", "card": "Sorin Markov", "artist": "Michael Komarck", "file": "Sorin Markov.full.jpg", "u": 0.38, "v": 0.3, "zoom": 0.55},
