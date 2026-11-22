@@ -14264,6 +14264,35 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1082: Green Dragon start-game portraits - 16 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), Black Dragon (round 1079) and Blue Dragon (round 1081). The user saved ChatGPT sheets made with both
+dragon rules built in (Green Dragons, no red, white, blue or black backgrounds; a set pose per panel), and through the
+Art thread said "Yes, both mirrored" to the set as staged. The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_green_dragon`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the dragon's head, set per panel.
+
+**Count change: `Dragon_g` grows from 13 to 16.** The single last slot came back as four versions of one leafy,
+antlered dragon, and the user's rule is to use all four: version 1 is `Dragon_g` 12, and versions 2-4 are appended as
+`Dragon_g` 13, 14 and 15 in the page's free cells at 280,552, 552,552 and 824,552. The 13 existing regions keep their
+name, `index:` and coordinates, and the page stays 1632x816. A save stores a random `avatarIndex` and takes it modulo
+the count, so existing Green Dragon saves may show a different face; none of this art has shipped, and every Green
+Dragon face is new anyway. The region serves both genders.
+
+**Mirrored:** `Dragon_g` 4, 10 and 13 are flipped horizontally, so the picker no longer shows long runs of
+right-facing heads. None has painted text or an emblem.
+
+- `sprites/heroes/portraits/green_dragon.png` (1632x816, sha256
+  `8f74d8ad7c147642a610305943ef5382503a88dd2024e102bca218956da75b8b`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `sprites/heroes/portraits/green_dragon.atlas`: the three appended `Dragon_g` regions; nothing else changes.
+- `standalone-packaging/CREDITS.md`: the Green Dragon card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits/green_dragon.json`: a `"frozen"` note naming the sources, the mirrored slots and the appended
+  versions, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 16 portraits and their native-size masters.
+
 ## Round 1081: Blue Dragon start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

@@ -388,12 +388,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Dwarf portraits** (the 24 start-game portraits, 14 male and 10 female, 2026-11-21) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Green Dragon portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
-  portraits: *Green Dragon* by **Ilse Gort**; *Emerald Dragon* by **Diego Gisbert**; *Lurking Green Dragon* by **Caio
-  Monteiro**; *Earthquake Dragon* by **Johan Grenier**; *Dragon Broodmother* by **Jaime Jones**; *Needlethorn Drake*
-  by **Donato Giancola**; *Drakewing Krasis* by **Johann Bodin**; *Destructor Dragon* by **Peter Mohrbacher**;
-  *Disruptive Stormbrood* by **Dan Mumford**; *Karrthus, Tyrant of Jund* by **Dave Kendall**; *Old Gnawbone* by
-  **Filip Burburan**; *Rith, the Awakener* by **Mathias Kollros**; and *Sagu Wildling* by **Justine Jones**.
+- **Green Dragon portraits** (the 16 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
+  generation.
 
 - **Elf portraits** (the 34 start-game portraits, 14 male and 20 female, 2026-11-21) - made by TheSAguy with
   ChatGPT image generation.

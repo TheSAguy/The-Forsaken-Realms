@@ -55,3 +55,15 @@ Dragon_g
   xy: 8, 552
   size: 256, 256
   index: 12
+Dragon_g
+  xy: 280, 552
+  size: 256, 256
+  index: 13
+Dragon_g
+  xy: 552, 552
+  size: 256, 256
+  index: 14
+Dragon_g
+  xy: 824, 552
+  size: 256, 256
+  index: 15
