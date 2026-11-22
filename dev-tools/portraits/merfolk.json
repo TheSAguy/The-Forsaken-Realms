@@ -1,5 +1,6 @@
 {
  "race": "Merfolk",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps merfolk.atlas/.png as they are. 24 portraits, 12 male and 12 female, in the same regions (names, indices and coordinates unchanged). Sources: the four ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Merfolk, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_merfolk\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 569 (the user, from a male and a female sheet: 'Mer Male: 2, 3, 4, 8, 11,12, 14, 23, 27, 35, 36, 51 / Mer Female: 2, 3, 8, 9, 16, 18, 19, 20, 34, 43, 44, 48'). 12 male, 12 female.",
  "picks": [
   {"region": "araumi_of_the_dead_tide", "gender": "m", "card": "Araumi of the Dead Tide", "artist": "Daarken", "file": "Araumi of the Dead Tide1.full.jpg", "u": 0.52, "v": 0.27, "zoom": 0.4},

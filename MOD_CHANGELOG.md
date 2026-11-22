@@ -14264,6 +14264,26 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1076: Merfolk start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+The fourth race after Human (round 1072), Dwarf (round 1074) and Elf (round 1075). The user saved four ChatGPT sheets
+and, through the Art thread, said "Yes, install" to the set as staged. This retires 2 more Universes Beyond crops
+(Attuma, Atlantean Warlord and Daughter of the Deep, both Marvel). The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_merfolk`: `build_previews.py` with `faces.json`) and previewed them
+at 192, 90, 64 and 48 px. Face framing for all; the shark warlord (`Merfolk_m` 1), the dreamer and the seer
+(`Merfolk_f` 0 and 1) are framed tighter so their small faces read at 48 px.
+
+**No count change.** Merfolk keeps 24 portraits, 12 male and 12 female, and `merfolk.atlas` is unchanged: every region
+keeps its name, `index:` and coordinates, so every save keeps its slot.
+
+- `sprites/heroes/portraits/merfolk.png` (1632x1088, sha256
+  `6464585f3f8a3d3b97ff0845e2fef6888de63153f49d5badffed71b47f548268`): new cell pixels only, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Merfolk card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/merfolk.json`: a `"frozen"` note naming the sources, so `make_portraits.py` skips the race.
+- TFR 2 gets the byte-identical files. The Art Library has the page's 24 portraits and their native-size masters.
+
 ## Round 1075: Elf start-game portraits - 34 original ChatGPT paintings replace the card-art crops; Human grows to 28 (2026-11-21)
 
 The third race after Human (round 1072) and Dwarf (round 1074). The user saved six ChatGPT sheets and said, through the
