@@ -382,17 +382,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Kor portraits** (the 24 start-game portraits, 13 male and 11 female, 2026-11-22) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Leonin portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits.
-  Male: *Ajani, Nacatl Avenger* by **Chris Rallis**; *Armored Guardian* by **Arnie Swekel**; *Brimaz, King of Oreskos*
-  by **Peter Diamond**; *Hero of the Pride* by **Wisnu Tan**; *Jareth, Leonine Titan* by **Daren Bader**; *Jazal
-  Goldmane* by **Aaron Miller**; *Jedit Ojanen, Mercenary* by **Ilse Gort**; *Leonin Battlemage* by **Stephen
-  Tappin**; *Leonin Elder* and *Taj-Nar Swordsmith* by **Todd Lockwood**; *Leonin Lightbringer* by **Ernanda Souza**;
-  *Leonin Warleader* by **Jakub Kasper**; *Pride Guardian* by **Chris Rahn**; *Sabertooth Nishoba* by **Gary
-  Ruddell**; and *Zahur, Glory's Past* by **Alex Stone**. Female: *Alms Collector* by **Bram Sels**; *Blade of the
-  Sixth Pride* by **Lars Grant-West**; *Kemba, Kha Regent* by **Ernanda Souza**; *Kitt Kanto, Mayhem Diva* by **Fariba
-  Khamseh**; *Leonin Den-Guard* by **Todd Lockwood**; *Leonin Shikari* by **Wayne England**; *Leonin Vanguard* by
-  **Aaron Miller**; *Mirri, Cat Warrior* by **Daren Bader**; *Mirri, Weatherlight Duelist* by **Richard Kane
-  Ferguson**; *Skyhunter Cub* by **Pete Venters**; and *Sunspear Shikari* by **Samuel Perin**.
+- **Leonin portraits** (the 28 start-game portraits, 15 male and 13 female, 2026-11-22) - made by TheSAguy with
+  ChatGPT image generation.
 
 - **Merfolk portraits** (the 24 start-game portraits, 12 male and 12 female, 2026-11-22) - made by TheSAguy with
   ChatGPT image generation.

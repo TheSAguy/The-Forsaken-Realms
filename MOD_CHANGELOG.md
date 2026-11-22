@@ -14264,6 +14264,37 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1087: Leonin start-game portraits - 28 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085) and Kor (round 1086). The user
+saved five ChatGPT images and, through the Art thread, said "Yes, with mirroring" to the set as staged with the six
+proposed mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_leonin`: `build_previews.py` with `faces.json`) and previewed
+them at 192, 90, 64 and 48 px. Each portrait is a square on the face that keeps the whole mane; the tiger mercenary
+in the rigging (`Leonin_m` 6) and the leaping blade-dancer (`Leonin_f` 1) are framed tighter so they read at 48 px,
+and the sun priestess (`Leonin_f` 11) wider so her sun-amulet stays in.
+
+**Count change: `Leonin_f` grows from 11 to 13** (the user's standing rule, "use all"). The last ChatGPT image holds
+two replacements and two new women (a hooded priestess with a sun-amulet and a leopard archer), appended as
+`Leonin_f` 11-12 in the page's next free cells (552 and 824 at y 1096). The 26 existing regions keep their name,
+`index:` and coordinates, and the page stays 1632x1360 (28 of 30 cells). A save stores the raw `avatarIndex` and
+takes it modulo the count, so existing female Leonin saves may show a different face; since every Leonin face is new
+anyway, this costs nothing extra. None of this art has shipped. `Leonin_m` stays at 15.
+
+**Mirrored:** `Leonin_m` 4, 6 and 13 and `Leonin_f` 4, 8 and 12 are flipped horizontally, so the picker doesn't run
+one way.
+
+- `sprites/heroes/portraits/leonin.png` (1632x1360, sha256
+  `76e7efa5a5f023c6e1dc2b848a8580a48e0451f7cefc13bb4d6c9e0359e1c639`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `sprites/heroes/portraits/leonin.atlas`: the two appended `Leonin_f` regions; nothing else changes.
+- `standalone-packaging/CREDITS.md`: the Leonin card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/leonin.json`: a `"frozen"` note naming the sources and the appended and mirrored slots, so
+  `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 28 portraits and their native-size masters.
+
 ## Round 1086: Kor start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
