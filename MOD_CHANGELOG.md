@@ -14264,6 +14264,31 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1081: Blue Dragon start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078) and Black Dragon (round 1079). The user saved ChatGPT sheets made with their background rule (Blue Dragons,
+no red, green, white or black backgrounds) and a second version of sheet B with a set pose per panel, and through the
+Art thread said "Yes, both mirrored" to the set as staged. The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_blue_dragon`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the dragon's head, set per panel; `Dragon_u` 6,
+7 and 10 come from the second sheet-B version (a left-facing drake, a front-on head, a closer young dragon).
+
+**Mirrored:** `Dragon_u` 1, 3, 5, 8 and 10 are flipped horizontally, so the picker no longer shows twelve right-facing
+heads. None has painted text or an emblem.
+
+**No count change:** `Dragon_u` stays at 12, and `blue_dragon.atlas` is unchanged; only the cell pixels change. The
+region serves both genders.
+
+- `sprites/heroes/portraits/blue_dragon.png` (1632x544, sha256
+  `f76b037fe6d024958904e29b75ef797bb6857babf9181563b2c1475d05068ba5`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Blue Dragon card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits/blue_dragon.json`: a `"frozen"` note naming the sources and the mirrored slots, so
+  `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 12 portraits and their native-size masters.
+
 ## Round 1080: a week-1 invasion leader is capped at Adept (2026-11-22)
 
 logs-1122 P3-44 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1122.md`): a week-1 player accepted "Goblin Invasion" on day 1.

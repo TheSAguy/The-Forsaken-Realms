@@ -1,5 +1,6 @@
 {
  "race": "Blue Dragon",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps blue_dragon.atlas/.png as they are. 12 portraits in the one shared region Dragon_u; every region keeps its name, index and coordinates (the atlas is unchanged). Dragon_u 1, 3, 5, 8 and 10 are mirrored horizontally so the picker does not show twelve right-facing heads. Sources: the three ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Blue Dragon (Dragon_u 6, 7 and 10 from the second version of sheet B), cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_blue_dragon\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 553 (the user, from the 26-candidate sheet: 'Blue Dragon: 1, 3, 4, 6, 7, 11, 13. 15. 17. 20, 21, 25.'). A dragon's one avatar region (Dragon_u) serves both genders.",
  "picks": [
   {"region": "blue_dragon", "gender": "shared", "card": "Blue Dragon", "artist": "Svetlin Velinov", "file": "Blue Dragon1.full.jpg", "u": 0.5, "v": 0.425, "zoom": 0.65},
