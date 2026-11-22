@@ -1,5 +1,6 @@
 {
  "race": "Metathran",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps metathran.atlas/.png as they are. 22 portraits, 10 male (Metathran_m 0-9) and 12 female (Metathran_f 0-11); every region keeps its name, index and coordinates (no count change). Mirrored (flipped horizontally): Metathran_m 1, 3, 5 and 7, Metathran_f 1, 3 and 6. Sources: the four ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Metathran, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_metathran\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 571 (the user, from one combined sheet - the Metathran cards and Vedalken look-alikes: 'Metathran Male: 1, 4, 5, 7, 10, 16, 30, 38, 45, 55 / Metathran Female: 6, 8, 9, 15, 17, 31, 33, 47, 56'). 10 male, 9 female. Round 575 (portrait top-up, the user: 'Metathran female: 2, 15, 20'): +3 female.",
  "picks": [
   {"region": "metathran_elite", "gender": "m", "card": "Metathran Elite", "artist": "Jim Nelson", "file": "Metathran Elite.full.jpg", "u": 0.52, "v": 0.4, "zoom": 0.55},

@@ -388,16 +388,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Merfolk portraits** (the 24 start-game portraits, 12 male and 12 female, 2026-11-22) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Metathran portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
-  portraits; the Metathran cards and Vedalken look-alikes. Male: *Metathran Elite* by **Jim Nelson**; *Sky Weaver* and
-  *Stormscape Battlemage* by **Christopher Moeller**; *Aether Theorist* by **Lucas Graciano**; *Bastion Inventor* by
-  **Tony Foti**; *Dispersal Technician* and *Surveillance Monitor* by **Scott Murphy**; *Mizzium Meddler* by **Chris
-  Rallis**; *Sage's Row Savant* by **Bastien L. Deharme**; and *Vedalken Humiliator* by **Jehan Choo**. Female:
-  *Aether Swooper* by **James Ryman**; *Ascended Lawmage* by **Ryan Yee**; *Azorius Guildmage* by **David Astruga**;
-  *Deputy of Detention* by **G-host Lee**; *Emporium Thopterist* by **Ryan Alexander Lee**; *Nimble Innovator* by
-  **Slawomir Maniak**; *Nin, the Pain Artist* by **Brad Rigney**; *Vedalken Aethermage* by **William Simpson**;
-  *Vedalken Infiltrator* by **Izzy**; *Esper Stormblade* by **Matt Stewart**; *Curio Vendor* by **Igor Kieryluk**; and
-  *Skatewing Spy* by **Grzegorz Rutkowski**.
+- **Metathran portraits** (the 22 start-game portraits, 10 male and 12 female, 2026-11-22) - made by
+  TheSAguy with ChatGPT image generation.
 
 - **Jace's Echo** (a command-zone card the Theorist's necklaces carry) - its face uses *The Theorist, Jace Beleren*
   by **Ekaterina Burmak**, card art from *Magic: The Gathering*, © Wizards of the Coast LLC.
