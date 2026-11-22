@@ -107,3 +107,19 @@ Devil_f
   xy: 280, 1096
   size: 256, 256
   index: 10
+Devil_f
+  xy: 552, 1096
+  size: 256, 256
+  index: 11
+Devil_f
+  xy: 824, 1096
+  size: 256, 256
+  index: 12
+Devil_f
+  xy: 1096, 1096
+  size: 256, 256
+  index: 13
+Devil_f
+  xy: 1368, 1096
+  size: 256, 256
+  index: 14

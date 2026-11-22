@@ -364,18 +364,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Blue Dragon portraits** (the 12 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
   generation.
 
-- **Devil portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits.
-  Male: *Ob Nixilis, the Hate-Twisted* and *Prosper, Tome-Bound* by **Yongjae Choi**; *Rakdos, the Showstopper* by
-  **Viktor Titov**; *Rakdos, Patron of Chaos* by **Joshua Raphael**; *Asmodeus the Archfiend* by **Aleksi Briclot**;
-  *Razaketh, the Foulblooded* by **Chris Rallis**; *Hulking Devil* by **Joseph Meehan**; *Demonlord Belzenlok* by
-  **Tyler Jacobson**; *Zevlor, Elturel Exile* by **David Rapoza**; *Raphael, Fiendish Savior* by **Livia Prima**;
-  *Kaervek the Merciless* by **Heonhwa Choe**; *Rakdos Headliner* by **Ekaterina Burmak**; *Body Dropper* by **Jakub
-  Kasper**; *Lorcan, Warlock Collector* by **Andrew Mar**; and *Taborax, Hope's Demise* by **G-host Lee**. Female:
-  *Zariel, Archduke of Avernus* and *Headliner Scarlett* by **Heonhwa Choe**; *Farideh, Devil's Chosen* by **Magali
-  Villeneuve**; *Exava, Rakdos Blood Witch* by **Aleksi Briclot**; *Lyzolda, the Blood Witch* by **Jim Nelson**; *Grim
-  Hireling* by **Tomas Duchek**; *Valor Singer* by **Justyna Dura**; *Judith, the Scourge Diva* by **Wesley Burt**;
-  *Rix Maadi Reveler* by **Sara Winters**; *Karlach, Raging Tiefling* by **Billy Christian**; and *Dawnhand Eulogist*
-  by **Evyn Fong**.
+- **Devil portraits** (the 30 start-game portraits, 15 male and 15 female, 2026-11-22) - made by TheSAguy with
+  ChatGPT image generation.
 
 - **Dwarf portraits** (the 24 start-game portraits, 14 male and 10 female, 2026-11-21) - made by TheSAguy with
   ChatGPT image generation.

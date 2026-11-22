@@ -14264,6 +14264,37 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1085: Devil start-game portraits - 30 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+The first race after the dragons, following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round
+1076), Goblin (round 1077), Angel (round 1078) and the five dragon colors (rounds 1079 and 1081-1084). The user saved
+five ChatGPT images and, through the Art thread, said "Yes, install both" to the set as staged with the six proposed
+mirror flips. The Art thread cut the images (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_devil`:
+`build_previews.py` with `faces.json`) and previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the
+face, keeping the horns; the hovering lord (`Devil_m` 2), the red brute (`Devil_m` 5), the chained blood witch
+(`Devil_f` 2) and the palanquin diva (`Devil_f` 6) are framed tighter so they read at 48 px.
+
+**Count change: `Devil_f` grows from 11 to 15** (the user's standing rule, "Okay to use all"). The last ChatGPT image,
+asked as a 2 x 2, came back with six panels; the four extra women (a deal-maker, a fire-whip huntress, a fire-holding
+woman and a purple-skinned chained woman) are appended as `Devil_f` 11-14 in the page's four free cells (552, 824,
+1096 and 1368 at y 1096). The 26 existing regions keep their name, `index:` and coordinates, and the page stays
+1632x1360, now full. A save stores the raw `avatarIndex` and takes it modulo the count, so existing female Devil saves
+may show a different face; since every Devil face is new anyway, this costs nothing extra. None of this art has
+shipped. `Devil_m` stays at 15.
+
+**Mirrored:** `Devil_m` 4 and 7 and `Devil_f` 2, 6, 8 and 13 are flipped horizontally, so the picker doesn't run one
+way.
+
+- `sprites/heroes/portraits/devil.png` (1632x1360, sha256
+  `656544e756d2f99fd5284f71f5763936e78397e63f0468e34d9013123a0e4628`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `sprites/heroes/portraits/devil.atlas`: the four appended `Devil_f` regions; nothing else changes.
+- `standalone-packaging/CREDITS.md`: the Devil card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/devil.json`: a `"frozen"` note naming the sources and the appended and mirrored slots, so
+  `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 30 portraits and their native-size masters.
+
 ## Round 1084: White Dragon start-game portraits - 13 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 The last race of the set, after Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin
