@@ -1,5 +1,6 @@
 {
  "race": "Goblin",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps goblin.atlas/.png as they are. 34 portraits, 20 male and 14 female: the 32 old regions keep their names, indices and coordinates, and Goblin_f 12 and 13 are new, appended at the end. Sources: the six ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Goblin, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_goblin\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 562 (the user, from a male and a female sheet: 'Goblin Male: 1, 6, 7, 8, 12, 13, 14. 21, 22, 26, 29, 30, 31, 32, 35, 42, 43, 54, 56, 58 / Goblin Female: 2, 3, 5, 6, 10, 12, 13, 15, 17, 21, 22, 24'). 20 male, 12 female.",
  "picks": [
   {"region": "adder_staff_boggart", "gender": "m", "card": "Adder-Staff Boggart", "artist": "Jeff Miracola", "file": "Adder-Staff Boggart.full.jpg", "u": 0.32, "v": 0.53, "zoom": 0.45},

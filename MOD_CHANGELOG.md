@@ -14264,6 +14264,32 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1077: Goblin start-game portraits - 34 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+The fifth race after Human (round 1072), Dwarf (round 1074), Elf (round 1075) and Merfolk (round 1076). The user
+saved six ChatGPT sheets and, through the Art thread, said "Yes, install" to the set as staged. This retires 1 more
+Universes Beyond crop (Battle-Scarred Goblin, The Lord of the Rings). The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_goblin`: `build_previews.py` with `faces.json`) and previewed
+them at 192, 90, 64 and 48 px. Face framing for all; the beetle rider (`Goblin_m` 3), the cave spearman (`Goblin_m`
+7), the dynamite leaper and the feathered general (`Goblin_m` 8 and 11) and the banner-bearer (`Goblin_f` 2) are
+framed tighter so their faces read at 48 px.
+
+**Count change: `Goblin_f` grows from 12 to 14** (the user: "Okay to use all"). The last ChatGPT sheet was a 2 x 2
+square with two spare panels, filled with two new women, a wolf scout and a brewer. They are appended as `Goblin_f` 12
+and 13 in the free cells at 552,1368 and 824,1368; the 32 existing regions keep their name, `index:` and coordinates,
+and the page stays 1632x1632. A save stores the raw `avatarIndex` and takes it modulo the count, so existing female
+Goblin saves move to another face; since every Goblin face is new anyway, this costs nothing extra. `Goblin_m` stays
+at 20.
+
+- `sprites/heroes/portraits/goblin.png` (1632x1632, sha256
+  `72ca496326fc8f657c128c8bf92af8ab2753efafab0d7a27657ccdae4f077a94`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `sprites/heroes/portraits/goblin.atlas`: the two appended `Goblin_f` regions; nothing else changes.
+- `standalone-packaging/CREDITS.md`: the Goblin card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/goblin.json`: a `"frozen"` note naming the sources, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 34 portraits and their native-size masters.
+
 ## Round 1076: Merfolk start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 The fourth race after Human (round 1072), Dwarf (round 1074) and Elf (round 1075). The user saved four ChatGPT sheets
