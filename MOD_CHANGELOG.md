@@ -14264,6 +14264,34 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1089: Phyrexian start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085), Kor (round 1086), Leonin (round
+1087) and Metathran (round 1088). The user saved three ChatGPT images (one sheet for portraits 0-5, two versions of
+the sheet for 6-11) and, through the Art thread, said "Yes, with mirroring" to the set as staged with the two proposed
+mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_phyrexian`: `build_previews.py` with `faces.json`), picked
+the clearer of the two versions for each of portraits 6-11 (6 and 8 from version 2, the rest from version 1) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the head, so the creatures, masks and skulls read
+at 48 px.
+
+**No count change, one shared pool:** `Phyrexian_m` n and `Phyrexian_f` n (0-11) still point at the same 12 cells of
+the full 1632x544 page, so male and female players draw from the same faces. Every region keeps its name, `index:` and
+coordinates, so `phyrexian.atlas` is unchanged and saves keep their slot.
+
+**Mirrored:** shared 3 (the gorgon) and 7 (the horned matriarch) are flipped horizontally, so the picker doesn't run
+one way.
+
+- `sprites/heroes/portraits/phyrexian.png` (1632x544, sha256
+  `5f5f2b75dd276a4a155435375e2bdef6ee5023a078a29bba685bc6a240a91315`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Phyrexian card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/phyrexian.json`: a `"frozen"` note naming the sources, the version picks and the mirrored
+  slots, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 12 portraits and their native-size masters.
+
 ## Round 1088: Metathran start-game portraits - 22 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

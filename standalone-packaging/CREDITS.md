@@ -306,12 +306,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 
 ## Player portraits
 
-- **Phyrexian portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
-  portraits: *Gix, Yawgmoth Praetor* by **Pete Venters**; *Nissa, Ascended Animist*, *Vraska, Betrayal's Sting* and
-  *Jin-Gitaxias, Progress Tyrant* by **Chase Stone**; *Phyrexian Plaguelord* by **Raf Kayupov**; *Sheoldred, the
-  Apocalypse* by **Chris Rahn**; *Elesh Norn, Grand Cenobite* by **Igor Kieryluk**; *Sheoldred, Whispering One* by
-  **Jana Schirmer & Johannes Voss**; *Jin-Gitaxias, Core Augur* by **Eric Deschamps**; *Urabrask the Hidden* by
-  **Brad Rigney**; *Vorinclex, Voice of Hunger* by **Karl Kopinski**; and *Phyrexian Obliterator* by **Maxim Kostin**.
+- **Phyrexian portraits** (the 12 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
+  generation.
 
 - **Red Dragon portraits** (the 12 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
   generation.
