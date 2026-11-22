@@ -379,17 +379,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Goblin portraits** (the 34 start-game portraits, 20 male and 14 female, 2026-11-22) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Kor portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits.
-  Male: *Ardenn, Intrepid Archaeologist* and *Cliffhaven Sell-Sword* by **Jason Rainville**; *Expedition Healer* by
-  **Heonhwa Choe**; *Kitesail Apprentice* by **Austin Hsu**; *Kor Castigator* by **Greg Opalinski**; *Kor
-  Line-Slinger* by **Steve Prescott**; *Kor Scythemaster* by **Ryan Pancoast**; *Lightbringer* by **Paolo Parente**;
-  *Makindi Shieldmate* by **Howard Lyon**; *Shaman en-Kor* by **Jeff Miracola**; *Squad Commander* by **Ekaterina
-  Burmak**; *Stone Haven Medic* by **Anna Steinbauer**; and *Valiant Veteran* by **Nestor Ossandon Leal**. Female:
-  *Akiri, Fearless Voyager* by **Ekaterina Burmak**; *Akiri, Line-Slinger* by **David Gaillet**; *Cliffside Lookout*
-  by **Eric Deschamps**; *Conciliator's Duelist* by **Andrew Mar**; *Ertha Jo, Frontier Mentor* by **Michal Ivan**;
-  *Farsight Adept* by **Cristi Balanescu**; *Kor Blademaster* by **Darren Tan**; *Kor Bladewhirl* by **Steven
-  Belledin**; *Ondu Spiritdancer* by **Tran Nguyen**; *Skyclave Cleric* by **Johannes Voss**; and *Stoneforge Mystic*
-  by **Livia Prima**.
+- **Kor portraits** (the 24 start-game portraits, 13 male and 11 female, 2026-11-22) - made by TheSAguy with
+  ChatGPT image generation.
 
 - **Leonin portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the portraits.
   Male: *Ajani, Nacatl Avenger* by **Chris Rallis**; *Armored Guardian* by **Arnie Swekel**; *Brimaz, King of Oreskos*

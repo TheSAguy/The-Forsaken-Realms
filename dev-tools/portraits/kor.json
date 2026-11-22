@@ -1,5 +1,6 @@
 {
  "race": "Kor",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps kor.atlas/.png as they are. 24 portraits, 13 male (Kor_m 0-12) and 11 female (Kor_f 0-10); every region keeps its name, index and coordinates (no count change). Mirrored (flipped horizontally): Kor_m 4, Kor_f 1, 5 and 8. Sources: the four ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Kor, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_kor\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 563 (the user, from a male and a female sheet: 'Kor Male: 1, 5, 10, 12, 16, 18, 21, 23. 27, 33, 36, 37, 40 / Kor Female: 1, 2, 7, 9, 11, 12, 15, 16,27, 31. 33'). 13 male, 11 female.",
  "picks": [
   {"region": "ardenn_intrepid_archaeol", "gender": "m", "card": "Ardenn, Intrepid Archaeologist", "artist": "Jason Rainville", "file": "Ardenn, Intrepid Archaeologist1.full.jpg", "u": 0.22, "v": 0.235, "zoom": 0.4},

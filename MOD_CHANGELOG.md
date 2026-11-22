@@ -14264,6 +14264,30 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1086: Kor start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084) and Devil (round 1085). The user saved four ChatGPT
+images and, through the Art thread, said "Yes, install both" to the set as staged with the four proposed mirror flips.
+The Art thread cut the images (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_kor`: `build_previews.py` with
+`faces.json`) and previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the face; the action poses
+(the bird rider `Kor_m` 7, the chain-hook voyager `Kor_f` 0, the line-slinger seen from below `Kor_f` 1 and the chained
+blademaster `Kor_f` 6) are framed tighter so they read at 48 px.
+
+**No count change:** 13 men (`Kor_m` 0-12) and 11 women (`Kor_f` 0-10), all 24 cells of the 1632x1088 page. Every
+region keeps its name, `index:` and coordinates, so `kor.atlas` is unchanged and saves keep their slot.
+
+**Mirrored:** `Kor_m` 4 and `Kor_f` 1, 5 and 8 are flipped horizontally, so the picker doesn't run one way.
+
+- `sprites/heroes/portraits/kor.png` (1632x1088, sha256
+  `c3434650e423599d60a7c7deb97c809c9015a55b0875baa0e846a6da24ae0414`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Kor card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/kor.json`: a `"frozen"` note naming the sources and the mirrored slots, so `make_portraits.py`
+  skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 24 portraits and their native-size masters.
+
 ## Round 1085: Devil start-game portraits - 30 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 The first race after the dragons, following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round
