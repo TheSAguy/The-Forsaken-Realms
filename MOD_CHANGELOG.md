@@ -14264,6 +14264,25 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1073: the Teferi miniboss casts its Teferi cards - Teferi's Protege in place of Teferi's Protection (2026-11-21)
+
+Round 1071 took Teferi's Protection out of every enemy deck but kept the Teferi miniboss's 2 signature copies for the
+user's call (round 1064's scan: 0 AI casts in 23 games; Forge has no AI logic for its effect). The user: "Yes, swap
+Teferi's". The same round's other kept copies, the 3 Patriarch's Bidding in `decks/standard/wc03_wolfgang_eder.dck`,
+stay on the user's word.
+
+- `The Forsaken Realms/decks/miniboss/teferi_boss.dck` (the copy TFR plays: a plane's own deck wins over `common`) and
+  `common/decks/miniboss/teferi_boss.dck`: `2 Teferi's Protection|SLD|1` -> `2 Teferi's Protege|M21|1` (Core Set
+  2021 #77). The Shandalar Old Border copy never had Protection.
+- Why Protege: a creature, so the AI always casts it, with a loot ability (`DrawAi`); no `AI:RemoveDeck` flag; it keeps
+  the all-Teferi W/U theme. Runner-up: Teferi's Time Twist (has stock `DelayedBlink` logic, but casts only in answer to
+  a spell that threatens one of its permanents, so it can sit in hand like Protection did). Rejected: Teferi's Care
+  and Veil (`RemoveDeck:All`), Puzzle Box and Realm (`RemoveDeck:Random`), Response (0 casts), Wavecaster (fetches
+  Teferi, Timeless Voyager, not in the deck), Drake and Imp (phasing bodies), Honor Guard (a flanking 2/2 whose phase-out costs {U}{U}).
+- Check: round 1064's `HeldScanHarness` built against the agent game's jar, 8 headless lite games of the plane deck
+  (4 vs Helga, 4 vs Barkhide Dendroid): the deck loads and plays every game; Protege was drawn in 2 and cast in both
+  (`STACK_ADD: A-teferi_boss cast Teferi's Protege`), never held. Deck data only.
+
 ## Round 1072: Human start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-21)
 
 The user ("Let's now first proceed with the Main Character images. The ones you select when you start a game", then
