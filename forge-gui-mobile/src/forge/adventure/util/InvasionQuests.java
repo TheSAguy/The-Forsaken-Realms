@@ -142,12 +142,19 @@ public final class InvasionQuests {
         int troops = troopRank(quest);
         if (troops < 0)
             return;
-        int want = Math.min(3, troops + 1);
+        int week = Current.world() == null ? 0 : SpawnTierWeighting.currentWeek(Current.world());
+        int max = week == 1 ? weekCap(week) : 3; // round 1080
+        int uncapped = Math.min(3, troops + 1);
+        int want = leaderRank(troops, week, max);
+        String capped = want < uncapped ? ", leader capped " + EnemyData.tierDisplayName(TIERS[uncapped]) + " -> "
+                + EnemyData.tierDisplayName(TIERS[want]) + " (week " + week + ")" : "";
         EnemyData before = stage.getTargetEnemyData();
         EnemyData leader = before;
         if (before == null || EnemyData.tierRank(before.tier) != want) {
             String avoid = AdventureQuestController.instance().lastInvasionLeader(quest.getID());
-            EnemyData picked = pickLeaderAtRank(stage, want, avoid);
+            EnemyData picked = pickLeaderAtRank(stage, want, max, avoid);
+            if (picked == null && before != null && EnemyData.tierRank(before.tier) > max)
+                capped += ", no leader at or below " + EnemyData.tierDisplayName(TIERS[max]) + " - keeps the issued one";
             if (picked != null) {
                 leader = picked;
                 stage.setTargetEnemyData(picked);
@@ -165,8 +172,42 @@ public final class InvasionQuests {
         boolean rewardMoved = moveRewardLine(quest, gold, rep);
         System.out.println("[TFR-Invasion] " + quest.name + ": troops up to " + TIERS[troops] + " -> leader "
                 + leader.getName() + " (" + leader.tier + ")" + (leader == before ? " (as issued)" : " (was "
-                + (before == null ? "none" : before.getName() + " (" + before.tier + ")") + ")") + ", reward "
+                + (before == null ? "none" : before.getName() + " (" + before.tier + ")") + ")") + capped + ", reward "
                 + (rewardMoved ? gold + " gold +" + rep + " reputation" : "as issued"));
+    }
+
+    /**
+     * Round 1080 (logs-1122 P3-44; the user: "Yes, cap at Adept"): round 481's re-pick had no week cap, so a day-1
+     * player who beat one Adept troop met a Master leader (Goblin Chief) while week 1 grows no Masters anywhere else.
+     * The leader's rank: one above the toughest troop beaten (Archmage at most) - in week 1 held to {@code weekCap}, the
+     * highest rank the week's spawn row opens (Adept with the shipped table). Week 1 only: weeks 2-3 open Masters but
+     * no Archmages, so a general cap would also turn a weeks-2-3 Archmage leader into a Master, which nobody asked for.
+     */
+    static int leaderRank(int troops, int week, int weekCap) {
+        int want = Math.min(3, troops + 1);
+        return week == 1 ? Math.max(0, Math.min(want, weekCap)) : want;
+    }
+
+    /** Round 1080: the highest rank (0 Apprentice .. 3 Archmage) with a share above 0 in a week's tier row; 3 (no cap)
+     *  for a missing or empty row. */
+    static int highestOpenRank(float[] weights) {
+        if (weights != null)
+            for (int i = Math.min(3, weights.length - 1); i >= 0; i--)
+                if (weights[i] > 0f)
+                    return i;
+        return 3;
+    }
+
+    /** Round 1080: the week's row as the roaming roll and EnemyTiers' placement roll read it (SpawnTierWeighting). The
+     *  land is left out (Wasteland): every territory, difficulty and streak layer is a multiplier, so it cannot open a
+     *  rank the week has closed - only a poor win-ratio record can close Adept, as it does for roaming spawns. */
+    private static int weekCap(int week) {
+        if (!SpawnTierWeighting.isEnabled())
+            return 3;
+        float[] weights = new float[TIERS.length];
+        for (int i = 0; i < TIERS.length; i++)
+            weights[i] = SpawnTierWeighting.targetTierWeight(TIERS[i], week, null);
+        return highestOpenRank(weights);
     }
 
     /** Round 516 (code review): the quest's text was filled with the leader it was issued with (replaceTokens runs once,
@@ -207,15 +248,21 @@ public final class InvasionQuests {
 
     /** Round 481: a leader of exactly this rank - Leader-tagged first, then the family's members (no bosses); with
      *  nobody at that rank, the nearest rank, the tougher side first. Not limited by the player's own rank: the leader
-     *  is "always 1 level higher" than the troops. */
-    static EnemyData pickLeaderAtRank(AdventureQuestStage stage, int want, String avoid) {
+     *  is "always 1 level higher" than the troops. Round 1080: nobody above {@code max} (the week-1 cap; 3 = none) -
+     *  null when the family has nobody at or below it, and the caller keeps the leader it has. */
+    static EnemyData pickLeaderAtRank(AdventureQuestStage stage, int want, int max, String avoid) {
         List<String> family = new ArrayList<>(stage.enemyTags);
         family.remove("Leader");
         List<String> exclude = new ArrayList<>(stage.enemyExcludeTags);
         if (!exclude.contains("Boss"))
             exclude.add("Boss");
-        List<EnemyData> leaders = usable(tagScan(stage.enemyTags, stage.enemyExcludeTags));
-        List<EnemyData> members = usable(tagScan(family, exclude));
+        return pickAtRank(usable(tagScan(stage.enemyTags, stage.enemyExcludeTags)), usable(tagScan(family, exclude)),
+                want, max, avoid);
+    }
+
+    /** Round 1080: pickLeaderAtRank's choice from its two pools, split out so a test can feed it. */
+    static EnemyData pickAtRank(List<EnemyData> allLeaders, List<EnemyData> allMembers, int want, int max, String avoid) {
+        List<EnemyData> leaders = atMost(allLeaders, max), members = atMost(allMembers, max);
         for (List<EnemyData> pool : Arrays.asList(leaders, members)) {
             List<EnemyData> at = atRank(pool, want);
             if (!at.isEmpty())
@@ -238,6 +285,14 @@ public final class InvasionQuests {
         List<EnemyData> out = new ArrayList<>();
         for (EnemyData e : in)
             if (!SpawnTierWeighting.isExempt(e) && ContentFilterTables.isEnemyIncluded(e.getName()))
+                out.add(e);
+        return out;
+    }
+
+    private static List<EnemyData> atMost(List<EnemyData> pool, int max) {
+        List<EnemyData> out = new ArrayList<>();
+        for (EnemyData e : pool)
+            if (EnemyData.tierRank(e.tier) <= max)
                 out.add(e);
         return out;
     }

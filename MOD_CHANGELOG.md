@@ -14264,6 +14264,40 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1080: a week-1 invasion leader is capped at Adept (2026-11-22)
+
+logs-1122 P3-44 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1122.md`): a week-1 player accepted "Goblin Invasion" on day 1.
+At issue its leader was held to the player's rank (Goblin Rager, Apprentice); after one Adept troop win (Furnace
+Goblin), round 481's re-pick ("always be 1 level higher than the troops") swapped him for Goblin Chief, a Master, on
+day 1, and the player conceded at full life. Everywhere else week 1 has no Masters (`[TFR-SpawnTier] week 1 ...
+Master 0%`, and EnemyTiers' placement roll). The user said: "Yes, cap at Adept".
+
+- **The rule**: `InvasionQuests.onStageActivated` re-picks the leader one rank above the toughest troop beaten, as
+  before, but in week 1 that rank is held to the highest rank the week's spawn row opens (`leaderRank`, `weekCap`,
+  `highestOpenRank`): Adept with the shipped table. The row is `SpawnTierWeighting.targetTierWeight`, the one the
+  roaming roll and EnemyTiers' placement roll read; the land is left out (Wasteland), since every territory,
+  difficulty and streak layer only multiplies and cannot open a rank the week closed. Only a poor win-ratio record
+  (up to 10 points moved back into Common at 50 duels) can close Adept in week 1, and then the cap is Apprentice, as
+  for roaming spawns.
+- **Week 1 only, not "the highest rank any week allows"**: weeks 2-3 open Masters (4%) but no Archmages, so a general
+  cap would also turn a weeks-2-3 Archmage leader (after a Master troop) into a Master - beyond what the user
+  approved. Weeks 2+ keep round 481's rule exactly; week 4 on opens all four ranks anyway.
+- **The pick under the cap**: `pickLeaderAtRank` takes a `max` rank (its one caller is `onStageActivated`; 3 = no cap,
+  identical to before). Nobody above the cap is considered: no Adept leader means the family's Adept member, and no
+  Adept at all means the nearest rank below. With nobody at or below the cap the quest keeps the leader it has (never
+  nulled), and the log says so. The pools' choice is split out as `pickAtRank` for the test.
+- **Reward**: it follows the leader's tier as before (`invasionGoldByTier`), so a capped leader pays the Adept reward.
+- **Log**: the `[TFR-Invasion]` re-pick line adds `, leader capped Master -> Adept (week 1)` when the cap bites, and
+  `, no leader at or below Adept - keeps the issued one` when nobody fits.
+- **Saves**: the re-pick runs once, when the leader stage turns active (`AdventureQuestData`'s INACTIVE -> ACTIVE
+  pass). A save whose leader stage is already active with a Master leader keeps him; no migration. A save with the
+  quest still at its troop stage gets the cap when the leader stage opens.
+- **Test**: `forge-gui-mobile/test/forge/adventure/util/InvasionLeaderCapTest.java` (5 tests, pass): the shipped week
+  rows (week 1 Adept, weeks 2-3 Master, week 4 on Archmage), week 1 Adept troops -> Adept leader, weeks 2-30 Adept
+  troops -> Master and Master troops -> Archmage unchanged, and the capped pick never above the cap (fallback below,
+  null when nobody fits, round 481's tougher-side fallback when uncapped).
+- Mod code only (`forge/adventure/util/InvasionQuests.java`); no stock engine file.
+
 ## Round 1079: Black Dragon start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077) and Angel (round 1078).
