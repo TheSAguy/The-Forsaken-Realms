@@ -14264,6 +14264,26 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1074: Dwarf start-game portraits - 24 original ChatGPT paintings replace the card-art crops (2026-11-21)
+
+The second race after Human (round 1072). The user asked for the next set after Human, saved four ChatGPT sheets, and
+said "Install as is" through the Art thread. The prompts keep each slot's role, costume and colors but ask for a new,
+original dwarf; the Gimli and Thorin slots are steered away from their film looks, and Mirrormere Guardian's slot
+(tagged female, drawn bearded) is now plainly a woman. This retires 8 of the 19 Universes Beyond crops: the two Gimlis,
+the two Thorins, Nori, Erebor Flamesmith, Mirrormere Guardian and Giott. The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_dwarf`: `build_previews.py` with `faces.json`, reusing the
+Human `cut_sheets.py`) and previewed them at 192, 90, 64 and 48 px. Face framing for all 24, as for Human.
+
+- `sprites/heroes/portraits/dwarf.png`: the new page (sha256 `67646f0d...98b52`). `dwarf.atlas` is unchanged: the same
+  14 `Dwarf_m` and 10 `Dwarf_f` regions, order and coordinates, so every save keeps its slot. Same 8-px edge
+  extrusion as `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the Dwarf portraits card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits/dwarf.json`: a `"frozen"` note naming the sources; round 1072's guard in `make_portraits.py`
+  is generic, so it now prints `Dwarf        frozen, not rebuilt` and keeps the page (no tool change).
+- TFR 2 gets the byte-identical files; the Art Library has the page, the 24 portraits and their native-size masters
+  (`4dd506e`).
+
 ## Round 1073: the Teferi miniboss casts its Teferi cards - Teferi's Protege in place of Teferi's Protection (2026-11-21)
 
 Round 1071 took Teferi's Protection out of every enemy deck but kept the Teferi miniboss's 2 signature copies for the

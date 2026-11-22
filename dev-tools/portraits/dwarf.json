@@ -1,5 +1,6 @@
 {
  "race": "Dwarf",
+ "frozen": "2026-11-21: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps dwarf.atlas/.png as they are. Sources: the four ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Dwarf, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_dwarf\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 555 (the user, from a male and a female sheet: 'Dwarf Male: 4, 7, 8, 20, 24, 25, 26, 31, 35, 36, 38, 40, 41, 44. Dwarf Female; 3, 5, 8, 9, 13, 14, 17 (From the male sheet, use 29, 30 49 for female)'). 14 male, 10 female.",
  "picks": [
   {"region": "balthor_the_stout", "gender": "m", "card": "Balthor the Stout", "artist": "Ron Spears", "file": "Balthor the Stout.full.jpg", "u": 0.55, "v": 0.46, "zoom": 0.55},
