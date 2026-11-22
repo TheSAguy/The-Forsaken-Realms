@@ -1,5 +1,6 @@
 {
  "race": "Black Dragon",
+ "frozen": "2026-11-22: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crops; make_portraits.py skips this race and keeps black_dragon.atlas/.png as they are. 12 portraits in the one shared region Dragon_b: the 11 old regions keep their names, indices and coordinates, and Dragon_b 11 is new, appended at the end. Sources: the two ChatGPT sheets in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Black Dragon, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_black_dragon\\build_previews.py with faces.json there (README.md has the slot map). The picks below are the replaced card art, kept as history only.",
  "note": "Round 552 (the user, from the 27-candidate sheet: 'Black Dragon: 1, 3, 6, 9, 15, 16, 19, 20, 25, 26, 27'). A dragon's one avatar region (Dragon_b) serves both genders.",
  "picks": [
   {"region": "black_dragon", "gender": "shared", "card": "Black Dragon", "artist": "Mark Zug", "file": "Black Dragon1.full.jpg", "u": 0.5, "v": 0.505, "zoom": 0.905},

@@ -366,12 +366,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Angel portraits** (the 30 start-game portraits, 10 male and 20 female, 2026-11-22) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Black Dragon portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
-  portraits: *Black Dragon* by **Mark Zug**; *Silumgar, the Drifting Death* by **Steven Belledin**; *Ebon Dragon* by
-  **Donato Giancola**; *Vampiric Dragon* by **Gary Ruddell**; *Brainstealer Dragon* by **Joshua Raphael**; *Fatalis,
-  the Black Dragon* (Secret Lair x Monster Hunter, © Capcom) by **Toy(e)**; *Chardalyn Dragon* by **Sergey
-  Glushakov**; *Ebon Drake* by **Pete Venters**; *Teneb, the Harvester* by **Zoltan Boros & Gabor Szikszai**; *Nicol
-  Bolas, Dragon-God* by **Raymond Swanland**; and *Crosis, the Purger* by **Chris Rahn**.
+- **Black Dragon portraits** (the 12 start-game portraits, 2026-11-22) - made by TheSAguy with ChatGPT image
+  generation.
 
 - **Blue Dragon portraits** - card art from *Magic: The Gathering*, © Wizards of the Coast LLC, cropped for the
   portraits: *Blue Dragon* by **Svetlin Velinov**; *Ojutai, Soul of Winter* by **Chase Stone**; *Murktide Regent* by

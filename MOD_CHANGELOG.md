@@ -14264,6 +14264,32 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1079: Black Dragon start-game portraits - 12 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+After Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077) and Angel (round 1078).
+The user saved two ChatGPT sheets, the first re-drawn with their own rule ("There are Black Dragons. Try to keep the
+background not Red, Green, White or Blue."), and through the Art thread said "Yes, install both" to the set as
+staged. This retires the last Universes Beyond crop among the start-game portraits (Fatalis, the Black Dragon,
+Secret Lair x Monster Hunter). The Art thread cut the sheets
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_black_dragon`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the dragon's head, set per panel, because the
+paintings are whole-body scenes and tall panels.
+
+**Count change: `Dragon_b` grows from 11 to 12.** The second sheet's spare panel holds a twelfth dragon, an old
+dragon on its hoard, appended as `Dragon_b` 11 in the page's free cell at 1368,280; the 11 existing regions keep their
+name, `index:` and coordinates, and the page stays 1632x544. A save stores the raw `avatarIndex` and takes it modulo
+the count, so existing Black Dragon saves move to another face; since every Black Dragon face is new anyway, this
+costs nothing extra. The region serves both genders.
+
+- `sprites/heroes/portraits/black_dragon.png` (1632x544, sha256
+  `93a482e01e12118b599c2a89c92f202ab0c2d3ad10af99d778f39ae472d42ee9`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`.
+- `sprites/heroes/portraits/black_dragon.atlas`: the appended `Dragon_b` region; nothing else changes.
+- `standalone-packaging/CREDITS.md`: the Black Dragon card and artist paragraph becomes one line, made by TheSAguy
+  with ChatGPT image generation.
+- `dev-tools/portraits/black_dragon.json`: a `"frozen"` note naming the sources, so `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 12 portraits and their native-size masters.
+
 ## Round 1078: Angel start-game portraits - 30 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 The sixth race after Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076) and Goblin (round
