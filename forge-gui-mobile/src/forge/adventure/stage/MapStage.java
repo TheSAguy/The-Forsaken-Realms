@@ -687,6 +687,7 @@ public class MapStage extends GameStage {
     @Override
     public void cancelPendingActions() {
         super.cancelPendingActions();
+        InMapAutoSave.cancel("a load or a new game"); // round 1095
         currentMob = null;
         resultMob = null;
         freezeAllEnemyBehaviors = false;
@@ -694,6 +695,7 @@ public class MapStage extends GameStage {
     }
 
     public void clearIsInMap() {
+        InMapAutoSave.cancel("the player left the map first"); // round 1095
         isInMap = false;
         effect = null; //Reset effect so battles outside the dungeon don't use the last visited dungeon's effects.
         ignoreGlobalEffect = false;
@@ -2933,6 +2935,38 @@ public class MapStage extends GameStage {
             player.setAnimation(CharacterSprite.AnimationTypes.Idle);
             mob.setAnimation(CharacterSprite.AnimationTypes.Idle);
         }
+        InMapAutoSave.request("the win over " + mob.getName()); // round 1095: written once the reward screen is closed
+    }
+
+    /**
+     * Round 1095 (logs-1123 P3-43): the auto save a win or a reward-screen pickup asked for (InMapAutoSave), written
+     * once the map is back on screen with nothing in flight. It is the normal world save: the player and this place's
+     * PointOfInterestChanges (dead enemies, taken pickups) in one snapshot, so a reload lands at the entrance on the
+     * world map with the place as it was. No storePos(): the saved world spot stays the entrance the player came in by
+     * (stored by the place-entry save) - this map's coordinates are not world coordinates.
+     */
+    private void writeInMapAutoSave() {
+        InMapAutoSave.Action action = InMapAutoSave.decide(InMapAutoSave.isPending(), isInMap,
+                Forge.getCurrentScene() == TileMapScene.instance(), isPaused() || onEndAction != null,
+                isDialogOnlyInput(), Forge.advFreezePlayerControls, isResultPending(), isLoadingMatch || started,
+                isPlayerLeavingDungeon, WorldSave.isSaveBlocked());
+        if (action == InMapAutoSave.Action.DROP) {
+            InMapAutoSave.cancel(WorldSave.isSaveBlocked() ? "saves are blocked (" + WorldSave.getSaveBlockReason() + ")"
+                    : "the player is no longer in a map");
+            return;
+        }
+        if (action != InMapAutoSave.Action.SAVE)
+            return;
+        String what = InMapAutoSave.take();
+        long saveStarted = System.currentTimeMillis();
+        WorldSave.requestPreview();
+        boolean saved = WorldSave.getCurrentSave().autoSave();
+        PointOfInterest root = TileMapScene.instance().rootPoint;
+        System.out.println("[TFR-Save] in-map auto save after " + what + " in "
+                + (root != null ? root.getDisplayName() : "?") + " (" + loadedMapName + "): "
+                + (saved ? "saved" : "NOT saved") + " in " + (System.currentTimeMillis() - saveStarted) + " ms, level "
+                + Ascendance.level() + ", gold " + Current.player().getGold()
+                + " - a reload starts at the entrance with this place's dead enemies and taken pickups kept");
     }
 
     /**
@@ -2978,6 +3012,7 @@ public class MapStage extends GameStage {
     @Override
     protected void onActing(float delta) {
         noteHold(); // round 982: the moment a hold begins, for getChasingEnemy()
+        writeInMapAutoSave(); // round 1095: before anything below can start the next duel
         if (isPaused() || isDialogOnlyInput() || Forge.advFreezePlayerControls || isPlayerLeavingDungeon)
             return;
 
@@ -3170,6 +3205,9 @@ public class MapStage extends GameStage {
     }
 
     private void showRewardScene(Array<Reward> rewards) {
+        // Round 1095: a pickup that opens the reward screen (a chest, an item) is saved once the screen closes. A lone
+        // resource pile (gold, shards, ...) asks for no save of its own - the next one carries it.
+        InMapAutoSave.request("a pickup");
         startPause(0.1f, () -> {
             RewardScene.instance().loadRewards(rewards, RewardScene.Type.Loot, null);
             Forge.switchScene(RewardScene.instance());

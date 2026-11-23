@@ -35,6 +35,28 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1095 - an automatic save inside a town or dungeon after a won duel or a reward-screen pickup (logs-1123 P3-43)
+- **Stock behavior changed:** stock Forge never saves inside a map ("Saving needs to be disabled inside maps until we
+  can capture and load exact map state", `SaveLoadScene.loadSave`, upstream `54cdf3c6abe`). TFR now writes the normal
+  auto save (`WorldSave.autoSave()`, slot auto) inside a map after a won duel and after a pickup that opened the reward
+  screen. The player-facing blocks stay exactly as stock: the Save screen (`SaveLoadScene.java`), F5 quicksave
+  (`GameStage`), the main menu's Save button (`StartScene`) and Restart (`SettingsScene`) still refuse inside a map.
+  A load of an in-map save lands on the world map at the entrance (`WorldStage.load()` -> `clearIsInMap()`, stock), with
+  the place's `PointOfInterestChanges` (dead enemies, taken pickups) as saved - nothing resets them.
+- `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, already TFR-edited), all marked `round 1095`:
+  - `onActing`: one call `writeInMapAutoSave();` right after `noteHold()`, ahead of the input guard.
+  - `getReward`: one line at the end, `InMapAutoSave.request("the win over " + mob.getName());`.
+  - `showRewardScene` (the pickup's reward screen): one line first, `InMapAutoSave.request("a pickup");`.
+  - `cancelPendingActions` and `clearIsInMap`: one `InMapAutoSave.cancel(...)` line each.
+  - new private method `writeInMapAutoSave()` (no `storePos()`: the saved world spot stays the entrance).
+- New TFR files (not stock): `forge-gui-mobile/src/forge/adventure/util/InMapAutoSave.java` (the pending request and
+  the wait/save/drop rule), `forge-gui-mobile/test/forge/adventure/util/InMapAutoSaveTest.java`.
+- **On a merge:** if upstream adds its own in-map save or a map-state save (the "exact map state" the stock comment
+  waits for), compare with this before keeping both: two saves after one win are harmless but slow (~0.5-0.8 s each on
+  desktop). If upstream reworks `getReward` or `showRewardScene`, keep the `request` line after the reward screen is
+  opened and the enemy or pickup is deleted from `changes`. Upstream `master` at `4bff784b7a9` (2026-11-21) has no
+  in-map save.
+
 ### Round 1070 - two rule hooks: TargetOnly "target opponent" references (Tithe), DestroyAll follow-ups named by the target (Maelstrom Pulse); one upstream PR draft
 - `forge-ai/src/main/java/forge/ai/ability/TargetOnlyAi.java` (STOCK, new upstream in the 11.18 merge, #12858): one
   line in `generic`, in the `TargetingFailed` branch after `sa.resetTargets()`:

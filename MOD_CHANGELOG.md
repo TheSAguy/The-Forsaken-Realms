@@ -14264,6 +14264,69 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1095: an automatic save inside a dungeon after each won duel and chest (2026-11-23)
+
+logs-1123 P3-43 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1123.md`): progress inside a dungeon was lost when the app ended
+before the player walked out. Stock Forge never saves inside a map, so an Android kill or a swipe-away threw away every
+win since the entrance; two installs lost wins this way (d922dac8 lost a Master win and a level). The lookup
+(`C:\CLAUDE\PROJECTS\TFR1\notes\p3-43-dungeon-save-lookup.md`) found the place's own state (dead enemies, taken
+pickups: `PointOfInterestChanges.deletedObjects`) already in every save, and an in-map save already loading cleanly at
+the entrance. The user said "Yes, build it" to its option (a): save after each won duel and chest, no dungeon reset.
+
+- **When it saves**: after a won duel inside a town or dungeon (`MapStage.getReward`) and after a pickup that opens the
+  reward screen (`MapStage.showRewardScene`: a chest, an item), MapStage asks for the normal auto save. It is written
+  once the map is back on screen with nothing in flight: no pause or pending callback, no dialog (a defeat dialog, quest
+  dialogs, the duel primer), no frozen controls, no duel result or match loading, no walk-out under way, and no other
+  scene in front (the reward screen, a duel). So the reward screen's loot and Power are collected first, and the save
+  always comes before the next duel can start (`onActing` checks it ahead of the collision checks). A second request
+  before the save is the same save. Saves blocked by round 183's guard drop the request; a load, a new game or a
+  walk-out cancels it.
+- **What a reload gives**: the player on the world map at the entrance (the place-entry save's `storePos`; the in-map
+  save does not call it, since map coordinates are not world ones), with level, gold, Power, loot and the win record as
+  saved, and the place exactly as saved: beaten enemies and taken pickups stay gone. **Nothing resets the dead list on
+  reload**: that would be a re-farm.
+- **Not saved on their own**: a lone resource pile (gold, shards, stone, wood, life) that shows no reward screen. The
+  next save carries it (the proof's stone pile rode along with the chest after it). The player's spot inside the map,
+  floor, enemy positions and chases are not saved (stock: they never were); a reload walks in from the entrance.
+- **Stock blocks kept**: the Save screen, F5 quicksave, the main menu's Save button and Restart still refuse inside a
+  map. Only this automatic save goes through (`CORE_ENGINE_CHANGES.md` round 1095).
+- **Walk-out hooks after a reload**: the lair clear and despawn, the restock ledger and "Leave" quest stages run on the
+  next walk-out, as they did before for a reload. The boss-down mark (`World.lairBossDownDay`) is in the same save, so
+  a lair still clears: proven below.
+- **Log**: one `[TFR-Save] in-map auto save after <the win over X | a pickup> in <place> (<map>): saved in N ms, level
+  L, gold G - ...` line per save; a dropped request logs `[TFR-Save] in-map auto save after ... not written: <why>`.
+- **Cost**: a synchronous save of 0.5-0.8 s on desktop (the agent's `[TFR-Perf] save` lines, with a TFR 2 simulation
+  using 10 threads at the same time), more on a phone, right when the map comes back after the reward screen.
+- **Not in this round**: an Android `onPause` save inside a map.
+- **Test**: `forge-gui-mobile/test/forge/adventure/util/InMapAutoSaveTest.java`, 5/5 (`-o -pl forge-gui-mobile-dev -am
+  package -Dtest=InMapAutoSaveTest -Dsurefire.failIfNoSpecifiedTests=false`, Maven exit 0): nothing pending does
+  nothing, an idle map saves, each in-flight state waits, outside a map or with saves blocked the request drops, and
+  requests before the save are one save.
+- **Agent proof** (fresh Normal world, every duel at 50x, the round's jar ahead of the agent jar, cheats on; shots and
+  logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1095\`), each with `taskkill /F` on the agent's javaw, relaunch, Continue:
+  1. **Dungeon win**: Barbarian Camp, beat Bandit Scoundrel #54; the save came the moment the reward screen closed
+     (`[TFR-Save] ... saved in 805 ms, level 2, gold 531`). Reload: world map one tile from the camp, gold 531,
+     Ascendance 2 / 92 Power as before the kill; re-entered, #54 is gone.
+  2. **Chest**: a stone pile (+14, no save of its own) then a chest (reward screen): one save after the chest. Reload:
+     stone 118 kept, both pickups gone.
+  3. **Win, then a loss, then reload**: Skull Cave, beat Spiked Ravager (saved, gold 811), conceded to the next one
+     (gold 771, thrown out). Reload: gold 811, 7-1; `[TFR-ReloadJab] 2 (a save from before the loss ...)` and a
+     Notoriety charge; `[TFR-WinRatio]` says the save held the win and the world's record has the loss.
+  4. **Kill mid-duel**: in a duel with Bandit Leader (Archmage); `auto_save.sav` kept its pre-duel time, no
+     `[TFR-Save]` line during the duel. Reload: the pre-duel state (gold 558, 4 wins, 101 Power) and
+     `[TFR-ReloadJab] 1 (left mid-duel: Bandit Leader ...)`, Notoriety charged.
+  5. **Lair boss**: Slime Hive (the agent copy's `Ooze Boss` life set to 1 for the test, restored after, hash checked
+     against live). The boss win saved (`[TFR-Lair] Slime Hive: its boss Ooze Boss is down`, then `[TFR-Save] ... the
+     win over The Mother Slime ... level 4, gold 6536`). Reload: gold 6536, Ascendance 4 / 240 Power; re-entered, the
+     boss and an earlier Ooze stay gone; emptied the level (`remove enemy all`, `take loot all`) and walked out:
+     `[TFR-Lair] Slime Hive cleared (clear #1) - gone until day 11`, and it left the map.
+- **Seen in passing**: losing in Barbarian Camp despawned it (`DungeonRotation.onDungeonDefeat`), as designed. The
+  console's `teleport to poi` loads a place without the entry save, so an in-map save made after it would reload at
+  the last stored world spot, not that place's door. A test cheat only: the Teleporter building
+  (`EconomyBuildings.travelTo`) sets the player beside the destination on the world map, and the walk in saves.
+- Mod code `forge/adventure/util/InMapAutoSave.java`; stock `forge/adventure/stage/MapStage.java` (five hook lines and
+  one method).
+
 ## Round 1094: Doppelganger start-game portraits - 8 original ChatGPT paintings replace the one card-art crop (2026-11-23)
 
 The last race: every start-game portrait is now original art. Following Human (round 1072) through Werewolf (round
