@@ -14264,6 +14264,34 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1094: Doppelganger start-game portraits - 8 original ChatGPT paintings replace the one card-art crop (2026-11-23)
+
+The last race: every start-game portrait is now original art. Following Human (round 1072) through Werewolf (round
+1093). The user saved two ChatGPT sheets of four (portraits 0-3 and 4-7) and, through the Art thread, said "Yes, all
+eight". The Art thread cut the images (`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_doppelganger`:
+`build_previews.py` with `faces.json`) and previewed them at 192, 90, 64 and 48 px. Each portrait is a square centered
+on the face's seam, so the pale left half, the dark scaled right half and both ice-blue eyes read at 48 px. They match
+round 880's map sprite: silver mantle, sky-blue sash, midnight cape, a blue glowing blade on some.
+
+**Count 1 -> 8:** a Doppelganger player now picks from eight faces (four women, four men; one pool for both genders,
+the region `Doppelganger`) instead of one. Region `Doppelganger` 0 keeps its name, xy (8, 8) and `index: 0`; indexes
+1-7 are appended, and the page grows from 272x272 to 1632x544. **Every existing Doppelganger save will most likely
+show a different face:** a save keeps a raw `avatarIndex`, which `HeroListData.getAvatar` now takes modulo 8 instead of
+modulo 1.
+
+**Never mirrored:** a flip would swap the pale and dark halves against the map sprite.
+
+- `sprites/heroes/portraits/doppelganger.png` (1632x544, sha256
+  `4fc607a234591593ed8b40f581238459233661e8aea72bc486c0d25ae2928f7d`) and `doppelganger.atlas` (only the header's size
+  line changes; regions 1-7 appended after region 0): 8 cells with the same 8-px edge extrusion as
+  `make_portraits.py`.
+- `standalone-packaging/CREDITS.md`: the *Alternate Reality Doppelganger* card-art credit becomes one line, made by
+  TheSAguy with ChatGPT image generation.
+- `dev-tools/portraits/doppelganger.json` (new): a `"frozen"` note naming the sources, so `make_portraits.py` skips the
+  race. Without a json, that tool removed `doppelganger.atlas/.png` as stale.
+- TFR 2 gets the same files (it leaves the Doppelganger race out, so nothing changes in its play). The Art Library has
+  the page's 8 portraits and their native-size masters.
+
 ## Round 1093: Werewolf start-game portraits - 18 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel

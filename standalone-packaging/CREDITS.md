@@ -377,8 +377,8 @@ Some enemies use free sprite packs, adapted into the game's atlas format:
 - **Human portraits** (the 28 start-game portraits, 12 male and 16 female, 2026-11-21) - made by TheSAguy with
   ChatGPT image generation.
 
-- **Doppelganger portrait** (round 880, both genders) - the art of the card *Alternate Reality Doppelganger*, cropped
-  from a screenshot supplied by the user, with our thanks to its creator.
+- **Doppelganger portraits** (the 8 start-game portraits, 2026-11-23) - made by TheSAguy with ChatGPT image
+  generation.
 
 ## Music
 

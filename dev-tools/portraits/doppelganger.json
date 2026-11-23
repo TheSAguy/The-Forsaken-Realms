@@ -1,0 +1,13 @@
+{
+ "race": "Doppelganger",
+ "frozen": "2026-11-23: original portraits made by TheSAguy with ChatGPT image generation replace the card-art crop; make_portraits.py skips this race and keeps doppelganger.atlas/.png as they are. 8 portraits under one region name for both genders (heroes.json femaleAvatar = maleAvatar = 'Doppelganger'): Doppelganger 0-7. Count 1 -> 8: index 0 keeps its coordinates (8, 8), 1-7 are appended, the page grew from 272 x 272 to 1632 x 544. 0-3 from 'Four Faces of the Frostborn Doppelgängers.png', 4-7 from 'Doppelgänger Guardians_ Four Fantasy Portraits.png'. Nothing is mirrored, ever: the pale half of the face stays on the viewer's left, as on the map sprite lpc_doppelganger. Sources: the ChatGPT images in C:\\Users\\User\\Pictures\\Screenshots\\Art Format in Progress\\TFR Player Portraits Doppelganger, cut by C:\\CLAUDE\\PROJECTS\\ART\\notes\\tfr_player_portraits_doppelganger\\build_previews.py with faces.json there (README.md has the slot map). The pick below is the replaced card art, kept as history only.",
+ "note": "Round 880: one portrait for both genders, cropped from a screenshot the user supplied; it had no json until round 1094.",
+ "picks": [
+  {
+   "region": "alternate_reality",
+   "gender": "shared",
+   "card": "Alternate Reality Doppelganger",
+   "file": "a screenshot supplied by the user"
+  }
+ ]
+}

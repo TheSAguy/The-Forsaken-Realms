@@ -1,5 +1,5 @@
 doppelganger.png
-size: 272,272
+size: 1632,544
 format: RGBA8888
 filter: MipMapLinearLinear,Linear
 repeat: none
@@ -7,3 +7,31 @@ Doppelganger
   xy: 8, 8
   size: 256, 256
   index: 0
+Doppelganger
+  xy: 280, 8
+  size: 256, 256
+  index: 1
+Doppelganger
+  xy: 552, 8
+  size: 256, 256
+  index: 2
+Doppelganger
+  xy: 824, 8
+  size: 256, 256
+  index: 3
+Doppelganger
+  xy: 1096, 8
+  size: 256, 256
+  index: 4
+Doppelganger
+  xy: 1368, 8
+  size: 256, 256
+  index: 5
+Doppelganger
+  xy: 8, 280
+  size: 256, 256
+  index: 6
+Doppelganger
+  xy: 280, 280
+  size: 256, 256
+  index: 7
