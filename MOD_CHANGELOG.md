@@ -14264,6 +14264,34 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1093: Werewolf start-game portraits - 18 original ChatGPT paintings replace the card-art crops (2026-11-22)
+
+Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
+(round 1078), the five dragon colors (rounds 1079 and 1081-1084), Devil (round 1085), Kor (round 1086), Leonin (round
+1087), Metathran (round 1088), Phyrexian (round 1089), Undead (round 1090), Vampire (round 1091) and Viashino (round
+1092). The user saved three ChatGPT sheets (portraits 0-5, 6-11 and 12-17) and, through the Art thread, said "Yes,
+with mirroring" to the set as staged with the three proposed mirror flips. The Art thread cut the images
+(`C:\CLAUDE\PROJECTS\ART\notes\tfr_player_portraits_werewolf`: `build_previews.py` with `faces.json`) and
+previewed them at 192, 90, 64 and 48 px. Each portrait is a square on the head with the whole muzzle and both ears,
+so the werewolves read at 48 px; the two heads howling upward and the horn-blower have their own crops.
+
+**One shared pool, no count change:** `Werewolf_m` n and `Werewolf_f` n point at the same cell, so male and female
+players draw from the same faces. The new set mixes seven women, eight men and three full-beast wolves, on varied
+backgrounds instead of mostly moonlit night. All 36 regions keep their name, `index:` and coordinates, and
+`werewolf.atlas` is unchanged, so saves keep their face slot.
+
+**Mirrored:** shared 2 (the druid), 14 (the white-streaked pack leader) and 17 (the antlered shaman) are flipped
+horizontally, so the picker doesn't run one way.
+
+- `sprites/heroes/portraits/werewolf.png` (1632x816, sha256
+  `d55af5be168391aeca0ab9b38c16e26a7e187a700b1f161352dd1f065d5a49c5`): new cell pixels, same 8-px edge extrusion as
+  `make_portraits.py`. `werewolf.atlas` is untouched.
+- `standalone-packaging/CREDITS.md`: the Werewolf card and artist paragraph becomes one line, made by TheSAguy with
+  ChatGPT image generation.
+- `dev-tools/portraits/werewolf.json`: a `"frozen"` note naming the sources and the mirrored slots, so
+  `make_portraits.py` skips the race.
+- TFR 2 gets the same files. The Art Library has the page's 18 portraits and their native-size masters.
+
 ## Round 1092: Viashino start-game portraits - 10 original ChatGPT paintings replace the card-art crops (2026-11-22)
 
 Following Human (round 1072), Dwarf (round 1074), Elf (round 1075), Merfolk (round 1076), Goblin (round 1077), Angel
