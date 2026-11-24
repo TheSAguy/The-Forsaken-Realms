@@ -35,6 +35,17 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1098 - the gold Undo shows only when it can undo, its slot kept
+- `forge-gui-mobile/src/forge/screens/match/views/VPrompt.java` (STOCK, already TFR-edited): round 1097's
+  `GoldUndoButton` draws nothing and is not visible (no taps) when `DuelUndo.State.enabled()` is false; `doLayout` still
+  reserves its slot while the state is non-null (your priority prompt in a TFR duel), so the message and End Turn stay
+  put. `setDuelUndo` logs `Undo (N)` / `hidden, <reason>` / `off`; new `isDuelUndoShown()`; `fitted` and the grey colors
+  removed. **On a merge:** same lines as round 1097.
+- `forge-gui-mobile/src/forge/screens/match/MatchScreen.java` (STOCK): new `isDuelUndoShown()` beside `pressDuelUndo()`
+  (the agent probe).
+- TFR files (not stock): `forge/adventure/util/DuelUndo.java` (`press` ignores a disabled state, no greyed-press log),
+  `forge/adventure/agent/UndoProbe.java` (first-prompt check, hidden-button check).
+
 ### Round 1097 - duel Undo: the game thread's own random stream, two steps and two a turn (TFR 2's duel-undo ported)
 - **Ported byte for byte from TFR 2 commit `068bf9c6551`** (`git -C C:\CLAUDE\PROJECTS\TFR2\repo show 068bf9c6551`),
   including its names (`UndoManager.Tfr2`, `UndoManager.tfr2`, `tfr2Log`, the unused `lockOff`), so TFR 2's merges of

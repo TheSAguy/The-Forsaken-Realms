@@ -718,6 +718,11 @@ public class MatchScreen extends FScreen {
         return bottomPlayerPrompt != null && bottomPlayerPrompt.pressDuelUndo();
     }
 
+    /** Round 1098, the agent's undo probe: whether the gold Undo is on screen. */
+    public boolean isDuelUndoShown() {
+        return bottomPlayerPrompt != null && bottomPlayerPrompt.isDuelUndoShown();
+    }
+
     @Override
     protected void drawOverlay(Graphics g) {
         final GameView game = MatchController.instance.getGameView();

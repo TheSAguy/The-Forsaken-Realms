@@ -21,12 +21,12 @@ import java.util.List;
  * auto-battle off; at the player's first main-phase priority prompt of the next duel it sets the board with Forge's own
  * game-state setup (the dev mode's): Shock, Shock and Burst Lightning in hand, three Mountains and a Spectral Sailor;
  * their Grizzly Bears and an Island. Then: two Shocks at your own Spectral Sailor (the user's misplay), the gold Undo
- * pressed twice, a third refused, a Shock at their Bears passed through. Each check logs "[TFR-Undo] probe: CHECK ...
+ * pressed twice, then hidden (round 1098; also hidden at your first prompt), a Shock at their Bears passed through. Each check logs "[TFR-Undo] probe: CHECK ...
  * PASS|FAIL"; shots go to DIR. Exists only while the bridge runs.
  */
 final class UndoProbe {
     private static int phase = -1;
-    private static long next, since, since4;
+    private static long next, since, since4, firstSeen;
     private static String shots, start;
 
     private UndoProbe() {
@@ -35,6 +35,7 @@ final class UndoProbe {
     static String arm(String shotDir) {
         shots = shotDir == null || shotDir.isBlank() ? null : shotDir;
         phase = 0;
+        firstSeen = 0;
         log("probe: armed; the next duel's first main-phase prompt of yours gets the probe board");
         return "undo probe armed (auto-battle must be off: the player's real seat plays)";
     }
@@ -103,6 +104,10 @@ final class UndoProbe {
         st.applyToGame(g);
     }
 
+    private static boolean shown() {
+        return forge.Forge.getCurrentScreen() instanceof forge.screens.match.MatchScreen ms && ms.isDuelUndoShown();
+    }
+
     private static boolean pressUndo() {
         if (forge.Forge.getCurrentScreen() instanceof forge.screens.match.MatchScreen ms && ms.pressDuelUndo())
             return true;
@@ -163,6 +168,18 @@ final class UndoProbe {
         int stack = g.getStack().size();
         switch (phase) {
             case 0:
+                if (firstSeen == 0) {   // round 1098: the duel's first prompt of yours, the button hidden
+                    firstSeen = now;
+                    next = now + 1_500_000_000L;
+                    return;
+                }
+                if (firstSeen > 0) {
+                    firstSeen = -1;
+                    shot("0_first_prompt");
+                    log("probe: CHECK no Undo at your first prompt (" + g.getPhaseHandler().getPhase() + "): the button "
+                            + DuelUndo.state() + ", on screen " + shown() + ": " + (!shown() ? "PASS" : "FAIL"));
+                    return;
+                }
                 if (g.getPhaseHandler().getPlayerTurn() != you || !g.getPhaseHandler().getPhase().isMain() || stack > 0)
                     return;
                 log("probe: the probe board set on turn " + g.getPhaseHandler().getTurn());
@@ -234,10 +251,8 @@ final class UndoProbe {
                         && board(you).equals(start);
                 DuelUndo.State st = DuelUndo.state();
                 log("probe: CHECK two steps back: " + board(you) + "; the button " + st + ": " + (two ? "PASS" : "FAIL"));
-                log("probe: CHECK no third undo this turn: " + (st != null && !st.enabled() ? "PASS"
-                        : st == null ? "FAIL (no gold button)" : "FAIL"));
-                if (st != null)
-                    pressUndo();   // greyed: logs its reason, does nothing
+                log("probe: CHECK no third undo this turn, the button hidden: " + (st != null && !st.enabled()
+                        && !shown() ? "PASS" : "FAIL (" + st + ", on screen " + shown() + ")"));
                 cast(pch, you);    // at the Bears this time, then pass: the AI gets priority
                 phase = 5;
                 return;

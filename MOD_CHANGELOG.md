@@ -14264,6 +14264,38 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1098: the gold Undo shows only when it can undo, its slot kept (2026-11-24)
+
+The user: "Can we fix the undo wording and hide the button if it's not 'active'?" Round 1097's gold button stayed on
+screen greyed whenever Undo could not be used, with Forge's barrier as a short reason ("Undo / a random result" at the
+first prompt of every duel, the opening shuffle; "a new step"; "2 used this turn"), which read as confusing.
+
+- **Shown only when a press would undo** (the same test that enabled the press: `canUndoLastAction()`), as "Undo (2)" /
+  "Undo (1)", the undos left this turn; portrait "Undo" over "(2)". Otherwise nothing is drawn and the button takes no
+  taps: no greyed state, no reason on screen.
+- **Layout: a reserved slot.** While you hold priority in a TFR duel the button's slot stays at its place left of End
+  Turn (right of it with the prompt reversed) whether the button shows or not, so the prompt text and End Turn do not
+  move when it appears or disappears. The prompt bar is laid out as in round 1097 (the slot is there at every priority
+  prompt, not at target or pay prompts); only the greyed button is gone. The shots show the message centered on the
+  same point with and without the button.
+- **Wording**: the reason stays in the log only: `[TFR-Undo] the prompt bar's Undo: Undo (N) | hidden, <reason> | off
+  (not your priority prompt)`. The "pressed while greyed" line is gone (nothing to press). No other on-screen Undo text.
+- **Classic matches** (off TFR's plane, or a classic match after an adventure duel): untouched, Forge's round icon and
+  stock undo, as round 1097 left them (`UndoManager.tfr2` null, `DuelUndo.state()` null).
+- **Agent probe** (`cmd undoprobe`): a new first shot and CHECK at your first priority prompt of the duel (no button),
+  and the third-undo check now asserts the button is hidden instead of pressing it.
+- **Test**: Maven package exit 0 (`-DskipTests`); with tests forge-game 32/32, forge-gui 29/29, forge-gui-mobile
+  297/298 (only `DuelPrimerTest.reasonWordForEachLoss`, stale since round 1068); `TfrDuelUndoProofTest` 8/8 (exit 0).
+  Agent game (fresh Normal world, a Badger duel at 50x, the round's jar ahead of the agent jar; the agent's
+  `config.json` already had `duelUndoTwoSteps`, unchanged): `CHECK no Undo at your first prompt (MAIN1): PASS`
+  (`undo_0_first_prompt.png`), "Undo (2)" with two Shocks on the stack (`undo_2_misplay_offered.png`), "Undo (1)"
+  after one undo (`undo_3_one_undone.png`), the button gone after the second with the message in place
+  (`undo_4_two_undone.png`), `CHECK two steps back: PASS`, `CHECK no third undo this turn, the button hidden: PASS`.
+  Shots and `forge_run.log` in `C:\CLAUDE\PROJECTS\TFR1\notes\r1098\`.
+- Code: stock `VPrompt` (`GoldUndoButton` draws only when enabled, `setDuelUndo` logs hidden/off, `isDuelUndoShown`,
+  `fitted` and the grey colors removed), stock `MatchScreen` (`isDuelUndoShown`), mod `util/DuelUndo` (`press` ignores
+  a disabled state), bridge `agent/UndoProbe` (`CORE_ENGINE_CHANGES.md` round 1098).
+
 ## Round 1097: duel Undo keeps working while other threads draw, two steps of it, a gold "Undo (2)" (2026-11-23)
 
 The user misplayed Burst Lightning on their own Spectral Sailor and could not undo: the Undo button was gone although

@@ -20,7 +20,8 @@ import forge.util.MyRandom;
  * Forge's.</li>
  * <li>The game thread draws on a random stream of its own. A pooled game thread inherited the render thread's stream,
  * so a draw there (the music's next track, a headless game) counted as the duel's randomness and cleared Undo.</li>
- * <li>The prompt bar's gold button reads {@link #state()} each frame (VPrompt).</li>
+ * <li>The prompt bar's gold button reads {@link #state()} each frame (VPrompt); round 1098 shows it only when a press
+ * would undo.</li>
  * </ul>
  * Every barrier stays Forge's (the opponent's priority, a draw or other random result, a reveal, a new step), so nothing
  * random is re-rolled and no win can be farmed. [TFR-Undo] logs the rules, what the prompt offers when that changes (and
@@ -71,11 +72,12 @@ public final class DuelUndo {
         System.out.println("[TFR-Undo] " + line);
     }
 
-    /** What the prompt bar's gold button shows: enabled with the undos left, else greyed with its reason. */
+    /** The prompt bar's gold button: shown as "Undo (left)" when enabled; otherwise hidden (round 1098), its slot kept
+     *  empty, and the reason goes only to the [TFR-Undo] log. */
     public record State(boolean enabled, int left, String reason) {
     }
 
-    /** The button now, or null when it is not shown (rules off, Undo off in Settings, not your priority prompt). */
+    /** The button now, or null when there is no slot (rules off, Undo off in Settings, not your priority prompt). */
     public static State state() {
         if (UndoManager.tfr2 == null || MatchController.instance == null)
             return null;
@@ -98,7 +100,7 @@ public final class DuelUndo {
         return new State(false, um.undosLeft(), shortReason(um.whyNot()));
     }
 
-    /** The greyed button's small line. */
+    /** Why it can't undo, short, for the [TFR-Undo] line when the button hides. */
     static String shortReason(String why) {
         if (why == null)
             return "nothing to undo";
@@ -119,14 +121,10 @@ public final class DuelUndo {
         return "nothing to undo";
     }
 
-    /** The button pressed: Forge's own undo request (as Ctrl+Z), or why not when greyed. */
+    /** The button pressed: Forge's own undo request (as Ctrl+Z). Hidden when it can't undo, so never pressed then. */
     public static void press(State s) {
-        if (s == null)
+        if (s == null || !s.enabled())
             return;
-        if (!s.enabled()) {
-            log("the prompt bar's Undo pressed while greyed: " + s.reason());
-            return;
-        }
         log("the prompt bar's Undo pressed (" + s.left() + " left this turn)");
         MatchController.instance.getGameController().undoLastAction();
     }
