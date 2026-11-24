@@ -14264,6 +14264,33 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1100: a Discord bot fetches the shared log zips (2026-11-24)
+
+The user: "Is there a way I can get you to download there?" (the log zips the game posts to the private #tfr1-logs
+channel), then "Can you get those logs?" after setting up a read-only bot, "TFR Log Fetcher" (View Channels, Read
+Message History, Message Content intent), on that channel.
+
+- **`dev-tools/log-fetch/fetch_discord_logs.py`** (standard library only) pages through the channel's messages newest
+  first, waits out 429s, keeps attachments named `tfr1-*.zip` (`tfr2-` too when a channel's `prefixes` say so) and
+  downloads each new one to `C:\Users\User\Pictures\Screenshots\LOG`, the folder the log reviews read. `--dry-run`
+  lists without downloading; `--since YYYY-MM-DD` stops at that day.
+- **New** means not in the ledger, `C:\CLAUDE\PROJECTS\TFR1\notes\discord-fetch-ledger.json` (message id, filename,
+  size, fetched time), because reviewed zips are later recycled from the LOG folder and must never come back; a zip
+  already in the LOG folder with the same name and size is skipped too. Nothing in the LOG folder is overwritten or
+  deleted.
+- **Safety**: each download goes to a `.part` file and is renamed only when its size matches the attachment's; only
+  `https` URLs on `cdn.discordapp.com` / `media.discordapp.net` are taken; zips are never opened (untrusted player data).
+  The token is read from the project's `secrets` folder at run time and sent only as the `Authorization` header; errors
+  print the status and Discord's code and message, never headers. 401, 403 and code 50001 stop the run with the missing
+  permission named.
+- **Config outside git**: `C:\CLAUDE\PROJECTS\TFR1\notes\discord-fetch.json` holds the channel id, the token file,
+  the LOG folder and the ledger path, so no server details are committed. `dev-tools/log-fetch/README.md` documents it.
+- **First run**: the channel held 3 messages; the dry run listed 3 zips, the real run fetched all 3 (488,976 bytes:
+  `tfr1-f9b7c044-20261121-075556.zip` 387,167, `tfr1-f9b7c044-20261121-222016.zip` 74,498,
+  `tfr1-f9b7c044-20261123-201734.zip` 27,311), and a second dry run listed 0 new, 3 in the ledger.
+
+Tooling only: no game code, no build, no package.
+
 ## Round 1099: undo freed when the heap is full, back once it has room (2026-11-24)
 
 The user: "Yes, build it", to the offer from the P2-7 lookup (`C:\CLAUDE\PROJECTS\TFR1\notes\p2-7-undo-memory-lookup.md`,
