@@ -14264,6 +14264,32 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1100 (follow-up): the fetcher deletes the Discord posts it has saved (2026-11-24)
+
+The user: "Can you delete the logs from Discord after you grab also?", then, after granting the bot Manage Messages,
+"Done, please see if you can now delete them" and, in this session, "Yes, delete them".
+
+- **Delete pass** in `dev-tools/log-fetch/fetch_discord_logs.py`, after the fetch: on only when
+  `C:\CLAUDE\PROJECTS\TFR1\notes\discord-fetch.json` has `"delete_after_fetch": true`; `--no-delete` skips it;
+  `--dry-run` lists `WOULD DELETE` lines and deletes nothing.
+- **What it deletes**: a message in a configured channel, posted by a webhook (its `webhook_id` is its author, never a
+  person), every attachment named `tfr*-*.zip`, and every one of those verified: in
+  `C:\Users\User\Pictures\Screenshots\LOG` at the exact attachment size, or in the ledger as fetched from that message
+  at that size. Anything else stays (`KEEP` with the reason).
+- **How**: one `DELETE` per message, never bulk, 429s waited out, a `DELETED` line each and a total; the ledger
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\discord-fetch-ledger.json`) gets `deleted` and `deleted_at`. A 403 / Discord code
+  50013 stops the delete pass, keeps the downloads, names Manage Messages and exits 3 (a stopped pass first exited 0).
+- **Runs**: the first real pass was refused (50013): the permission had not been saved, then Manage Channel was set in
+  its place; a read-only check of the bot's role and channel entry showed it each time. With Manage Messages saved, the
+  run fetched 3 zips that had arrived since the dry run (`tfr1-f6f1cadb-20261118-045113.zip` 8,948 bytes,
+  `tfr1-f6f1cadb-20261124-211843.zip` 1,037, `tfr1-f6f1cadb-20261124-211927.zip` 1,033) and deleted 6 webhook posts:
+  the 3 approved by message id and those 3 new ones, each after its download was size-checked. The channel is now empty;
+  a dry run scans 0 messages.
+- **Open**: the bot's #tfr1-logs entry still allows Manage Channel (rename or delete the channel), which it never
+  needs; the user was asked to set it back to neutral.
+
+Tooling only: no game code, no build, no package.
+
 ## Round 1100: a Discord bot fetches the shared log zips (2026-11-24)
 
 The user: "Is there a way I can get you to download there?" (the log zips the game posts to the private #tfr1-logs

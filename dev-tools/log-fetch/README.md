@@ -21,7 +21,26 @@ python -I dev-tools/log-fetch/fetch_discord_logs.py --since 2026-11-20
 - Records each download in the ledger, so a zip recycled after its review is never fetched again.
 - Never opens or extracts a zip: they are untrusted player data.
 - One line per file (`WOULD`, `GOT`, `SKIP`, `FAIL`) and a total. Exit 0 clean, 1 a file failed, 2 setup, 3 channel
-  access (401 bad token; 403 / Discord code 50001 the bot lacks View Channel or Read Message History).
+  access (401 bad token; 403 / Discord code 50001 the bot lacks View Channel or Read Message History) or a
+  refused delete.
+
+## Delete pass (round 1100 follow-up)
+
+The user: "Can you delete the logs from Discord after you grab also?" On when the config has `"delete_after_fetch": true`;
+`--no-delete` skips it for one run; `--dry-run` lists `WOULD DELETE` lines and deletes nothing. It runs after the fetch,
+per channel, and deletes a message only when ALL hold:
+
+- it is in a configured channel;
+- a webhook posted it (`webhook_id` set and the author is that webhook), a plain message, never one by a person;
+- every attachment on it is named `tfr*-*.zip`;
+- every one of those zips is verified: in the LOG folder at the exact attachment size, or in the ledger as fetched from
+  that same message at that size (the ledger records a fetch only after its size-checked rename).
+
+Anything else is left alone (`KEEP` lines name the reason). One `DELETE /channels/{id}/messages/{id}` per message, never
+a bulk delete, 429s waited out; each deletion prints a `DELETED` line, sets `deleted` and `deleted_at` on its ledger
+entries, and the run ends with a delete total. A 403 (Discord code 50013) stops the delete pass, keeps every download,
+names the missing permission and exits 3. The bot needs **Manage Messages** on the channel (a channel permission entry
+for its role, saved); nothing else.
 
 ## Local files (never in git)
 
@@ -32,5 +51,5 @@ python -I dev-tools/log-fetch/fetch_discord_logs.py --since 2026-11-20
   header to `discord.com/api/v10`; errors print the HTTP status and Discord's code and message, never headers. Never
   print, copy or commit the token.
 
-The bot is read-only (View Channel and Read Message History, Message Content intent on). The script never posts,
-edits or deletes on Discord.
+The bot has View Channel, Read Message History and Manage Messages on the channel (Message Content intent on). The
+script never posts or edits on Discord, and deletes only through the delete pass above.
