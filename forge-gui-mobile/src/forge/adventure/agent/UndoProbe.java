@@ -23,20 +23,28 @@ import java.util.List;
  * their Grizzly Bears and an Island. Then: two Shocks at your own Spectral Sailor (the user's misplay), the gold Undo
  * pressed twice, then hidden (round 1098; also hidden at your first prompt), a Shock at their Bears passed through. Each check logs "[TFR-Undo] probe: CHECK ...
  * PASS|FAIL"; shots go to DIR. Exists only while the bridge runs.
+ *
+ * <p>Round 1099: {@code cmd undoprobe lowmem=1}, the low-memory valve. With the two Shocks on the stack and "Undo (2)"
+ * shown, it sets the test-only {@code tfr.memoryWatch.fullAt} so the real MemoryWatch sampler reports {@code full} and
+ * asks for the drop; the button hides at once, the game thread frees undo (baseline included) at your next prompt, the
+ * next one has headroom again (a 4 GB desktop heap) and records anew; a third Shock (in hand only in this mode) at their
+ * Bears shows the button back, and one press takes it back. A {@code [TFR-Memory] probe} line at each step gives undoKB and undoBaseKB.
  */
 final class UndoProbe {
     private static int phase = -1;
     private static long next, since, since4, firstSeen;
     private static String shots, start;
+    private static boolean lowmem;
 
     private UndoProbe() {
     }
 
-    static String arm(String shotDir) {
+    static String arm(String shotDir, boolean lowMemory) {
+        lowmem = lowMemory;
         shots = shotDir == null || shotDir.isBlank() ? null : shotDir;
         phase = 0;
         firstSeen = 0;
-        log("probe: armed; the next duel's first main-phase prompt of yours gets the probe board");
+        log("probe: armed" + (lowmem ? " (low memory)" : "") + "; the next duel's first main-phase prompt of yours gets the probe board");
         return "undo probe armed (auto-battle must be off: the player's real seat plays)";
     }
 
@@ -88,7 +96,7 @@ final class UndoProbe {
         l.add("activeplayer=p" + me);
         l.add("activephase=MAIN1");
         l.add("p" + me + "life=20");
-        l.add("p" + me + "hand=Shock;Shock;Burst Lightning");
+        l.add("p" + me + "hand=Shock;Shock;Burst Lightning" + (lowmem ? ";Shock" : ""));   // round 1099: a third Shock, no kicker prompt
         l.add("p" + me + "library=Island;Island;Island;Island;Island;Island;Island;Island");
         l.add("p" + me + "battlefield=Mountain;Mountain;Mountain;Spectral Sailor");
         l.add("p" + me + "graveyard=");
@@ -117,12 +125,21 @@ final class UndoProbe {
     }
 
     private static void cast(PlayerControllerHuman pch, Player you) {
-        Card shock = find(you, ZoneType.Hand, "Shock");
-        if (shock == null) {
-            log("probe: no Shock in hand");
+        cast(pch, you, "Shock");
+    }
+
+    private static void cast(PlayerControllerHuman pch, Player you, String name) {
+        Card card = find(you, ZoneType.Hand, name);
+        if (card == null) {
+            log("probe: no " + name + " in hand");
             return;
         }
-        log("probe: Shock clicked in hand: " + pch.getInputProxy().selectCard(shock.getView(), null, null));
+        log("probe: " + name + " clicked in hand: " + pch.getInputProxy().selectCard(card.getView(), null, null));
+    }
+
+    /** Round 1099: the [TFR-Memory] line now (undoKB, undoBaseKB), tagged "probe". */
+    private static void memory() {
+        forge.adventure.util.MemoryWatch.report("probe");
     }
 
     /** Each rendered frame (AgentBridge.afterRender): the probe's next input, at most one every 0.4 s. */
@@ -213,7 +230,7 @@ final class UndoProbe {
                 return;
             case 2:
                 if (stack == 2) {
-                    phase = 21;
+                    phase = lowmem ? 70 : 21;
                     next = now + 1_500_000_000L;   // the button follows the prompt a frame later; a shot sees it
                 }
                 return;
@@ -274,6 +291,90 @@ final class UndoProbe {
                 log("probe: after the Shock resolved at the Bears: the button " + DuelUndo.state() + "; why: "
                         + g.getUndoManager().whyNot() + "; their Bears on the battlefield "
                         + (find(other(g, you), ZoneType.Battlefield, "Grizzly Bears") != null));
+                log("probe: done");
+                phase = -1;
+                return;
+            // Round 1099: the low-memory valve (cmd undoprobe lowmem=1)
+            case 70:
+                shot("lm_1_offered");
+                memory();
+                log("probe: two Shocks on the stack, before the full heap: the button " + DuelUndo.state() + "; "
+                        + g.getUndoManager().depth() + " step(s) back");
+                log("probe: CHECK Undo offered before the full heap: " + (shown() && pch.canUndoLastAction() ? "PASS" : "FAIL"));
+                System.setProperty("tfr.memoryWatch.fullAt", "0.01");   // test only: the sampler reports full
+                log("probe: tfr.memoryWatch.fullAt=0.01 set; waiting for MemoryWatch's full");
+                phase = 71;
+                return;
+            case 71:
+                if (g.getUndoManager().lowMemory()) {
+                    System.clearProperty("tfr.memoryWatch.fullAt");
+                    phase = 72;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 72: {
+                shot("lm_2_requested");
+                memory();
+                DuelUndo.State st = DuelUndo.state();
+                log("probe: CHECK the button hidden at once on full: the button " + st + ", on screen " + shown() + ", why: "
+                        + g.getUndoManager().whyNot() + ": " + (!shown() && st != null && !st.enabled() ? "PASS" : "FAIL"));
+                pch.getInputProxy().selectButtonOK();   // pass: one Shock resolves, your next prompt is the safe point
+                phase = 73;
+                return;
+            }
+            case 73:
+                if (stack == 1) {
+                    phase = 74;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 74: {
+                shot("lm_3_dropped");
+                memory();
+                long kb = g.getUndoManager().retainedUndoBytes() >> 10, base = g.getUndoManager().retainedBaselineBytes() >> 10;
+                log("probe: CHECK undo freed at your next prompt (undoKB " + kb + ", undoBaseKB " + base + "), the button hidden: "
+                        + (kb == 0 && base == 0 && !shown() ? "PASS" : "FAIL"));
+                pch.getInputProxy().selectButtonOK();   // pass: the second Shock resolves (or fizzles)
+                phase = 75;
+                return;
+            }
+            case 75:
+                if (stack == 0) {
+                    phase = 76;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 76:
+                memory();
+                log("probe: the stack empty; low memory " + g.getUndoManager().lowMemory() + ", undoBaseKB "
+                        + (g.getUndoManager().retainedBaselineBytes() >> 10));
+                cast(pch, you, "Shock");   // the third Shock, at their Bears (phase >= 5 targets the Bears)
+                phase = 77;
+                return;
+            case 77:
+                if (stack == 1) {
+                    phase = 78;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 78:
+                shot("lm_4_back");
+                memory();
+                log("probe: CHECK Undo back once the heap has headroom: the button " + DuelUndo.state() + ", on screen "
+                        + shown() + ": " + (shown() && pch.canUndoLastAction() ? "PASS" : "FAIL"));
+                pressUndo();
+                phase = 79;
+                return;
+            case 79:
+                if (stack == 0) {
+                    phase = 80;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 80:
+                shot("lm_5_undone");
+                log("probe: CHECK the third Shock taken back: in hand " + (find(you, ZoneType.Hand, "Shock") != null)
+                        + ", the stack " + stack + ": " + (find(you, ZoneType.Hand, "Shock") != null && stack == 0 ? "PASS" : "FAIL"));
                 log("probe: done");
                 phase = -1;
                 return;

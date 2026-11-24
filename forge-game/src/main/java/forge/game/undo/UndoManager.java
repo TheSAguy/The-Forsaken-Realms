@@ -61,6 +61,23 @@ public final class UndoManager {
      */
     private static final long MAX_RETAINED_BYTES = Math.min(1L << 30, Runtime.getRuntime().maxMemory() / 7);
 
+    /*
+     * TFR round 1099 (notes/logs-1124.md P2-7: a phone ran out of memory during the AI's turn on a 116-permanent board
+     * while undo held ~49 MB, almost all of it the recorder's baseline, which the budget and heap checks above never
+     * free): a low-memory valve. The host's memory watcher calls requestLowMemoryDrop() from its own thread when the
+     * heap is full; the game thread acts on it at its next safe point (a checkpoint, a barrier, an AI rollback mark):
+     * the whole history and the baseline are freed (dropHistory, recorder.reset()). Undo then stays off until the heap
+     * could take a rebuilt baseline and still sit under lowMemoryResume (70%) of the maximum.
+     */
+    /** Any thread: the heap is full, drop the undo history at the game thread's next safe point. */
+    private volatile boolean lowMemoryRequested;
+    /** Set by the drop: undo stays off (nothing recorded) until {@link #lowMemoryRecovered()}. */
+    private volatile boolean lowMemoryHold;
+    /** The thread of the last checkpoint, the game thread: only it may touch the recorder. */
+    private volatile Thread gameThread;
+    /** Share of the maximum heap that used memory plus a rebuilt baseline must stay under before undo comes back. */
+    static double lowMemoryResume = 0.70;
+
     private static final long MIN_INCREMENTAL_ESTIMATE = 256L << 10;
     private static final long MIN_HEAP_RESERVE = 512L << 10;
     private static final long MAX_HEAP_RESERVE = 2L << 20;
@@ -148,6 +165,49 @@ public final class UndoManager {
         }
     }
 
+    /**
+     * TFR round 1099: any thread (the memory watcher). The heap is full: the game thread frees the whole undo history,
+     * its baseline included, at its next safe point, and undo stays off until the heap has headroom again. Undo is
+     * refused from this call on, so a press cannot race the drop.
+     */
+    public void requestLowMemoryDrop() { lowMemoryRequested = true; }
+
+    /** TFR round 1099: true while a low-memory drop is pending or undo is held off after one. */
+    public boolean lowMemory() { return lowMemoryRequested || lowMemoryHold; }
+
+    /** Game thread only. Acts on a pending low-memory request; {@code at} names the safe point, for the log. */
+    private void lowMemoryDrop(final String at) {
+        final long before;
+        synchronized (this) {
+            if (!lowMemoryRequested) { return; }
+            lowMemoryRequested = false;
+            before = retainedBytes();
+            dropHistory("Low memory");
+            lowMemoryHold = true;
+        }
+        lowMemoryLog("low memory: undo history and its baseline dropped at " + at + " (undoKB " + (before >> 10)
+                + " -> " + (retainedBytes() >> 10) + "); undo stays off until the heap has headroom");
+    }
+
+    /** True when the heap could take a rebuilt baseline and still stay under {@link #lowMemoryResume} of the max. */
+    private boolean lowMemoryRecovered() {
+        final Runtime rt = Runtime.getRuntime();
+        final long used = rt.totalMemory() - rt.freeMemory();
+        final long full = Math.max(recorder.lastFullCaptureBytes(), lastStandaloneCaptureBytes);
+        final long estimate = full > 0 ? full : Math.max(1L << 20, lastObjects * 220L);
+        final long peak = estimate + Math.max(128L << 10, estimate / 2L);
+        return used + peak < rt.maxMemory() * lowMemoryResume;
+    }
+
+    /** The host's log line (TFR's [TFR-Undo]) when its rules are set, else the debug line. */
+    private void lowMemoryLog(final String line) {
+        final Tfr2 t = tfr2;
+        if (t != null && t.log() != null) { t.log().accept(line); } else { debug(line); }
+    }
+
+    /** TFR round 1099: the recorder's copy of the current state alone (the baseline), for the [TFR-Memory] line. */
+    public synchronized long retainedBaselineBytes() { return recorder.liveBytes(); }
+
     /** Estimated heap pinned by the history: the recorder's current state plus the delta of every step. */
     private synchronized long retainedBytes() {
         long n = recorder.liveBytes();
@@ -222,6 +282,9 @@ public final class UndoManager {
     }
 
     private void checkpoint0(Game game, Player who) {
+        gameThread = Thread.currentThread();   // TFR round 1099: the thread that may act on a low-memory request
+        final boolean droppedNow = lowMemoryRequested;
+        if (droppedNow) { lowMemoryDrop("a prompt"); }
         synchronized (this) {
             requested = false;
             if (resetRecorder) { resetRecorder = false; recorder.reset(); }
@@ -263,6 +326,18 @@ public final class UndoManager {
             if (stack.isEmpty()) { recorder.detach(); }
         }
 
+        if (lowMemoryHold) {
+            // TFR round 1099: off after a low-memory drop; never rebuilt at the prompt that dropped it, and only
+            // once the heap can take a new baseline and stay well under the full mark (no drop/rebuild flapping)
+            if (droppedNow || !lowMemoryRecovered()) { return; }
+            synchronized (this) {
+                lowMemoryHold = false;
+                if ("Low memory".equals(barrierReason)) { barrierReason = null; }
+            }
+            final Runtime rt = Runtime.getRuntime();
+            lowMemoryLog("memory recovered (heap " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " MB of "
+                    + (rt.maxMemory() >> 20) + " MB): undo records again from this prompt");
+        }
         if (!heapAllows(false)) {
             // Discard reverse history first but preserve the current baseline. Recheck with the
             // cheaper baseline-only estimate; if it fits, refresh the baseline now so the next
@@ -314,6 +389,11 @@ public final class UndoManager {
         if (mode() == Mode.OFF) {
             return null;
         }
+        if (lowMemory()) {
+            // TFR round 1099: a full heap takes no full-graph copy; a pending drop is acted on here (the game thread)
+            if (Thread.currentThread() == gameThread) { lowMemoryDrop("an AI rollback mark"); }
+            return null;
+        }
         if (!heapAllows(true)) {
             dropHistory("Low memory");   // the human history is the big freeable chunk
             return null;
@@ -363,18 +443,26 @@ public final class UndoManager {
     }
 
     /** Anything that reveals hidden info or makes the opponent act. */
-    public synchronized void barrier(String why) {
-        if (!stack.isEmpty()) { debug("barrier '" + why + "' cleared " + stack.size() + " steps"); }
-        stack.clear();
-        barrierReason = why;
+    public void barrier(String why) {
+        synchronized (this) {
+            if (!stack.isEmpty()) { debug("barrier '" + why + "' cleared " + stack.size() + " steps"); }
+            stack.clear();
+            barrierReason = why;
+        }
+        // TFR round 1099: barriers run on the game thread through the AI's turn too (each AI action, each new step,
+        // each draw), so a low-memory drop need not wait for the human's next prompt
+        if (lowMemoryRequested && Thread.currentThread() == gameThread) { lowMemoryDrop("a barrier (" + why + ")"); }
     }
 
     public synchronized boolean canUndo(Player who) { return isOwner(who) && canUndo(); }
-    public synchronized boolean canUndo() { return mode != Mode.OFF && stack.size() >= 2 && (!limited() || undosLeft > 0); }
+    public synchronized boolean canUndo() {
+        return mode != Mode.OFF && !lowMemory() && stack.size() >= 2 && (!limited() || undosLeft > 0);   // TFR round 1099: lowMemory
+    }
     public synchronized int undosLeft() { return limited() ? undosLeft : 0; }   // 0 = no count shown on the button
     public synchronized String whyNot() {
         if (canUndo()) return null;
         if (mode == Mode.OFF) return lockedOff != null ? lockedOff : "Undo is off";
+        if (lowMemory()) return "Low memory";   // TFR round 1099
         if (rules() != null && limited() && undosLeft <= 0) return "No undos left this turn";   // TFR 2: the turn's budget first
         return stack.size() >= 2 ? "No undos left this phase" : barrierReason;
     }

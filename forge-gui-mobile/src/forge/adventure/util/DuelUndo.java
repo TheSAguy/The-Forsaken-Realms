@@ -104,6 +104,8 @@ public final class DuelUndo {
     static String shortReason(String why) {
         if (why == null)
             return "nothing to undo";
+        if (why.startsWith("Low memory"))
+            return "low memory";   // round 1099: dropped while the heap was full, back once it has headroom
         if (why.startsWith("No undos left"))
             return PER_TURN + " used this turn";
         if (why.startsWith("Another player") || why.startsWith("Opponent"))

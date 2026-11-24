@@ -14264,6 +14264,68 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1099: undo freed when the heap is full, back once it has room (2026-11-24)
+
+The user: "Yes, build it", to the offer from the P2-7 lookup (`C:\CLAUDE\PROJECTS\TFR1\notes\p2-7-undo-memory-lookup.md`,
+option B). `logs-1124` P2-7: an Android game (512 MB heap) ran out of memory during the AI's turn on a 116-permanent
+board while undo held about 49 MB (`undoKB=49616`). Almost all of that was the recorder's baseline, a full copy of the
+current game state, which Forge's own budget and heap checks never free, and they run only at your own prompts.
+
+- **What happens now**: when `[TFR-Memory]` reports `full` (95% of the max heap) during a live duel, `MemoryWatch` asks
+  the game's `UndoManager` to drop its undo. It only sets a flag; the game thread does the drop at its next safe point.
+  The drop frees the whole history and the baseline (`dropHistory`, `recorder.reset()`), so the memory is really given
+  back.
+- **The safe points** (each runs on the game thread, the only thread that touches the recorder):
+  - your next priority prompt (`checkpoint`);
+  - any undo barrier on the game thread. On the AI's turn that is each AI action ("Opponent acted"), each new step and
+    each draw or mill, so the drop does not wait for the AI to finish (P2-7 ran out during the AI's turn). A barrier
+    called from another thread never touches the recorder;
+  - an AI rollback mark (`markForRollback`). While memory is low it also takes no full-game copy for the AI's illegal-cast
+    safety net. That net is a last resort, and MagicStack's own refund still applies.
+- **Coming back**: undo stays off until the used heap plus 1.5x the last full-capture estimate fits under **70%** of the
+  max (`lowMemoryResume`). That mark sits below MemoryWatch's 78% "high" line and well below the 95% `full` line. Undo
+  is never rebuilt at the prompt that dropped it, and the `full` line re-arms only once the heap falls under 78%. So
+  undo cannot flap between drop and rebuild. On P2-7's board (a floor of ~381 MB without undo, plus ~67 MB for a
+  baseline) undo would stay off for the rest of that game. Each new game starts with undo on.
+- **What players see**: the gold Undo hides at once when `full` fires: `canUndo()` is false from the request on, so a
+  press cannot race the drop. It comes back on its own (round 1098's hidden slot, no new text). Off TFR's plane the
+  stock undo icon behaves the same way. The rule applies wherever MemoryWatch runs (every duel in the mobile app, any
+  plane), because it is a memory safety valve; desktop Forge has no MemoryWatch and is unchanged.
+- **Log**: `[TFR-Undo] low memory (heap full): undo dropped at the game's next safe point ...` (MemoryWatch);
+  `[TFR-Undo] low memory: undo history and its baseline dropped at <a prompt | a barrier (why) | an AI rollback mark>
+  (undoKB A -> 0) ...`; `[TFR-Undo] memory recovered (heap N MB of M MB): undo records again from this prompt`; the
+  prompt line `not offered: Low memory`, and the button line `hidden, low memory`. `[TFR-Memory]` gains `undoBaseKB=`
+  (the baseline alone, after `undoKB=`) and `undoOff=lowMemory` while undo is off. The next phone crash log will show
+  how much of `undoKB` was the baseline.
+- **Test only**: `-Dtfr.memoryWatch.fullAt=<share>` (or the property set at run time) lowers the full mark; never set
+  by default. With a mark below 78% the `full` line fires once and then re-arms only under that mark.
+- **Tests**: new `forge-gui-desktop/src/test/java/forge/game/undo/TfrUndoLowMemoryTest.java`, 3/3. It forces the drop
+  and shows undo refused at once, then `undoKB` 267 -> 0 and the baseline 254 KB -> 0 at the next prompt. Undo stays
+  off over two more prompts while there is no headroom, then comes back with a new 469 KB baseline; an undo then takes a
+  Lightning Bolt back. The test also checks that the dropping prompt never rebuilds, and that a barrier on the game
+  thread drops undo while one from another thread does not. `TfrDuelUndoProofTest` 8/8 (together 11/11, Maven exit 0,
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1099\r1099-mvn-proof.log`). The `forge-gui-mobile-dev -am` package with tests:
+  forge-game 32/32, forge-gui 29/29, forge-gui-mobile 297/298 (only `DuelPrimerTest.reasonWordForEachLoss`, stale since
+  round 1068), Maven exit 0; the jar was rebuilt after the last edit.
+- **Agent proof** (a fresh Normal world, a Badger duel at the bridge's 50x, the round's jar ahead of the agent jar, the
+  agent's `config.json` unchanged; `cmd undoprobe lowmem=1`; shots and `forge_run.log` in
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1099\`):
+  - Two Shocks at your own Sailor give "Undo (2)" (`undo_lm_1_offered.png`, `undoKB=1570 undoBaseKB=1512`).
+  - The probe sets `tfr.memoryWatch.fullAt=0.01` and the real sampler logs `full`. The button hides at once on the
+    same board (`undo_lm_2_requested.png`, `CHECK ... hidden at once on full: PASS`, `undoOff=lowMemory`, `undoKB`
+    still 1570).
+  - At the next prompt: `dropped at a prompt (undoKB 1570 -> 0)` and `CHECK undo freed ... (undoKB 0, undoBaseKB 0):
+    PASS` (`undo_lm_3_dropped.png`).
+  - The prompt after: `memory recovered (heap 547 MB of 4096 MB)`, a new 1713 KB baseline. A third Shock at their Bears
+    brings "Undo (2)" back (`undo_lm_4_back.png`, `CHECK Undo back once the heap has headroom: PASS`), and one press
+    takes it back (`undo_lm_5_undone.png`, `CHECK the third Shock taken back: PASS`).
+  - Run 1 (`run1\`) found a flaw in the probe: Burst Lightning's kicker prompt stalled it until a manual tap, and
+    the 120 s timer ran out at the last check. Every check before that passed. The low-memory board now has a third
+    Shock.
+- Not proven in a real game: the barrier drop during an AI turn (the unit test covers it) and a phone's real heap.
+- Code: stock `UndoManager` (`CORE_ENGINE_CHANGES.md` round 1099); mod `util/MemoryWatch`, `util/DuelUndo`
+  (`shortReason`), bridge `agent/UndoProbe` + `AgentActions` (`lowmem=1`).
+
 ## Round 1098: the gold Undo shows only when it can undo, its slot kept (2026-11-24)
 
 The user: "Can we fix the undo wording and hide the button if it's not 'active'?" Round 1097's gold button stayed on

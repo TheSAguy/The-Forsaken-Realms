@@ -48,6 +48,13 @@ import java.util.concurrent.TimeUnit;
  * {@code assetTypes=} and {@code assetDirs=} at the end of the line, the loaded assets counted by class and by folder
  * (top {@link #TOP}, then {@code +N} for the rest), to tell which kind keeps growing. AssetManager's methods are
  * synchronized, so the read waits for a load in progress rather than racing it.
+ *
+ * <p>Round 1099 (notes/logs-1124.md P2-7: a phone ran out during the AI's turn while undo held ~49 MB, mostly its
+ * baseline): {@code full} during a live duel also asks the game's UndoManager to drop its whole history, baseline
+ * included ({@link UndoManager#requestLowMemoryDrop()}); the game thread does it at its next safe point and keeps undo
+ * off until the heap has headroom. Only a flag is set here, nothing of the game's is touched. {@code undoBaseKB=} after
+ * {@code undoKB=} is the baseline alone, so a crash log separates it from the deltas. Test only:
+ * {@code -Dtfr.memoryWatch.fullAt=0.05} (or that property set at run time) lowers the full mark; never set by default.
  */
 public final class MemoryWatch {
     private static final double HIGH = 0.78; // 400 MB of a phone's 512
@@ -97,12 +104,14 @@ public final class MemoryWatch {
             long used = runtime.totalMemory() - runtime.freeMemory();
             long max = runtime.maxMemory();
             recent[recentNext++ % recent.length] = used;
-            if (used < max * HIGH) {
+            double full = fullAt();
+            if (used < max * Math.min(HIGH, full)) {
                 fullArmed = true;
-            } else if (fullArmed && used >= max * FULL && System.currentTimeMillis() - lastFullAt >= MIN_GAP_MS) {
+            } else if (fullArmed && used >= max * full && System.currentTimeMillis() - lastFullAt >= MIN_GAP_MS) {
                 fullArmed = false;
                 lastFullAt = System.currentTimeMillis();
                 report("full");
+                dropUndo();
             }
             if (used < max * REARM) {
                 armed = true;
@@ -113,6 +122,36 @@ public final class MemoryWatch {
             }
         } catch (Throwable t) { // a scheduled task that throws never runs again
             armed = true;
+        }
+    }
+
+    /** The full mark: {@link #FULL}, or the test-only {@code tfr.memoryWatch.fullAt} property (a share, 0-1). */
+    private static double fullAt() {
+        String p = System.getProperty("tfr.memoryWatch.fullAt");
+        if (p == null)
+            return FULL;
+        try {
+            double v = Double.parseDouble(p);
+            return v > 0 && v <= 1 ? v : FULL;
+        } catch (NumberFormatException e) {
+            return FULL;
+        }
+    }
+
+    /** Round 1099: the live duel's undo dropped at the game thread's next safe point (a flag; any thread). */
+    private static void dropUndo() {
+        try {
+            GameView view = duelSeen ? MatchController.instance.getGameView() : null;
+            Game game = view == null ? null : view.getGame();
+            if (game == null || game.isGameOver())
+                return;
+            UndoManager undo = game.getUndoManager();
+            if (undo.lowMemory())
+                return; // already dropped or pending
+            undo.requestLowMemoryDrop();
+            System.out.println("[TFR-Undo] low memory (heap full): undo dropped at the game's next safe point, baseline"
+                    + " included; back once the heap has headroom");
+        } catch (Throwable ignored) { // the heap is full; the next crossing tries again
         }
     }
 
@@ -157,7 +196,8 @@ public final class MemoryWatch {
             UndoManager undo = game.getUndoManager();
             return "game=" + (game.isGameOver() ? "over" : "live") + " turn=" + game.getPhaseHandler().getTurn() + " cards=" + cards + " battlefield=" + battlefield
                     + " logEntries=" + game.getGameLog().size() + " undo=" + undo.depth()
-                    + " undoKB=" + (undo.retainedUndoBytes() >> 10) + " undoDeltas=" + undo.undoDeltaEntries(); // round 998
+                    + " undoKB=" + (undo.retainedUndoBytes() >> 10) + " undoBaseKB=" + (undo.retainedBaselineBytes() >> 10) // round 1099
+                    + " undoDeltas=" + undo.undoDeltaEntries() + (undo.lowMemory() ? " undoOff=lowMemory" : ""); // round 998
         } catch (Throwable t) { // another thread changed the game under us, or the heap is full
             return "game=? (" + t.getClass().getSimpleName() + ")";
         }

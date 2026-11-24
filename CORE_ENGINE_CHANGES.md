@@ -35,6 +35,27 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1099 - undo freed on a full heap (logs-1124 P2-7)
+- `forge-game/src/main/java/forge/game/undo/UndoManager.java` (STOCK, already TFR-edited in round 1097): a low-memory
+  valve. New public `requestLowMemoryDrop()` (any thread: sets a volatile flag, nothing else), `lowMemory()` and
+  `retainedBaselineBytes()` (`recorder.liveBytes()`, for `[TFR-Memory]`'s `undoBaseKB=`); private `lowMemoryDrop`,
+  `lowMemoryRecovered`, `lowMemoryLog`; fields `lowMemoryRequested`, `lowMemoryHold`, `gameThread` and the
+  package-private `lowMemoryResume` (0.70; the unit test moves it). The game thread acts on the flag at its next safe
+  point: `checkpoint0`'s top (it also records `gameThread`), `barrier` (now synchronized inside, then the drop outside the
+  lock, only when called on `gameThread`), and `markForRollback` (returns null while low). The drop is `dropHistory("Low
+  memory")` (`recorder.reset()`, the baseline freed). While held, `checkpoint0` returns before `heapAllows`, never at the
+  prompt that dropped, and records again once used heap + 1.5x the last full-capture estimate < 70% of the max.
+  `canUndo()` is false and `whyNot()` says "Low memory" from the request on. Off TFR's plane (no `tfr2`) behavior is the
+  same and the drop line goes to the `-Dforge.undo.debug` stderr line. **On a merge:** keep the three safe-point hooks,
+  the `lowMemory()` term in `canUndo`/`whyNot`, and `barrier`'s split lock. **TFR 2:** round 1097 kept this file
+  byte-identical to TFR 2's; this round makes it differ (TFR 2 may want the same valve).
+- TFR files (not stock): `forge/adventure/util/MemoryWatch.java` (`full` in a live duel calls `requestLowMemoryDrop`, a
+  `[TFR-Undo] low memory` line; `undoBaseKB=` and `undoOff=lowMemory` on the `[TFR-Memory]` line; the test-only
+  `tfr.memoryWatch.fullAt` property), `forge/adventure/util/DuelUndo.java` (`shortReason` "low memory"),
+  `forge/adventure/agent/UndoProbe.java` + `AgentActions` (`cmd undoprobe lowmem=1`), the new test
+  `forge-gui-desktop/src/test/java/forge/game/undo/TfrUndoLowMemoryTest.java` (in the engine's package for
+  `lowMemoryResume`).
+
 ### Round 1098 - the gold Undo shows only when it can undo, its slot kept
 - `forge-gui-mobile/src/forge/screens/match/views/VPrompt.java` (STOCK, already TFR-edited): round 1097's
   `GoldUndoButton` draws nothing and is not visible (no taps) when `DuelUndo.State.enabled()` is false; `doLayout` still
