@@ -100,6 +100,11 @@ public final class AgentBridge {
         } catch (Throwable t) {
             b.log("[TFR-Agent] walker.frame failed: " + t);
         }
+        try {
+            UndoProbe.frame();   // round 1097: the duel Undo probe's next input
+        } catch (Throwable t) {
+            b.log("[TFR-Undo] probe: frame failed: " + t);
+        }
         CompletableFuture<String> capture = b.pendingCapture;
         if (capture != null) {
             b.pendingCapture = null;
@@ -114,6 +119,18 @@ public final class AgentBridge {
                 capture.completeExceptionally(t);
             }
         }
+    }
+
+    /** Round 1097: a shot of the next frame to {@code path}, asked from the render thread (the undo probe); no wait. */
+    static void requestShot(String path) {
+        AgentBridge b = instance;
+        if (b == null || b.pendingCapture != null)
+            return;
+        CompletableFuture<String> f = new CompletableFuture<>();
+        b.pendingCaptureFile = path;
+        b.pendingCapture = f;
+        f.whenComplete((file, t) -> b.log("[TFR-Undo] probe: shot " + (t == null ? file : "failed: " + t)));
+        Gdx.graphics.requestRendering();
     }
 
     /** The HUD's notifications, so "your guard broke the attack" reaches the agent. */

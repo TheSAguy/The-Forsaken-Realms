@@ -240,6 +240,11 @@ public class ConfigData {
     // Round 993: hover tips (util/TfrTips, TFR 2's Tfr2Tips ported) on the world-map HUD, New Game and Settings, and the
     // "Show tooltips: Auto / On / Off" setting (SettingData.tfrTooltips). False = no tips and no setting row (stock).
     public boolean tfrTooltips = false;
+    // Round 1097 (the user picked "Fix plus two-step undo"; TFR 2's duel-undo, 068bf9c6551): in a duel, Settings' Single
+    // step keeps 2 steps back and allows 2 undos a turn, the game thread draws on a random stream of its own (another
+    // thread's draw no longer clears Undo), and the prompt bar shows a gold "Undo (2)" (util/DuelUndo). False = Forge's
+    // undo: one step, the shared stream, the round button.
+    public boolean duelUndoTwoSteps = false;
     // Shards to reroll an offered inn event before joining it. 0 disables rerolls.
     public int eventRerollPrice;
     public EffectData globalEffect;

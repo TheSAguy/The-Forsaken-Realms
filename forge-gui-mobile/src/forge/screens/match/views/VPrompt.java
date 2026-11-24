@@ -161,6 +161,8 @@ public class VPrompt extends FContainer {
         btnUndo = add(new UndoButton());
         btnMenu = add(new MenuButton());
         btnMenu.setVisible(false);
+        btnGoldUndo = add(new GoldUndoButton());
+        btnGoldUndo.setVisible(false);
         btnOk.setSize(BTN_WIDTH, HEIGHT);
         btnCancel.setSize(BTN_WIDTH, HEIGHT);
         btnOk.setCorner(Corner.BottomLeft);
@@ -274,10 +276,101 @@ public class VPrompt extends FContainer {
         }
     }
 
+    /** Round 1097 (TFR 2's duel-undo ported): the gold Undo, left of End Turn while you have priority in an adventure
+     *  duel on TFR's plane (DuelUndo), greyed with its reason when it can't undo; in the round undo button's place. */
+    private final GoldUndoButton btnGoldUndo;
+    private forge.adventure.util.DuelUndo.State goldUndo;
+    private static final Color GOLD = new Color(232 / 255f, 184 / 255f, 74 / 255f, 1f);
+    private static final Color GOLD_FILL = new Color(40 / 255f, 31 / 255f, 14 / 255f, 0.96f);
+    private static final Color GOLD_FILL_ON = new Color(70 / 255f, 54 / 255f, 22 / 255f, 0.98f);
+    private static final Color UNDO_GREY = new Color(150 / 255f, 146 / 255f, 136 / 255f, 1f);
+    private static final Color UNDO_GREY_SUB = new Color(125 / 255f, 121 / 255f, 112 / 255f, 1f);
+
+    /** MatchScreen, each frame: the gold Undo's state (null: not shown). */
+    public void setDuelUndo(forge.adventure.util.DuelUndo.State s) {
+        if (!java.util.Objects.equals(goldUndo, s)) {
+            if ((goldUndo == null) != (s == null) || s != null && goldUndo.enabled() != s.enabled())
+                System.out.println("[TFR-Undo] the prompt bar's Undo: " + (s == null ? "hidden" : s.enabled()
+                        ? "Undo (" + s.left() + ")" : "greyed, " + s.reason()) + (Forge.isLandscapeMode() ? "" : " (portrait)"));
+            goldUndo = s;
+            revalidate();
+        }
+    }
+
+    /** The agent's undo probe: the gold Undo's own tap, as a touch would. False when it is not shown. */
+    public boolean pressDuelUndo() {
+        if (goldUndo == null || !btnGoldUndo.isVisible())
+            return false;
+        btnGoldUndo.tap(0, 0, 1);
+        return true;
+    }
+
+    private class GoldUndoButton extends FDisplayObject {
+        boolean pressed;
+
+        @Override
+        public boolean press(float x, float y) { pressed = true; return true; }
+
+        @Override
+        public boolean release(float x, float y) {
+            if (pressed) { pressed = false; return true; }
+            return false;
+        }
+
+        @Override
+        public boolean tap(float x, float y, int count) {
+            forge.adventure.util.DuelUndo.press(goldUndo);
+            return true;
+        }
+
+        @Override
+        public void draw(Graphics g) {
+            forge.adventure.util.DuelUndo.State st = goldUndo;
+            if (st == null)
+                return;
+            float w = getWidth(), h = getHeight(), line = Utils.scale(1.5f);
+            boolean on = st.enabled();
+            g.fillRect(on && (pressed || isHovered()) ? GOLD_FILL_ON : GOLD_FILL, 0, 0, w, h);
+            g.drawRect(line, on ? GOLD : UNDO_GREY, line / 2, line / 2, w - line, h - line);
+            String big = on && st.left() > 0 ? "Undo (" + st.left() + ")" : "Undo";
+            if (Forge.isLandscapeMode()) {
+                FSkinFont bf = FSkinFont.get(on ? 16 : 14), small = fitted(st.reason(), 10, w - Utils.scale(6));
+                if (on) {
+                    g.drawText(big, bf, GOLD, 0, 0, w, h, false, Align.center, true);
+                } else {
+                    float bh = bf.getLineHeight(), sh = small.getLineHeight(), top = (h - bh - sh) / 2;
+                    g.drawText(big, bf, UNDO_GREY, 0, top, w, bh, false, Align.center, true);
+                    g.drawText(st.reason(), small, UNDO_GREY_SUB, 0, top + bh, w, sh, false, Align.center, true);
+                }
+            } else {   // portrait: two lines, "Undo" over its count or reason
+                FSkinFont f = FSkinFont.get(13), small = fitted(st.reason(), 9, w - Utils.scale(4));
+                FSkinFont second = on ? f : small;
+                float lh = f.getLineHeight(), sh = second.getLineHeight(), top = (h - lh - sh) / 2;
+                g.drawText("Undo", f, on ? GOLD : UNDO_GREY, 0, top, w, lh, false, Align.center, true);
+                g.drawText(on ? (st.left() > 0 ? "(" + st.left() + ")" : "") : st.reason(), second,
+                        on ? GOLD : UNDO_GREY_SUB, 0, top + lh, w, sh, false, Align.center, true);
+            }
+        }
+    }
+
+    /** The largest font from {@code size} down to 6 that fits {@code text} in {@code room}. */
+    private static FSkinFont fitted(String text, int size, float room) {
+        FSkinFont f = FSkinFont.get(size);
+        while (text != null && size > 6 && f.getBounds(text).width > room)
+            f = FSkinFont.get(--size);
+        return f;
+    }
+
+    /** Round 1097: the gold Undo replaces the round one (DuelUndo's rules are set only in an adventure duel on TFR's plane). */
+    private static boolean goldUndoOn() {
+        return forge.game.undo.UndoManager.tfr2 != null;
+    }
+
     private static int separateUndoCache = -1;
 
     /** @return true if undo has its own round button and Cancel stays End Turn (otherwise the old look is kept) */
     public static boolean isSeparateUndo() {
+        if (goldUndoOn()) { return true; }   // round 1097: the gold Undo is separate, Cancel stays End Turn
         if (separateUndoCache < 0) { reloadSeparateUndo(); }
         return separateUndoCache == 1;
     }
@@ -292,7 +385,7 @@ public class VPrompt extends FContainer {
         boolean requested = available
                 && !ForgeConstants.UNDO_MODE_OFF.equals(
                         FModel.getPreferences().getPref(FPref.UI_UNDO_MODE));
-        boolean showUndo = requested && isSeparateUndo();
+        boolean showUndo = requested && isSeparateUndo() && !goldUndoOn();   // round 1097: the gold one instead
 
         if (undoRequested == requested && undoShown == showUndo) {
             return;
@@ -378,8 +471,22 @@ public class VPrompt extends FContainer {
         if (Forge.reversedPrompt) { menuX = width - rightW - UNDO_GAP - UNDO_SIZE; }
         else { menuX = leftW + UNDO_GAP; labelLeft += menuSpace; }
         btnMenu.setBounds(menuX, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
+        // Round 1097: the gold Undo left of End Turn (right of it, with the prompt reversed), the message narrower
+        final boolean showGold = goldUndo != null;
+        btnGoldUndo.setVisible(showGold);
+        float goldSpace = 0;
+        if (showGold) {
+            float uw = Forge.isLandscapeMode() ? BTN_WIDTH * 1.35f : BTN_WIDTH * 0.95f, gap = Utils.scale(4);
+            if (Forge.reversedPrompt) {
+                btnGoldUndo.setBounds(leftW + gap, Utils.scale(3), uw, height - Utils.scale(6));
+                labelLeft += uw + 2 * gap;
+            } else {
+                btnGoldUndo.setBounds(width - rightW - gap - uw, Utils.scale(3), uw, height - Utils.scale(6));
+            }
+            goldSpace = uw + 2 * gap;
+        }
         lblMessage.setLeft(labelLeft);
-        lblMessage.setWidth(width - leftW - rightW - undoSpace - menuSpace);
+        lblMessage.setWidth(width - leftW - rightW - undoSpace - menuSpace - goldSpace);
         btnUndo.setBounds(undoX, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
     }
 

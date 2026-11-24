@@ -713,6 +713,11 @@ public class MatchScreen extends FScreen {
         return new Rectangle(0, VPrompt.HEIGHT, scroller.getWidth(), getHeight() - 2 * VPrompt.HEIGHT);
     }
 
+    /** Round 1097, the agent's undo probe: the gold Undo's own tap. False when it is not shown. */
+    public boolean pressDuelUndo() {
+        return bottomPlayerPrompt != null && bottomPlayerPrompt.pressDuelUndo();
+    }
+
     @Override
     protected void drawOverlay(Graphics g) {
         final GameView game = MatchController.instance.getGameView();
@@ -720,6 +725,8 @@ public class MatchScreen extends FScreen {
             return;
         }
 
+        if (bottomPlayerPrompt != null) //round 1097: the gold Undo (DuelUndo) while you have priority in a TFR duel
+            bottomPlayerPrompt.setDuelUndo(forge.adventure.util.DuelUndo.state());
         if (topPlayerPrompt == null) { //the reveal tab is as wide as the player panels' control column
             ((FMenuBar) getHeader()).setRevealWidth(VPlayerPanel.isCompactLayout() ? liveBottom().getColumnWidth() : 0f);
         }

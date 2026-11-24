@@ -42,9 +42,13 @@ public class MyRandom {
         private final Random delegate;
         private final AtomicLong calls = new AtomicLong();
         CountingRandom(Random delegate) { super(0); this.delegate = delegate; }
+        /** TFR 2 (duel-undo): which threads drew on this stream since the last {@link #drainWatch}, while WATCH is on. */
+        final Map<String, LongAdder> watch = new ConcurrentHashMap<>();
+        final Map<String, String> watchSite = new ConcurrentHashMap<>();
         @Override protected int next(int bits) {
             calls.incrementAndGet();
             if (TRACE) { trace(); }
+            if (watch_) { watched(this); }
             return delegate.nextInt() >>> (32 - bits);
         }
         @Override public void setSeed(long seed) {
@@ -96,6 +100,46 @@ public class MyRandom {
                 .limit(top)
                 .forEach(e -> sb.append("\n    ").append(e.getValue().sum()).append("x ").append(e.getKey()));
         SITES.clear();
+        return sb.toString();
+    }
+
+    /** TFR 2 (duel-undo, 2026-11-23): tally the threads that draw on each stream; set by the host on TFR 2's plane. */
+    private static volatile boolean watch_;
+    public static void setWatch(final boolean on) { watch_ = on; }
+
+    private static void watched(final CountingRandom r) {
+        final Thread t = Thread.currentThread();
+        final String name = t.getName();
+        r.watch.computeIfAbsent(name, k -> {
+            if (!k.startsWith("Game-")) {   // a draw off the game's own threads: where from, once an interval
+                final StringBuilder site = new StringBuilder();
+                int shown = 0;
+                for (final StackTraceElement e : new Throwable().getStackTrace()) {
+                    final String c = e.getClassName();
+                    if (c.startsWith("java.") || c.startsWith("jdk.") || c.startsWith("forge.util.MyRandom")) { continue; }
+                    site.append(shown > 0 ? " < " : "").append(c.substring(c.lastIndexOf('.') + 1)).append('.')
+                            .append(e.getMethodName()).append(':').append(e.getLineNumber());
+                    if (++shown == 3) { break; }
+                }
+                r.watchSite.put(k, site.toString());
+            }
+            return new LongAdder();
+        }).increment();
+    }
+
+    /** TFR 2: the threads that drew on the current thread's stream since the last call ("3 on Game-2, 1 on main (X.y:1)"), cleared. */
+    public static String drainWatch() {
+        final CountingRandom r = random.get();
+        if (r.watch.isEmpty()) { return ""; }
+        final StringBuilder sb = new StringBuilder();
+        r.watch.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue().sum(), a.getValue().sum())).limit(4)
+                .forEach(e -> {
+                    sb.append(sb.length() > 0 ? ", " : "").append(e.getValue().sum()).append(" on ").append(e.getKey());
+                    final String site = r.watchSite.get(e.getKey());
+                    if (site != null) { sb.append(" (").append(site).append(')'); }
+                });
+        r.watch.clear();
+        r.watchSite.clear();
         return sb.toString();
     }
 

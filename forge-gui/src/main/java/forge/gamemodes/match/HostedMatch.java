@@ -289,6 +289,13 @@ public class HostedMatch {
             // "quit"/"continue" decision via addNextGameDecision -> endCurrentGame())
             // concurrently clears the `game` field while match.startGame() is wrapping up.
             final Game currentGame = game;
+            // TFR 2 (duel-undo, 2026-11-23): a pooled game thread inherited the random stream of the thread that made it
+            // (the render thread), so the music's pick or a headless game started there counted as this game's
+            // randomness and cleared the human's Undo. On TFR 2's plane the game thread draws on a stream of its own.
+            final forge.game.undo.UndoManager.Tfr2 undoRules = forge.game.undo.UndoManager.tfr2;
+            if (undoRules != null && undoRules.ownStream()) {
+                forge.util.MyRandom.setRandom(new java.security.SecureRandom());
+            }
 
             if (humanCount == 0) {
                 // Create FControlGamePlayback in game thread to allow pausing

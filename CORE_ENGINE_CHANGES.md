@@ -35,6 +35,47 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1097 - duel Undo: the game thread's own random stream, two steps and two a turn (TFR 2's duel-undo ported)
+- **Ported byte for byte from TFR 2 commit `068bf9c6551`** (`git -C C:\CLAUDE\PROJECTS\TFR2\repo show 068bf9c6551`),
+  including its names (`UndoManager.Tfr2`, `UndoManager.tfr2`, `tfr2Log`, the unused `lockOff`), so TFR 2's merges of
+  TFR 1 take these three files with no conflict. TFR 2's comments say "TFR 2"; in TFR 1 the rules are set by
+  `forge/adventure/util/DuelUndo.java` with the plane's `duelUndoTwoSteps`. With the rules null (any other plane, a
+  classic match, the default) every file behaves as before.
+- `forge-core/src/main/java/forge/util/MyRandom.java` (STOCK): new `setWatch`, `drainWatch` and `CountingRandom.watch`.
+  While the watch is on (TFR's plane, `DuelUndo.beforeMatch`), each stream tallies the threads that draw on it, with a
+  short call site for a thread not named `Game-`; `drainWatch` returns and clears the current thread's stream's tally,
+  so the "randomness used" barrier names who drew. Off, `next` reads one volatile flag more. **On a merge:** keep the
+  `watch_` check in `next`.
+- `forge-game/src/main/java/forge/game/undo/UndoManager.java` (STOCK): a static `tfr2` (record `Tfr2`: steps, perTurn,
+  ownStream, log), null by default. With it, Settings' Single step keeps `steps` (2) steps back instead of one
+  (`checkpoint`'s cap; `undo` no longer clears the history in that mode) and allows `perTurn` (2) undos a turn (the
+  budget keyed by the turn, not the phase; `limited()` in `canUndo`, `undosLeft`, `undo`; `whyNot` says "No undos left
+  this turn" first); Free is Forge's. `lockOff(why)` (a TFR 2 Trial; unused in TFR 1). `checkpoint` is now
+  `checkpoint0` plus a log line when what the prompt offers changed (TFR 1's `[TFR-Undo]`), and the random barrier
+  names the threads that drew (`MyRandom.drainWatch`); `undo` logs too. **On a merge:** keep the `rules()` checks in
+  `checkpoint0`, `canUndo`, `whyNot` and `undo`.
+- `forge-gui/src/main/java/forge/gamemodes/match/HostedMatch.java` (STOCK): `startGame`'s game-thread lambda, three lines
+  at its top: with `UndoManager.tfr2.ownStream()` the game thread first takes a random stream of its own
+  (`MyRandom.setRandom(new SecureRandom())`). **The bug:** `MyRandom`'s stream is an `InheritableThreadLocal`, so
+  Forge's pooled game thread shared the stream (and its draw counter) of the thread that created it, the render thread;
+  any draw there (the music's next track, a headless game) while you held priority counted as the game's randomness
+  and cleared Undo. **On a merge:** keep the three lines at the lambda's top.
+- `forge-gui-mobile/src/forge/screens/match/views/VPrompt.java` (STOCK, already TFR-edited): the gold "Undo (N)" button
+  (`GoldUndoButton`, `setDuelUndo`, `pressDuelUndo`, `fitted`), left of End Turn (right of it with the prompt
+  reversed), greyed with a short reason when it can't undo, two lines in portrait; while `UndoManager.tfr2` is set,
+  `isSeparateUndo()` is true (Cancel stays End Turn) and the round undo icon is not shown; `doLayout` narrows the
+  message by the button. TFR 1's own layout (TFR 2's file differs here anyway: its Stop viewing and Cancel the fight).
+- `forge-gui-mobile/src/forge/screens/match/MatchScreen.java` (STOCK): `drawOverlay` sets the bottom prompt's
+  `setDuelUndo(DuelUndo.state())` each frame; new `pressDuelUndo()` (the agent probe).
+- `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK): `DuelUndo.beforeMatch()` right before
+  `hostedMatch.startMatch(...)`; `DuelUndo.afterMatch()` first in `exitDuelScene()` (Forge's undo again outside
+  adventure duels; TFR 2 has no such clear).
+- `forge-gui-mobile/src/forge/adventure/data/ConfigData.java` (STOCK): `duelUndoTwoSteps`, true in TFR's `config.json`.
+- New TFR files (not stock): `forge-gui-mobile/src/forge/adventure/util/DuelUndo.java`,
+  `forge-gui-mobile/src/forge/adventure/agent/UndoProbe.java` (bridge only; `AgentBridge.afterRender` and
+  `AgentActions` `undoprobe`), `forge-gui-desktop/src/test/java/forge/ai/TfrDuelUndoProofTest.java` (TFR 2's
+  `DuelUndoProofTest` under its own name so TFR 2's merge adds no add/add conflict).
+
 ### Round 1096 - the engine to the 11.23 daily (upstream `6a8f0ad6601`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1096\conflicts.md`. The next merge starts at `5a041810364` (#13031).
 - `forge-gui-mobile/src/forge/assets/ImageCache.java` (STOCK, #13006 reworked card-texture tracking): upstream's

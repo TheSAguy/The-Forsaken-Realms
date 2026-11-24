@@ -22,6 +22,20 @@ public final class UndoManager {
     public static final boolean OWN_TURN_ONLY = false;
     private record Entry(GameMemento memento, int logSize) {}
 
+    /**
+     * TFR 2 (duel-undo, 2026-11-23; the user: "two, Undo steps during combat"): the host's rules on TFR 2's plane, null
+     * elsewhere (Forge's and TFR 1's rules as they were). In SINGLE_STEP mode they keep {@code steps} steps back and
+     * allow {@code perTurn} undos a turn; FREE is Forge's. {@code ownStream}: HostedMatch gives the game thread its own
+     * random stream, so a draw on another thread (the render thread, a headless game it started) is no barrier.
+     * {@code log} hears a line whenever what the prompt offers changes.
+     */
+    public record Tfr2(int steps, int perTurn, boolean ownStream, java.util.function.Consumer<String> log) {}
+    public static volatile Tfr2 tfr2;
+    /** TFR 2: Undo held off for this game (a Trial's puzzle), whatever the mode; null when not. */
+    private String lockedOff;
+    private String lastLog;
+    private int logLines;
+
     private final Deque<Entry> stack = new ArrayDeque<>();   // newest first
     private long randomMark = MyRandom.callCount();
     private boolean justRestored;
@@ -145,14 +159,48 @@ public final class UndoManager {
 
     /** Game thread; safe to call every prompt. Turning undo off drops the history. */
     public synchronized void setMode(Mode m) {
+        if (lockedOff != null) { m = Mode.OFF; }
         if (m == mode) { return; }
         mode = m;
         stack.clear();
         justRestored = false;
-        barrierReason = m == Mode.OFF ? "Undo is off" : null;
+        barrierReason = m == Mode.OFF ? (lockedOff != null ? lockedOff : "Undo is off") : null;
         if (m == Mode.OFF) { resetRecorder = true; }   // the game thread frees the registry at its next checkpoint
     }
     public synchronized int depth() { return Math.max(0, stack.size() - 1); }
+
+    /** TFR 2: Undo off for this whole game (a Trial), {@code why} its reason. */
+    public synchronized void lockOff(String why) {
+        lockedOff = why;
+        setMode(Mode.OFF);
+        barrierReason = why;
+    }
+
+    /** TFR 2's rules for this manager now, or null: SINGLE_STEP under {@link #tfr2}. */
+    private Tfr2 rules() {
+        final Tfr2 t = tfr2;
+        return t != null && mode == Mode.SINGLE_STEP ? t : null;
+    }
+    private boolean limited() { return LIMITED || rules() != null && rules().perTurn() > 0; }
+
+    /** TFR 2: a line to the host's log when what the prompt offers changed (at most 400 a game). */
+    private void tfr2Log(Game game, Player who, String draws) {
+        final Tfr2 t = tfr2;
+        if (t == null || t.log() == null) { return; }
+        final String state;
+        synchronized (this) {
+            final boolean can = canUndo(who);
+            state = can ? "offered: " + depth() + " step(s) back" + (limited() ? ", " + undosLeft + " undo(s) left this turn" : "")
+                    : "not offered: " + (whyNot() == null ? "nothing to undo yet" : whyNot());
+        }
+        final String key = state.replaceAll("[0-9]+", "#");   // the same offer with other counts is no news
+        if (key.equals(lastLog) && draws.isEmpty()) { return; }
+        lastLog = key;
+        if (++logLines > 400) { return; }
+        final var ph = game.getPhaseHandler();
+        t.log().accept("turn " + ph.getTurn() + " " + ph.getPhase() + ", " + (who == null ? "?" : who.getName()) + ": "
+                + state + " (mode " + mode + ")" + draws);
+    }
 
     /**
      * TFR (round 898, round 998): what the undo history pins, for the [TFR-Memory] log line - the same estimate the
@@ -169,6 +217,11 @@ public final class UndoManager {
 
     /** Game thread, right before {@code who} (a human, local or remote) is shown a priority prompt. */
     public void checkpoint(Game game, Player who) {
+        checkpoint0(game, who);
+        tfr2Log(game, who, "");
+    }
+
+    private void checkpoint0(Game game, Player who) {
         synchronized (this) {
             requested = false;
             if (resetRecorder) { resetRecorder = false; recorder.reset(); }
@@ -185,11 +238,18 @@ public final class UndoManager {
                 final String sites = MyRandom.drainTrace(6);   // also clears the tally for the next interval
                 if (r != randomMark) { debug("random draws since last prompt, by site:" + sites); }
             }
-            if (r != randomMark) { barrier("randomness used (" + (r - randomMark) + " draws)"); randomMark = r; }
+            final String drawn = tfr2 != null ? MyRandom.drainWatch() : "";
+            if (r != randomMark) {
+                barrier("randomness used (" + (r > randomMark ? (r - randomMark) + " draws" : "a new stream")
+                        + (drawn.isEmpty() ? "" : ": " + drawn) + ")");
+                randomMark = r;
+            }
             var ph = game.getPhaseHandler();
-            long phaseKey = ph.getTurn() * 100L + (ph.getPhase() == null ? 0 : ph.getPhase().ordinal());
-            if (phaseKey > budgetPhase) { budgetPhase = phaseKey; undosLeft = UNDOS_PER_PHASE; }
-            final int cap = mode == Mode.SINGLE_STEP ? 2 : MAX;
+            final Tfr2 t = rules();
+            long phaseKey = t != null && t.perTurn() > 0 ? ph.getTurn() * 100L
+                    : ph.getTurn() * 100L + (ph.getPhase() == null ? 0 : ph.getPhase().ordinal());
+            if (phaseKey > budgetPhase) { budgetPhase = phaseKey; undosLeft = t != null && t.perTurn() > 0 ? t.perTurn() : UNDOS_PER_PHASE; }
+            final int cap = t != null ? Math.max(2, t.steps() + 1) : mode == Mode.SINGLE_STEP ? 2 : MAX;
             while (stack.size() >= cap
                     || (stack.size() > 1 && retainedBytes() + recorder.lastDeltaBytes() > MAX_RETAINED_BYTES)) {
                 stack.removeLast();
@@ -310,11 +370,12 @@ public final class UndoManager {
     }
 
     public synchronized boolean canUndo(Player who) { return isOwner(who) && canUndo(); }
-    public synchronized boolean canUndo() { return mode != Mode.OFF && stack.size() >= 2 && (!LIMITED || undosLeft > 0); }
-    public synchronized int undosLeft() { return LIMITED ? undosLeft : 0; }   // 0 = no count shown on the button
+    public synchronized boolean canUndo() { return mode != Mode.OFF && stack.size() >= 2 && (!limited() || undosLeft > 0); }
+    public synchronized int undosLeft() { return limited() ? undosLeft : 0; }   // 0 = no count shown on the button
     public synchronized String whyNot() {
         if (canUndo()) return null;
-        if (mode == Mode.OFF) return "Undo is off";
+        if (mode == Mode.OFF) return lockedOff != null ? lockedOff : "Undo is off";
+        if (rules() != null && limited() && undosLeft <= 0) return "No undos left this turn";   // TFR 2: the turn's budget first
         return stack.size() >= 2 ? "No undos left this phase" : barrierReason;
     }
     public void    requestUndo()  { requested = true; }
@@ -326,9 +387,9 @@ public final class UndoManager {
         synchronized (this) {
             if (!canUndo()) return false;
             stack.pop();
-            if (LIMITED) undosLeft--;
+            if (limited()) undosLeft--;
             target = stack.peek();
-            if (mode == Mode.SINGLE_STEP) {          // forget everything older than the state we are restoring
+            if (mode == Mode.SINGLE_STEP && rules() == null) {   // forget everything older than the state we are restoring
                 stack.clear();
                 stack.push(target);
             }
@@ -350,6 +411,12 @@ public final class UndoManager {
         game.fireEvent(new GameEventSnapshotRestored(false));
         randomMark = MyRandom.callCount();
         justRestored = true;
+        final Tfr2 t = tfr2;
+        if (t != null && t.log() != null) {
+            final var ph = game.getPhaseHandler();
+            t.log().accept("turn " + ph.getTurn() + " " + ph.getPhase() + ": undone, back to the prompt before"
+                    + " (" + depth() + " step(s) still back, " + (limited() ? undosLeft + " undo(s) left this turn" : "no limit") + ")");
+        }
         return true;
     }
 

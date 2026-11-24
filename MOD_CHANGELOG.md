@@ -14264,6 +14264,70 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1097: duel Undo keeps working while other threads draw, two steps of it, a gold "Undo (2)" (2026-11-23)
+
+The user misplayed Burst Lightning on their own Spectral Sailor and could not undo: the Undo button was gone although
+Settings had Undo on (Single step, round 615). TFR 2 found the cause and fixed it (`068bf9c6551`, study in
+`C:\Users\User\Claude_Code\Bannerloard\TFR2-night-notes\duel-undo-2026-11-23.md`); offered the port, the user picked
+"Fix plus two-step undo".
+
+- **The cause**: `MyRandom`'s stream is an `InheritableThreadLocal`, so Forge's pooled game thread shared the stream,
+  and its draw counter, of the thread that created it: the render thread. Any random draw there while you held priority
+  (the music picking its next track, a headless game) counted as the duel's own randomness, and Undo's "randomness used"
+  barrier cleared the history. **The fix**: on TFR's plane the game thread takes a random stream of its own when the
+  game starts (`HostedMatch`). Draws on other threads no longer touch Undo; the game's own random results (shuffles,
+  coin flips, the AI's own picks on the game thread) still clear it, as Forge intends.
+- **Two steps**: on TFR's plane Settings' "Single step" now keeps 2 steps back and allows 2 undos a turn (the budget is
+  per turn, not per phase). "Free" and "Off" are Forge's. Every barrier stays Forge's: the opponent getting priority, a
+  card drawn or milled, a random result, a reveal, scry or surveil, a new step. So nothing random is re-rolled and no win
+  can be farmed.
+- **The button**: a gold "Undo (2)" on the prompt bar left of End Turn (right of it with the prompt reversed), in the
+  round undo icon's place, while you hold priority. The number is the undos left this turn. When Undo can't be used, the
+  button stays visible but greyed, with a short reason: nothing to undo, they acted, a random result, a card was drawn,
+  cards were milled, a card was seen, a new step, 2 used this turn. Portrait shows "Undo" over its count or reason.
+  Cancel stays End Turn. Hidden while you target or pay, and with Undo off in Settings. Ctrl+Z works as before.
+- **Off TFR's plane** (and in a classic match after an adventure duel, since `DuelScene.exitDuelScene` clears the
+  rules): Forge's undo as before: one step, the shared stream, the round icon.
+- **Log**: `[TFR-Undo] rules: ...` once a session; `[TFR-Undo] turn T PHASE, NAME: offered: N step(s) back, M undo(s)
+  left this turn` or `not offered: <why>` whenever what the prompt offers changes. A random barrier names the threads
+  that drew (`randomness used (3 draws: 3 on Game-0)`; a draw off a `Game-` thread adds its call site). Also each undo
+  (`undone, back to the prompt before (...)`), the button's state (`the prompt bar's Undo: Undo (2) | greyed, <reason> |
+  hidden`) and a press while greyed. The round 615 Settings lines are unchanged.
+- **Ported vs left out**: ported `MyRandom.setWatch`/`drainWatch`, `UndoManager`'s rules and log hook, and
+  `HostedMatch`'s own stream, byte-identical to TFR 2 (names included: `UndoManager.Tfr2`), so TFR 2's merges of TFR 1
+  take those files cleanly. Also ported: the gold button (TFR 1's own `VPrompt` layout) and the proof test. Left out:
+  Trials (`lockOff` is in the engine file, unused), TFR 2's `Tfr2Debug` script step and `-Dtfr2.duelUndoOld`. The plane
+  check is TFR 1's config flag `duelUndoTwoSteps`, not TFR 2's plane test.
+- **Test**: `forge-gui-desktop/src/test/java/forge/ai/TfrDuelUndoProofTest.java`, 8/8 (`mvn -o -pl forge-gui-desktop
+  -am test -Dtest=TfrDuelUndoProofTest -Dsurefire.failIfNoSpecifiedTests=false`, Maven exit 0). TFR 2's tests under
+  their own name (the user's Burst Lightning case taken back; two steps in Free; Single step's one; the opponent's
+  priority and a draw as barriers; two steps and two a turn under TFR's rules), plus a new one for the bug: the game on
+  a thread that inherited another's stream, that other thread drawing once while you hold priority. Old code: "Undo
+  lost, randomness used (1 draws)". With the game thread's own stream: Undo kept. The `forge-gui-mobile-dev -am`
+  package run's tests: forge-game 32/32, forge-gui 29/29, forge-gui-mobile 297/298 (the one failure is
+  `DuelPrimerTest.reasonWordForEachLoss`, stale since round 1068, not this round's).
+- **Agent proof** (fresh Normal world, the duel at 50x, the round's jar ahead of the agent jar, the round's
+  `config.json` copied in and restored after; shots and log in `C:\CLAUDE\PROJECTS\TFR1\notes\r1097\`): the bridge's
+  manual seat is an AI controller, which never gets Undo, so a new bridge verb `cmd undoprobe shots=DIR` drives the
+  player's real seat through the game's own inputs.
+  - Against a Badger, at your first main phase, the probe sets the board with Forge's own dev setup: Shock, Shock and
+    Burst Lightning; three Mountains and Spectral Sailor; their Grizzly Bears. It starts a cast and cancels it, so
+    the board has its own prompt.
+  - It then casts both Shocks at your own Sailor. The gold button reads "Undo (2)" (`undo_2_misplay_offered.png`).
+    One press gives "Undo (1)" with one Shock left on the stack (`undo_3_one_undone.png`). The second press returns
+    both Shocks to hand, untaps three Mountains, and the Sailor stands; the button is greyed "2 used this turn"
+    (`undo_4_two_undone.png`).
+  - A third press only logs its reason. A Shock at the Bears then resolves (`undo_5_after_bears.png`).
+  - `CHECK Undo offered ...: PASS`, `CHECK two steps back: PASS`, `CHECK no third undo this turn: PASS` in
+    `forge_run2.log`. Run 1 (`run1\`) found the probe's own flaw: without the cancelled cast, the dev setup was no
+    prompt, so the second undo went back to the board before it.
+- **Seen in passing**: the first prompt of every duel shows the greyed "Undo / a random result" (the opening shuffle,
+  before anything was done), and after each of your draws "a random result" or "a new step"; that is Forge's barrier
+  reason, unchanged by this round, and TFR 2 shows the same.
+- Mod code `forge/adventure/util/DuelUndo.java`, `forge/adventure/agent/UndoProbe.java` (+ `AgentBridge`,
+  `AgentActions`); stock `MyRandom`, `UndoManager`, `HostedMatch`, `VPrompt`, `MatchScreen`, `DuelScene`, `ConfigData`
+  (`CORE_ENGINE_CHANGES.md` round 1097); `config.json` `duelUndoTwoSteps: true`.
+
 ## Round 1096: the engine to the 11.23 daily (upstream `6a8f0ad6601`, Forge 2.0.17-SNAPSHOT) (2026-11-23)
 
 The user: "Please update to the latest Forge version: E:\GAMES\Forge_2". 57 first-parent commits, 711 files (348
