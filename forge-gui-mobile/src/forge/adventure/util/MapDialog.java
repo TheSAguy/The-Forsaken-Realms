@@ -87,6 +87,20 @@ public class MapDialog {
         this(S, stage, parentID, null);
     }
 
+    /** Round 1096 (the 11.23 engine): upstream #12992 put the dialog's text in a ScrollPane inside a Table, so the click
+     *  that skips the typing must look below the content table's direct children, or it never finds the label. */
+    private static boolean skipTyping(com.badlogic.gdx.scenes.scene2d.Group group) {
+        for (Actor child : group.getChildren()) {
+            if (child instanceof TypingLabel label) {
+                label.skipToTheEnd();
+                return true;
+            }
+            if (child instanceof com.badlogic.gdx.scenes.scene2d.Group inner && skipTyping(inner))
+                return true;
+        }
+        return false;
+    }
+
     public MapDialog(String S, MapStage stage, int parentID, String sourceMapFile) {
         this.stage = stage;
         this.parentID = parentID;
@@ -94,14 +108,8 @@ public class MapDialog {
         this.skipClickListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (event.getListenerActor() instanceof Dialog d) {
-                    for (Actor child : d.getContentTable().getChildren()) {
-                        if (child instanceof TypingLabel) {
-                            ((TypingLabel) child).skipToTheEnd();
-                            break;
-                        }
-                    }
-                }
+                if (event.getListenerActor() instanceof Dialog d)
+                    skipTyping(d.getContentTable()); // round 1096
                 super.clicked(event, x, y);
             }
         };
@@ -124,14 +132,8 @@ public class MapDialog {
         this.skipClickListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (event.getListenerActor() instanceof Dialog d) {
-                    for (Actor child : d.getContentTable().getChildren()) {
-                        if (child instanceof TypingLabel) {
-                            ((TypingLabel) child).skipToTheEnd();
-                            break;
-                        }
-                    }
-                }
+                if (event.getListenerActor() instanceof Dialog d)
+                    skipTyping(d.getContentTable()); // round 1096
                 super.clicked(event, x, y);
             }
         };
@@ -437,7 +439,6 @@ public class MapDialog {
         } else {
             width = WIDTH;
         }
-        D.getContentTable().add(A).width(width); //Add() returns a Cell, which is what the width is being applied to.
         if (dialog.options != null) {
             // Scrollable option list (2026-08-30, user report on the new Card Shop chooser: "The
             // Shop List does not scroll, so it fills the screen and I can't see them all"). This
@@ -563,6 +564,9 @@ public class MapDialog {
                 System.out.println("[TFR-Dialog] dialog " + parentID + " shown: "
                         + (text == null ? 0 : text.length()) + " chars, " + buttons.size
                         + " option(s) hidden until the typing ends (deadline " + deadline + "s)");
+                // Round 1096 (the 11.23 engine): upstream #12992 adds the text here, last, in a ScrollPane that scrolls
+                // when the options leave it too little room; round 313's list fit runs after it on the whole dialog.
+                stage.addScrollingText(A, width);
                 fitScrolledList(D);
                 stage.showDialog();
                 return true;

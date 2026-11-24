@@ -602,12 +602,12 @@ final class ManualSeatController extends PlayerControllerAi {
     }
 
     @Override
-    public CardCollection chooseCardsToDiscardFrom(Player p, SpellAbility sa, CardCollection validCards, int min, int max, CardCollectionView visibleToChooser) {
+    public CardCollection chooseCardsToDiscardFrom(Player p, SpellAbility sa, CardCollection validCards, int min, int max, forge.game.player.DelayedReveal delayedReveal) {
         if (!manual())
-            return super.chooseCardsToDiscardFrom(p, sa, validCards, min, max, visibleToChooser);
+            return super.chooseCardsToDiscardFrom(p, sa, validCards, min, max, delayedReveal);
         return new CardCollection(chooseFrom("discard", (p == player ? "Discard " : "Choose for " + p.getName() + " to discard ") + min + "-" + max
                 + (sa == null ? "" : " (" + sa.getHostCard().getName() + ")"), validCards, min, max,
-                () -> super.chooseCardsToDiscardFrom(p, sa, validCards, min, max, visibleToChooser)));
+                () -> super.chooseCardsToDiscardFrom(p, sa, validCards, min, max, delayedReveal)));
     }
 
     @Override

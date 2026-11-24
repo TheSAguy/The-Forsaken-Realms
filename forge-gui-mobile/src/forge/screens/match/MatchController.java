@@ -42,6 +42,7 @@ import forge.assets.FTextureRegionImage;
 import forge.assets.ImageCache;
 import forge.card.CardAvatarImage;
 import forge.card.CardSleeveImage;
+import forge.card.CardZoom;
 import forge.card.GameEntityPicker;
 import forge.deck.CardPool;
 import forge.deck.FSideboardDialog;
@@ -716,19 +717,24 @@ public class MatchController extends NetworkGuiGame {
         // A human seat keeps the stock path - DuelScene.enter() opens a second match screen for it, so its back()
         // lands on that one and never reaches the null branch (the [TFR-NextGame] line shows which screen it got).
         boolean betweenGames = Forge.isMobileAdventureMode && getGameView() != null && !getGameView().isMatchOver();
-        if (betweenGames && !hasLocalPlayers()) {
-            System.out.println("[TFR-NextGame] " + gamesOverLabel() + ", no local seat: the match screen stays, scene "
-                    + currentSceneName());
-        } else {
-            Forge.back(true);
-            if (betweenGames) {
-                forge.screens.FScreen screen = Forge.getCurrentScreen();
-                System.out.println("[TFR-NextGame] " + gamesOverLabel() + ", local seat: back() -> screen "
-                        + (screen == null ? "none" : screen.getClass().getSimpleName()) + ", scene " + currentSceneName());
+        // Round 1096 (upstream #13006): the screen work runs on the EDT, after a zoomed card is closed; whether this is
+        // between games is still read here, when the game ends.
+        FThreads.invokeInEdtNowOrLater(() -> {
+            CardZoom.resetForMatchEnd();
+            if (betweenGames && !hasLocalPlayers()) {
+                System.out.println("[TFR-NextGame] " + gamesOverLabel() + ", no local seat: the match screen stays, scene "
+                        + currentSceneName());
+            } else {
+                Forge.back(true);
+                if (betweenGames) {
+                    forge.screens.FScreen screen = Forge.getCurrentScreen();
+                    System.out.println("[TFR-NextGame] " + gamesOverLabel() + ", local seat: back() -> screen "
+                            + (screen == null ? "none" : screen.getClass().getSimpleName()) + ", scene " + currentSceneName());
+                }
             }
-        }
-        if (Forge.disposeTextures)
-            ImageCache.getInstance().disposeTextures();
+            if (Forge.disposeTextures)
+                ImageCache.getInstance().disposeTextures();
+        });
         //view = null;
     }
 
@@ -952,7 +958,7 @@ public class MatchController extends NetworkGuiGame {
     }
 
     @Override
-    public List<CardView> manipulateCardList(final String title, final Iterable<CardView> cards, final Iterable<CardView> manipulable, final boolean toTop, final boolean toBottom, final boolean toAnywhere) {
+    public List<CardView> manipulateCardList(final String title, final Iterable<CardView> cards, final Iterable<CardView> manipulable, final ZoneType secondPile) {
         System.err.println("Not implemented yet - should never be called");
         return null;
     }

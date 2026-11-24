@@ -35,6 +35,54 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1096 - the engine to the 11.23 daily (upstream `6a8f0ad6601`, Forge 2.0.17-SNAPSHOT)
+- Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1096\conflicts.md`. The next merge starts at `5a041810364` (#13031).
+- `forge-gui-mobile/src/forge/assets/ImageCache.java` (STOCK, #13006 reworked card-texture tracking): upstream's
+  pending-load tracking, frame working set and Android caps taken; round 985's `CardTextureUnload.unloadAll` kept in
+  `disposeTextures` and `unloadCardTextures(true)`, each followed by the new private `cancelPendingCardTextures()`
+  (upstream's pending-load cancel and frame-set reset, shared by both paths). **Round 965's queue-time registration is
+  retired** (its entry below said to take upstream's own fix when it came). **On a merge:** take upstream's
+  `loadAsset` and tracking; keep only the two `unloadAll` calls and the helper.
+- `forge-gui-mobile/src/forge/adventure/util/MapDialog.java` (STOCK, #12992): `loadDialog` calls upstream's
+  `stage.addScrollingText(A, width)` before round 313's `fitScrolledList(D)`, after round 279's `[TFR-Dialog]` line.
+  New `skipTyping(Group)`: the skip-click listeners (both constructors) search the content table recursively, because
+  #12992 put the label in a ScrollPane inside a Table and upstream's direct-children walk no longer finds it (an upstream
+  bug; drop ours if upstream fixes it).
+- `forge-gui-mobile/src/forge/adventure/scene/EventScene.java` (STOCK, #12992 merged clean): upstream's scroll bar and
+  more-arrow block reads round 366's `blessingContainer` (its `getPrefHeight()`) instead of stock's `blessingScroll`,
+  which TFR no longer puts in the pane.
+- `forge-gui-mobile/src/forge/adventure/stage/GameStage.java` (STOCK, #12992): `showImageDialog` keeps round 912's
+  `DefeatBadge` cell width on upstream's `row()`, and round 658's History button before upstream's `addScrollingText`.
+- `forge-gui-mobile/src/forge/adventure/scene/HudScene.java` (STOCK, #12992): round 719's `TfrPlates.stickKey` and round
+  516's Back-closes-the-dialog and `releaseBack` kept around upstream's `dialogOwner()` routing.
+- `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, #12992 and #12963): round 227's Stone/Wood case
+  kept with upstream's zero-count skip; the unused `Button` and `Actions` imports dropped (the dialog input moved to
+  `GameStage`).
+- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, #12963 RoL modifiers): `addGold` and
+  `takeGold` wrap round 836's `purse` in upstream's `Math.min(..., getMaxGold())` (the 2026-08-30 overspend floor
+  unchanged); `updateDifficulty` keeps round 822/939's resets and adds `getModifiersMaxLifeBonus()`; round 751's sell
+  price takes upstream's `getGoldRoom()` cap.
+- `forge-gui-mobile/src/forge/adventure/character/EnemySprite.java` (STOCK, #12963): TFR's loot path kept; upstream's
+  `isBlockedByModifiers` test added to its two reward loops; the method sits after `WARDEN_NAME`.
+- `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, #12963): upstream's `loseModifierMaxLife()` skips
+  a draw and a spectated duel, like round 1031's card loss.
+- `forge-gui-mobile/src/forge/screens/match/MatchController.java` (STOCK, #13006): round 304's between-games branch runs
+  inside upstream's `FThreads.invokeInEdtNowOrLater` block after `CardZoom.resetForMatchEnd()`; `betweenGames` is read
+  before it.
+- `forge-ai/.../FlatMonteCarloPicker.java`, `forge-gui-mobile/src/forge/Forge.java`,
+  `forge-gui/.../achievements/Achievement.java` (STOCK): upstream's lines beside round 1045's `EquipGuard.idle` skip,
+  round 783's `DuelHeartbeat.onResume` and round 727's `getTimestamp`.
+- `forge-ai/src/main/java/forge/ai/ability/TokenAi.java` (STOCK): `OPTIONAL_PARAMS` also declares `Attacking`, which
+  round 1025's `isOwnTurnTemporaryToken` reads; upstream #12030's `CardScriptParamDeclarationTest` fails on an
+  undeclared param read. Declarations are read only by that test. Keep the word if upstream rewrites the array.
+- TFR's own `forge-gui-mobile/src/forge/adventure/agent/ManualSeatController.java`: `chooseCardsToDiscardFrom` takes
+  #12096's `DelayedReveal` in place of `visibleToChooser`.
+- `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-11.23`.
+- TFR's own `forge-gui-mobile/test/forge/adventure/util/RegexAndroidSafeTest.java`: four upstream regex lines
+  allow-listed by text (`CardTextRows`' bare `]`, desktop renderer only; `gamemodes/rogue/TextHelper`'s three marker
+  patterns, whose bare `}` would throw on Android but sit in Rogue Commander code no TFR build runs). If TFR ever opens
+  Rogue Commander, escape the `}` in `TextHelper` instead.
+
 ### Round 1095 - an automatic save inside a town or dungeon after a won duel or a reward-screen pickup (logs-1123 P3-43)
 - **Stock behavior changed:** stock Forge never saves inside a map ("Saving needs to be disabled inside maps until we
   can capture and load exact map state", `SaveLoadScene.loadSave`, upstream `54cdf3c6abe`). TFR now writes the normal
@@ -1301,6 +1349,8 @@ reaches only the current scene; a launch at 0x0 left map dialogs empty and uncli
   first), so the `cacheSize` cap and `unloadCardTextures(true)` never freed duel art. If upstream reworks `loadAsset` or
   fixes this its own way, take theirs and drop ours; the check is that a loot screen frees the duel's card textures
   (`notes/r965-asset-climb.md`). Worth reporting upstream.
+- **Retired in round 1096:** upstream #13006 tracks pending card loads and registers each when it completes
+  (`updatePendingCardTextures`), so the queue-time registration was dropped in the 11.23 merge.
 
 ### Round 963 - the 40 h support ask always comes, and a 75 h splash
 - `forge-gui-mobile/pom.xml` (STOCK): `<testSourceDirectory>test</testSourceDirectory>` (the module's `src` holds the
@@ -6022,6 +6072,14 @@ from the plane's `config tables/settings.json`).
   0.25 -> 0.12.
 
 ## Upstream merge log
+
+- **2026-11-23 - merged upstream `master` @ `6a8f0ad6601` (Forge 2.0.17-SNAPSHOT, 11.23 daily; 57 first-parent commits
+  since `d9ae6615afc`; round 1096).** Twelve text conflicts and two the compile found - see "Round 1096" above and
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1096\conflicts.md`. Base install `E:\GAMES\Forge_2`: `build.txt` `2026-11-23 18:16:33`,
+  jars `2.0.17-SNAPSHOT-11.23`, `CHANGES.txt` headed by #13013 (`6a8f0ad6601`; its `en-US.properties` and
+  `ProtocolMethod.class` match the install). The next upstream commit, `5a041810364` (#13031), is not in the install
+  (its edition file matches `6a8f0ad6601`'s); the next merge starts after `6a8f0ad6601`. (Round 1049, the 11.18 merge of
+  `d9ae6615afc`, is recorded in its own entry above.)
 
 - **2026-11-14 - merged upstream `master` @ `a8695ac23e2` (Forge 2.0.17-SNAPSHOT, 11.13 daily; 49 first-parent commits
   since `7d0acc8aa92`; round 1031).** Ten text conflicts - see "Round 1031" above. Base install `E:\GAMES\Forge_2`:

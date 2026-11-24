@@ -14264,6 +14264,103 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1096: the engine to the 11.23 daily (upstream `6a8f0ad6601`, Forge 2.0.17-SNAPSHOT) (2026-11-23)
+
+The user: "Please update to the latest Forge version: E:\GAMES\Forge_2". 57 first-parent commits, 711 files (348
+`.java`) since round 1049's `d9ae6615afc` (#12942 to #13013). Merged on the branch `engine-merge-1096` in the worktree
+`C:\CLAUDE\PROJECTS\TFR1\merge-1096`. Conflicts, impact and the AI checks: `C:\CLAUDE\PROJECTS\TFR1\notes\r1096\conflicts.md`.
+
+- **Matched**: BASE_INSTALL's `CHANGES.txt` is headed by #13013 (`6a8f0ad6601`), the jar manifest says
+  `2.0.17-SNAPSHOT-11.23`, `build.txt` 2026-11-23 18:16:33. #13013's `en-US.properties` matches the install's and the
+  install's `ProtocolMethod.class` has #13013's `ZoneType` signature. The next commit, `5a041810364` (#13031, merged four
+  seconds after the build stamp), is not in the install: its one edition file matches `6a8f0ad6601`'s copy. It is the
+  next merge's first commit.
+- **The version stays 2.0.17-SNAPSHOT** (same jar name). `engineBuildVersion` `2.0.17-SNAPSHOT-11.23`, so the version
+  backup runs once on the first launch and the packager's BASE_INSTALL check passes without `--allow-base-mismatch`.
+- **Upstream brought**:
+  - **AI**: RampPlan and LandfallGuard (#12972), Bounce, CounterSpell and Lands (#12957), Manabarbs, Clone and
+    Deathtouch (#12952), Flat MC runaway activations and revalidated discovered abilities (#13003), an equipped attacker
+    not tapped for mana, mana payment with enchanted lands (#12985) and before a sacrifice outlet (#12958), the human
+    auto-pay freed from AI mana-saving rules (#12943), opening-hand color sources, #13018's fixes (an unpaid Gift mode
+    is not removal).
+  - **Rules**: mandatory triggers with optional targets (#13027), triggers after token copies enter together (#12995),
+    Lwaxana's leave triggers (#12965), Station (#12900), "why can't this attack" explanations (#12053), a discard from a
+    revealed hand in one prompt (#12096), card updates and new cards.
+  - **Adventure and mobile**: long text scrolls in map, event, effect and image dialogs, and dialog keys go to the
+    stage that shows the dialog (#12992); Android card-texture memory caps and pending-load tracking, redrawn
+    card frames for cards without a picture and a "Cache Generated Card Frames" setting (#13006, `fb615d5b533`);
+    greyscale images fixed (#12967); Realm of Legends run modifiers (#12963, #12971) and its 1.099 data (#13010).
+  - **Desktop and other modes** (not in TFR's jar or dormant): the welcome wizard (#10735), Rogue Commander on desktop
+    (#12841), the scry and surveil dialog (#13013), online lobby and puzzle fixes, card-script linting (#12030).
+
+### The conflicts
+
+Twelve text conflicts, two more found by the compile. None forced a choice between upstream's behavior and TFR's.
+
+| File / feature | Upstream changed | Kept vs took | Impact |
+|---|---|---|---|
+| `ImageCache` (#13006) | Pending card loads tracked and registered when they complete; the last two frames' textures never evicted; Android caps | **Took upstream's tracking; kept round 985's per-file unload** with upstream's pending cancel in `cancelPendingCardTextures()`; **round 965's queue-time registration retired**, as its entry planned | Nothing visible on desktop; on Android fewer card textures stay resident. Proven by reading; round 965's memory soak not rerun |
+| `MapDialog` (#12992) | The text is added last and scrolls when the options leave too little room | **Both**: upstream's scrolling text, then round 313's list fit and round 279's log line; **fixed upstream's click-to-skip**, which no longer found the label inside the ScrollPane (`skipTyping`, recursive) | A very long NPC speech scrolls with a bar and an arrow and shows at once; a click still finishes the typing |
+| `GameStage`, `HudScene`, `MapStage` (#12992) | Dialog keys, scrolling and button selection moved from `MapStage` to `GameStage`; keys go to the stage that shows the dialog | **Both**: round 912's DefeatBadge width, round 658's History button, round 719's plate key, round 516's Back, round 227's Stone/Wood | Keys and a controller also work in a world-map dialog |
+| `AdventurePlayer`, `EnemySprite`, `DuelScene`, `MapStage` (#12963 RoL modifiers) | Modifiers cap gold, add or take max life, block reward types | **Both, on TFR's code**: round 836's purse, the overspend floor, round 751's sell price, TFR's loot path; the life loss skips a draw and a spectated duel like round 1031's card loss | None: TFR's plane has no modifiers |
+| `MatchController` (#13006) | `afterGameEnd` runs on the EDT and closes a zoomed card | **Both**: round 304's between-games branch inside upstream's EDT block | None; a card left zoomed closes at a game's end |
+| `FlatMonteCarloPicker`, `Forge`, `Achievement` | Gift skip, frame cache reset on resume, hidden achievements | **Both** | Trivial |
+| `ManualSeatController` (compile; #12096) | `chooseCardsToDiscardFrom` takes a `DelayedReveal` | Took the new signature | Agent only |
+| `EventScene` (compile; #12992 merged clean) | A scroll bar and arrow for a long event description, on stock's single label | Adapted to round 366's `blessingContainer` | An overflowing Inn event description shows a thin scroll bar and an arrow |
+
+**Line survival.** Of the 11,187 lines TFR added since `d9ae6615afc` in the 46 files both sides changed, 7 are not in the
+merged files, all deliberate (round 965's retired comment, round 836's two `purse` lines now inside the gold cap, two
+reworded round 516 comment lines). Every stock AI hook is intact.
+
+### The AI checks
+
+- `TfrAiPuzzleTest` at off, lite and max, rules on and off: 182 lines, all `ok` (no RULES ON FAILS, no RULES OFF
+  FAILS, no RETIRE?). Every TFR rule is still live. `C:\CLAUDE\PROJECTS\TFR1\notes\r1096\tfr-ai-puzzles.txt`.
+- The AI regression gate (the agent game's previous package against the merged build, 400 games each, 22 min):
+  **GATE FAIL on four Flat MC veto kinds and nothing else** (`C:\CLAUDE\PROJECTS\TFR1\notes\r1096\gate-report.md`). The
+  same 400 games on both, no draws, no capped games, 17.7 turns and 11.6 s a game on both; no 999-pass loop; no new
+  exception kind (the one stock NPE fell from 144 traces to 60); holds 42 -> 49 (limit 85).
+  - `pump-outside-combat@discovery` 0.0 -> 169.2 and `bounce-feeds-opponent@discovery` 0.0 -> 13.2 per 100 games: new
+    guards upstream added on purpose in #12957 (a plain "+X/+X until end of turn" when its creatures cannot fight any
+    more this turn; a bounce aimed at an opponent's creature not worth the card). A new kind always fails "0 -> N".
+  - `gift-exceeds-target@discovery` 32.5 -> 55.2 (limit 50.6) and `waits-for-combat@list` 22.8 -> 40.8 (limit 38.4):
+    neither guard changed upstream; the lines come from a few games, one card re-vetoed at every priority stop (Stroke
+    of Midnight is 73 of the 288 gift lines).
+  - The A/A run round 1071 asked for (the previous package against itself, `notes\r1096\aa\gate-report.md`): GATE PASS,
+    with one build swinging `waits-for-combat` 21.8 -> 33.0, `valuable-sacrifice` 79.8 -> 50.5 and holds 38 -> 55.
+    So the `waits-for-combat` rise is the noise size; `gift-exceeds-target` (32.5 to 39.8 on the old build, 55.2 on the
+    new) is probably partly real: the guard is unchanged, but #13018 changed `CreatureEvaluator`, which it uses to
+    weigh the target against the gift, so the AI declines Stroke of Midnight, Rapid Hybridization and Resculpt on a
+    low-value target a little more often. The veto limits (base x1.25 + 10) are tighter than one build's own spread
+    for these mid-size kinds; `thresholds.json` is left as it is (a gate-tooling change for its own round).
+  - Judged not a regression; reported to the user with the conflicts before packaging, as the rule says.
+
+### Tests
+
+- Maven: compile, test-compile and the shipping jar (`-pl forge-gui-mobile-dev -am package`, rebuilt after the last
+  `.java` edit): exit 0. The full suite (`-pl forge-gui-mobile,forge-gui-desktop -am test`): forge-game 32, forge-gui
+  29, forge-gui-mobile 298, forge-gui-desktop 3228 (13 skipped). Two failures were the merge's and are fixed:
+  `RegexAndroidSafeTest` (four new upstream regex lines, `CardTextRows` and Rogue Commander's `TextHelper`, allow-listed:
+  a bare `]` is a literal to ICU, and the `}}` one sits in a mode no TFR build starts) and upstream's new
+  `CardScriptParamDeclarationTest` (`TokenAi` now declares `Attacking`, which round 1025's temporary-token rule reads).
+  **`DuelPrimerTest.reasonWordForEachLoss` still fails, and is not the merge's**: it expects `other` where round 1068
+  made the reason `spell`; it fails on `main` as well.
+- **Agent smoke test** in a test copy packaged from the branch (`C:\CLAUDE\PROJECTS\TFR1\agent-r1096`, the agent profile
+  copied, log sharing off in the copy): the start screen reads `v2.0.17-SNAPSHOT-11.23`; the version backup ran once
+  (`... engine 2.0.17-SNAPSHOT-11.23 (last backed-up ... 11.18)`) and its notice showed; the auto save loaded; 5 duels
+  on the world map, all won at 50x (`mc=max aiTimeouts=0`, 12 `[TFR-AiRule]`); two dungeons entered (Slime Hive, The
+  Frozen Ruins) and a town (Eloren Bazaar); a map dialog opened and closed. 0 exceptions in the log
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1096\agent-forge-smoke.log`, shots in `notes\r1096\shots`). Not seen in play: a
+  dialog long enough to scroll, the click-to-skip on a still-typing dialog, an overflowing Inn event description, a
+  best-of-3, portrait.
+
+### Not done here
+
+Packaging (the main thread, after it reads the conflicts report). The Android build was not tried (upstream touched no
+Android build file; #13006's Android caps are untested on a device). Round 965's memory soak was not rerun. Not this
+merge's: `DuelPrimerTest.reasonWordForEachLoss` (round 1068's stale expectation) and re-setting the gate's veto limits
+from the A/A run.
+
 ## Round 1095: an automatic save inside a dungeon after each won duel and chest (2026-11-23)
 
 logs-1123 P3-43 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1123.md`): progress inside a dungeon was lost when the app ended

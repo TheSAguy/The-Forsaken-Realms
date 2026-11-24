@@ -76,16 +76,22 @@ public abstract class HudScene extends Scene implements InputProcessor, IAfterMa
         hud.draw();
     }
 
+    /** MapStage can show a dialog over the world map too, such as an achievement */
+    private GameStage dialogOwner() {
+        return MapStage.getInstance().isDialogOnlyInput() ? MapStage.getInstance() : stage;
+    }
+
     @Override
     public boolean keyDown(int keycode) {
         forge.adventure.util.TfrPlates.stickKey(keycode, true); // round 719: R3 held shows the info plates
-        // Round 516 (code review): Esc / Back closes an open dialog first - MapStage.dialogInput below takes every key
-        // while a town's or the HUD's dialog is up, and it knows only Up/Down/Use.
+        // Round 516 (code review): Esc / Back closes an open dialog first - dialogInput below takes every key
+        // while a town's or the HUD's dialog is up, and it knows only Up/Down/Use (and, since upstream #12992, scrolling).
         if (forge.adventure.util.KeyBinding.Back.isPressed(keycode) && hud.closeDialogOnBack(keycode))
             return true;
-        if (MapStage.getInstance().isDialogOnlyInput()) {
-            MapStage.getInstance().stop();
-            return MapStage.getInstance().dialogInput(keycode);
+        GameStage owner = dialogOwner();
+        if (owner.isDialogOnlyInput()) {
+            owner.stop();
+            return owner.dialogInput(keycode);
         }
         if (hud.keyDown(keycode))
             return true;
@@ -99,8 +105,9 @@ public abstract class HudScene extends Scene implements InputProcessor, IAfterMa
     @Override
     public boolean keyUp(int keycode) {
         forge.adventure.util.TfrPlates.stickKey(keycode, false); // round 719
-        if (MapStage.getInstance().isDialogOnlyInput()) {
-            MapStage.getInstance().stop();
+        GameStage owner = dialogOwner();
+        if (owner.isDialogOnlyInput()) {
+            owner.stop();
             hud.releaseBack(keycode); // round 516
             return true;
         }

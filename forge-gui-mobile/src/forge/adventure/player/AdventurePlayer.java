@@ -1598,7 +1598,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         ringLifeBonus = 0;
         System.out.println("[TFR-NGPlusLife] updateDifficulty: reset townLifeBonus to 0, starting life now " + diff.startingLife);
         int lb = life, mb = maxLife;
-        maxLife = diff.startingLife;
+        maxLife = diff.startingLife + getModifiersMaxLifeBonus(); // upstream #12963: a run modifier's max-life bonus (none on TFR's plane)
         logLife("updateDifficulty", lb, mb);
         this.difficultyData.startingShards = diff.startingShards;
         this.difficultyData.startingLife = diff.startingLife;
@@ -1872,8 +1872,52 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     }
 
     public void setModifiers(Map<String, String> chosen) {
+        int oldMaxLifeBonus = getModifiersMaxLifeBonus();
         modifiers.clear();
         modifiers.putAll(chosen);
+        gold = Math.min(gold, getMaxGold());
+        onGoldChangeList.emit();
+        changeMaxLifeAndLife(getModifiersMaxLifeBonus() - oldMaxLifeBonus);
+    }
+
+    private int getModifiersMaxLifeBonus() {
+        return getActiveModifiers().stream().mapToInt(modifier -> modifier.maxLifeBonus).sum();
+    }
+
+    /** Takes the max life the chosen modifiers cost for losing a fight. */
+    public void loseModifierMaxLife() {
+        changeMaxLifeAndLife(-getActiveModifiers().stream().mapToInt(modifier -> modifier.maxLifeLostOnDefeat).sum());
+    }
+
+    /** Changes max life and life by the same amount, keeping both at 1 or more. */
+    private void changeMaxLifeAndLife(int amount) {
+        if (amount == 0)
+            return;
+        maxLife = Math.max(1, maxLife + amount);
+        life = Math.max(1, life + amount);
+        onLifeTotalChangeList.emit();
+    }
+
+    /** @return the most gold the chosen modifiers let the player hold, or Integer.MAX_VALUE when none sets a limit */
+    private int getMaxGold() {
+        return getActiveModifiers().stream().filter(modifier -> modifier.maxGold >= 0)
+                .mapToInt(modifier -> modifier.maxGold).min().orElse(Integer.MAX_VALUE);
+    }
+
+    /** @return how much more gold the player can gain, or Integer.MAX_VALUE when no modifier limits it */
+    public int getGoldRoom() {
+        int max = getMaxGold();
+        return max == Integer.MAX_VALUE ? max : Math.max(0, max - gold);
+    }
+
+    /** @return whether any chosen modifier has the rule */
+    public boolean hasModifierRule(Predicate<ModifierData> rule) {
+        return getActiveModifiers().stream().anyMatch(rule);
+    }
+
+    /** @return whether every chosen RarityLimit and ColorLimit modifier allows the card */
+    public boolean modifiersAllowCard(PaperCard card) {
+        return getActiveModifiers().stream().allMatch(modifier -> modifier.allowedCards(modifiers.get(modifier.name)).test(card));
     }
 
     /** @return the plane's modifiers that this run has turned on, in the plane's order */
@@ -3172,7 +3216,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     }
 
     private void addGold(int goldCount) {
-        gold = purse("gold", gold, goldCount); // round 836
+        gold = Math.min(purse("gold", gold, goldCount), getMaxGold()); // round 836; upstream #12963's modifier gold cap (none on TFR's plane)
         onGoldChangeList.emit();
         if (goldCount > 0) // round 115: reward-path gold (dungeon drops, quest grants) was silent; overworld pickups use giveGold which already plays
             playSfx(SoundEffectType.CoinsDrop);
@@ -3620,7 +3664,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                     + " - clamping to 0 (a caller skipped its affordability check)");
             gold = 0;
         } else {
-            gold = purse("gold", gold, -(long) price); // round 836: a credit near the top caps at Integer.MAX_VALUE
+            // round 836: a credit near the top caps at Integer.MAX_VALUE; upstream #12963's modifier gold cap (none on TFR's plane)
+            gold = Math.min(purse("gold", gold, -(long) price), getMaxGold());
         }
         forge.adventure.util.ResourceLedger.moved(forge.adventure.util.ResourceLedger.GOLD, gold - goldBefore);
         onGoldChangeList.emit();
@@ -4122,7 +4167,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         // town-reputation adjustment. A classic save keeps it.
         float townPriceModifier = currentLocationChanges == null || forge.adventure.util.ResearchMeter.enabled(this)
                 ? 1f : currentLocationChanges.getTownPriceModifier();
-        return (int) (basePrice * (2.0f - townPriceModifier));
+        return Math.min((int) (basePrice * (2.0f - townPriceModifier)), getGoldRoom()); // upstream #12963: no sale past a modifier gold cap
     }
 
     /**
@@ -4859,6 +4904,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
 
     /** Adds deck slots up to the maximum while searching, so a returned index is always valid. */
     private int findEmptyDeckSlot() {
+        if (hasModifierRule(modifier -> modifier.singleDeck))
+            return isEmptyDeck(selectedDeckIndex) ? selectedDeckIndex : -1;
         for (int i = 0; i < maxDeckCount; i++) {
             if (i >= getDeckCount()) addDeck();
             if (isEmptyDeck(i))

@@ -32,7 +32,14 @@ public class RegexAndroidSafeTest {
     /** Stock lines left as upstream ships them: a bare ] (ICU reads ] outside a class as a literal; only } throws). */
     private static final List<String> STOCK_ALLOWED = Arrays.asList(
             "CardDetailUtil.java: LEVEL [0-9]+-[0-9]+ \\\\[[0-99]+/[0-99]]+ ",
-            "CardDetailUtil.java: LEVEL [0-9]+\\\\+ \\\\[[0-99]+/[0-99]]+ ");
+            "CardDetailUtil.java: LEVEL [0-9]+\\\\+ \\\\[[0-99]+/[0-99]]+ ",
+            // Round 1096 (the 11.23 engine): CardTextRows is read only by the desktop card renderer (a bare ] is a literal
+            // to ICU anyway). TextHelper's bare } would throw on Android, but it is Rogue Commander's (RogueRun,
+            // RogueEvent, RogueEffect), a mode no TFR build starts; escape it if TFR ever opens that mode.
+            "CardTextRows.java: \\\\s*\\\\[(\\\\d+)/(\\\\d+)]\\\\s*$",
+            "TextHelper.java: (!)?\\\\[\\\\[(.+?)]]",
+            "TextHelper.java: (!)?\\\\{\\\\{(.+?)}}",
+            "TextHelper.java: (!)?\\\\[\\\\[(.+?)]]|(!)?\\\\{\\\\{(.+?)}}");
 
     private static final Pattern CALL = Pattern.compile(
             "(?:Pattern\\.compile|\\.replaceAll|\\.replaceFirst|\\.split|\\.matches)\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");

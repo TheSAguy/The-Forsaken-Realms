@@ -68,7 +68,6 @@ import forge.util.ScreenUtil;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.*;
-import java.util.function.Predicate;
 
 /**
  * DuelScene
@@ -321,6 +320,8 @@ public class DuelScene extends ForgeScene {
             e.printStackTrace();
         }
         List<PaperCard> modifierLosses = winner || drawn || aiControlsPlayerSide || eventData != null ? Collections.emptyList() : loseModifierCards(); // TFR round 1031: not on a draw or a spectated duel
+        if (!winner && !drawn && !aiControlsPlayerSide && eventData == null)
+            Current.player().loseModifierMaxLife(); // upstream #12963; round 1096: not on a draw or a spectated duel either
         String enemyName = enemy.getName();
         String insult = enemy.getBossInsult();
         boolean showMessages = enemy.getData().boss || (enemy.getData().copyPlayerDeck && Current.player().isUsingCustomDeck());
@@ -1738,6 +1739,8 @@ public class DuelScene extends ForgeScene {
             mainSize += commandExtras;
             maxDeckSize = applyCommanderSizeRule(playerDeck.getCommanders(), maxDeckSize);
         }
+        if (eventData == null && Current.player().hasModifierRule(modifier -> modifier.noMaxDeckSize))
+            maxDeckSize = Integer.MAX_VALUE;
 
         int excessCards = mainSize - maxDeckSize;
         if (excessCards > 0) {
@@ -1768,14 +1771,10 @@ public class DuelScene extends ForgeScene {
 
     /** The rules after this replace a removed commander and fill the deck up to its minimum size. */
     private void removeCardsModifiersDisallow() {
-        AdventurePlayer advPlayer = Current.player();
-        for (ModifierData modifier : advPlayer.getActiveModifiers()) {
-            Predicate<PaperCard> allowed = modifier.allowedCards(advPlayer.getModifiers().get(modifier.name));
-            for (DeckSection section : List.of(DeckSection.Main, DeckSection.Commander)) {
-                CardPool pool = playerDeck.get(section);
-                if (pool != null)
-                    pool.retainIf(allowed);
-            }
+        for (DeckSection section : List.of(DeckSection.Main, DeckSection.Commander)) {
+            CardPool pool = playerDeck.get(section);
+            if (pool != null)
+                pool.retainIf(Current.player()::modifiersAllowCard);
         }
     }
 

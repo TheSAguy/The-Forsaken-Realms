@@ -19,6 +19,7 @@ import forge.adventure.data.ConfigData;
 import forge.adventure.data.DialogData;
 import forge.adventure.data.EffectData;
 import forge.adventure.data.EnemyData;
+import forge.adventure.data.ModifierData;
 import forge.adventure.data.RewardData;
 import forge.adventure.data.TuningData;
 import forge.adventure.player.AdventurePlayer;
@@ -45,6 +46,7 @@ import forge.util.Aggregates;
 import forge.util.MyRandom;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -801,8 +803,9 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
                 commonCards.clear();
                 rareCards.clear();
 
-                for (int i = 0; i < flatCardsFilterList.size(); i++) {
-                    PaperCard card = flatCardsFilterList.get(i);
+                List<PaperCard> deckCards = isBlockedByModifiers("deckCard") ? Collections.emptyList() : flatCardsFilterList;
+                for (int i = 0; i < deckCards.size(); i++) {
+                    PaperCard card = deckCards.get(i);
                     if (card.getRarity() == CardRarity.Uncommon || card.getRarity() == CardRarity.Special) {
                         uncommonCards.add(card);
                     } else if (card.getRarity() == CardRarity.Common) {
@@ -919,6 +922,8 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
                 Array<Reward> standard = new Array<>();
                 Array<Reward> signature = new Array<>();
                 for (RewardData rdata : standardRewardSource) {
+                    if (isBlockedByModifiers(ModifierData.enemyRewardType(rdata)))
+                        continue; // upstream #12963: a run modifier that blocks this reward type (none on TFR's plane)
                     if (purse && forge.adventure.util.ResourcePurse.isResourceEntry(rdata)) {
                         replacedResourceEntries++;
                         continue;
@@ -952,6 +957,8 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
             }
             if(this.rewards != null) { //Collect additional rewards.
                 for(RewardData rdata : this.rewards) {
+                    if (isBlockedByModifiers(ModifierData.enemyRewardType(rdata)))
+                        continue; // upstream #12963
                     //Do not filter in case we want to FORCE basic lands. If it ever becomes a problem just repeat the same as above.
                     // Round 775: basic lands stay, but the ban list still applies.
                     rewards.addAll(rdata.generate(false,(Current.latestDeck() != null ? withoutBannedCards(Current.latestDeck().getMain(),
@@ -1032,6 +1039,10 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
     /** Round 452 (the user: "Remove the Manasight dot from the Warden"): the guide the player first meets, who waits in
      *  Orazca and the Capitol - an Adept Black Wizard renamed by the maps' displayNameOverride. Not an adversary. */
     static final String WARDEN_NAME = "The Warden";
+
+    private static boolean isBlockedByModifiers(String rewardType) {
+        return Current.player().getActiveModifiers().stream().anyMatch(modifier -> modifier.blocksEnemyReward(rewardType));
+    }
 
     private void drawColorHints(Batch batch){
         int size = Math.min(data.colors.length(), 6);
