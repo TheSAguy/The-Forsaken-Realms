@@ -14264,6 +14264,51 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1102: a place's whole icon is its entrance, and a rock hidden under the icon no longer stops the walk in (2026-11-28)
+
+Vr01 on Discord (2026-11-25, in TFR 2): "In this place the cavern needs to be enter backward" - a cave on Homarid Island
+(`E_MerfolkPool5`) entered only from its top, not from its mouth. The user: "I think we can just make the dungeon
+entrance catch bigger to cover the entire icon area."
+
+- **Cause 1, the reported shape** (stock Forge, in every release): the world-map walk is stopped by whole 16 px tiles
+  (`World.collidingTile`), and a place's icon rarely lines up with the tile grid. When the icon's edge sits inside a
+  solid tile (rock, mountain or lake, hidden by the art), `GameStage.adjustMovement` stops the feet within 0.2 px of that
+  tile's edge - outside the icon - so that side can never be entered, while a side over open ground works. Agent game,
+  stock build: DjinnPalace1 (agent slot 17) cannot be entered from the west or the north, the player standing on the
+  shore against its visible art (`notes\r1102\before_djinn_*`). Across 75 agent worlds 2 places could not be entered
+  from any side.
+- **Cause 2, the user's words**: round 254 capped every entry box at a centered 32 x 32, for Orazca's 64 px town art. On
+  the 80 non-town places with art over 32 px (gauntlet dungeons, vampire castles, side-boss lairs, the color castles,
+  48 px caves) 4-11 px of the visible icon on each side did not count.
+- **Fix 1** (`stage/EntranceFooting`, new; two spots in stock `WorldStage`): for the player's world-map walk, a solid
+  tile under the entry box of a place it can enter now (active, not barred, not a locked castle; a capital's toll still
+  counts) does not stop it. Limits that keep every wall a wall: the feet must line up with the entry box (share its
+  columns or rows), so the strip beside an icon is a dead end and never a way round it; and the place the player stands
+  on without entering it (just left, a dialog declined, or the ~2 s after leaving when the collision height is 0) opens
+  its tiles only for moves that bring the feet no closer to its middle, so nobody crosses a ridge through an icon. The
+  barrier is never opened; enemies, spawns and the agent walker keep the world's own collision; the save is untouched.
+  `[TFR-EntranceFooting] <place> (<name>): a solid tile under its icon let the player walk onto it (round 1102)`, once
+  per place per launch.
+- **Fix 2** (`PointOfInterestMapSprite` constructor): towns and capitals keep round 254's cap. Every other place's
+  entry box is its whole art region, trimmed to the solid art where the atlas region carries round 594's `footprint`.
+- **Audits** (75 agent worlds, 58,162 places; `notes\r1102\overlap_audit.txt`, `road_audit.txt`): no two entry boxes
+  overlap, none reaches a neighbor's sprite, the closest two are 1.9 px apart. Places that cannot be entered at all:
+  2 -> 0; entrance sides shut: 253 -> 243, the rest facing rock in plain view (most face east or north: stock world gen
+  clears -3..+2 tiles round a place). Roads: a player walking down a road already entered the old box at 2,335 non-town
+  places (roads drawn under icons); the wider box adds 145 (1.9 a world: 68 dungeons, 31 castles - mostly the road that
+  leads to the castle - 20 caves, 26 side-boss lairs), each a road running under the icon's own art. Kept, on the main
+  thread's word.
+- **Proof**: `EntranceFootingTest` (11: the stock walk stopped short and the fixed one entering, every column under the
+  icon, walking past below it, a strip that never leads round, a ridge that cannot be crossed after leaving, the
+  zero-height window, the barrier). Agent game at 50x, keys held in the game window: stock build, DjinnPalace1 (slot 17) not entered from the west or the north (`before_djinn_*`); round build, DjinnPalace1 entered from both, `MerfolkPool5` (slot 3, the reported sprite) from all four sides, a walk just under its icon and one along DjinnPalace1's west side enter nothing, and UnhallowedAbbey's road (slot 14) enters it (`final_*`, `final_run.txt`). Found on the way, stock and not changed: a place entered with a held key and left with the bridge's `leave` is entered again by itself within 5 s (`stock_reentry_check.txt`), likely the harness, not play.
+- TFR 1 check of the report: the reported sprite enters from all four sides in every TFR 1 world checked; the shape
+  depends on where a world places it. Frosthollow (slot 47, lake under its icon) was a false lead: stock enters it from
+  the south, its edge lying 1 px short of the solid tile.
+
+Files: `forge-gui-mobile/src/forge/adventure/stage/EntranceFooting.java` (new), `.../stage/WorldStage.java`
+(`prepareCollision` override, `isColliding`), `.../stage/PointOfInterestMapSprite.java` (constructor),
+`forge-gui-mobile/test/forge/adventure/stage/EntranceFootingTest.java` (new). Notes: `notes\r1102`.
+
 ## Round 1101 (follow-up 2): a fighter whose defeat removes it holds the clear everywhere; no clear bonus at the temple door (2026-11-28)
 
 The user: "Fix the first-visit clear bonus too", and of the options, "General rule (Recommended)". Svyelunite Temple

@@ -35,6 +35,19 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1102 - a place's whole icon is its entrance; a solid tile under the icon no longer stops the walk in
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): a new `prepareCollision()`
+  override gathers the entry boxes near the player (`EntranceFooting.gather`, with WorldStage's own `entryBarredColor`,
+  `TreasureHunt.lockedCastleRegion` and `collidingPoint`), and `isColliding()` asks `EntranceFooting.collidingTile()`
+  in place of `World.collidingTile()` (Fly still returns false first). **On a merge:** keep both; if upstream changes
+  `GameStage.prepareCollision`/`adjustMovement` or the player's movement, re-check that `prepareCollision` still runs
+  before each player move.
+- `forge-gui-mobile/src/forge/adventure/stage/PointOfInterestMapSprite.java` (STOCK, already TFR-edited): the
+  constructor's entry box - round 254's centered 32 x 32 cap stays for towns and capitals only; every other place gets
+  its whole art region, trimmed to the atlas `footprint` (round 594) where set. **On a merge:** keep TFR's box.
+- TFR files (not stock): `forge/adventure/stage/EntranceFooting.java` (new), the test
+  `forge-gui-mobile/test/forge/adventure/stage/EntranceFootingTest.java` (new).
+
 ### Round 1101 (follow-up 2) - a fighter whose defeat removes it holds the clear everywhere (Svyelunite Temple)
 - `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, already TFR-edited): TFR's `holdsTheClear()` now
   asks the new TFR `util/ClearRule.holdsTheClear(hasDefeatDialog, removesSelf, optionalForClear, inactive)`; round 806's

@@ -2094,11 +2094,23 @@ public class WorldStage extends GameStage implements SaveFileContent {
         row.add(offer).padLeft(6f).padRight(6f);
     }
 
+    // Round 1102: a solid tile under the icon of a place the player can enter does not stop the walk onto it
+    // (EntranceFooting). Gathered before each move: the places near the player that would let it in - active, not barred
+    // (a capital's toll still lets it in), not a locked castle - and the one underfoot, which it may only back out of.
+    private final EntranceFooting entranceFooting = new EntranceFooting();
+
+    @Override
+    public void prepareCollision(Vector2 pos, Vector2 direction, Rectangle boundingRect) {
+        entranceFooting.gather(foregroundSprites, boundingRect, poi -> poi.getData() != null
+                && (entryBarredColor(poi) == null || "capital".equals(poi.getData().type))
+                && TreasureHunt.lockedCastleRegion(poi) < 0, collidingPoint);
+    }
+
     @Override
     public boolean isColliding(Rectangle boundingRect) {
         if (currentModifications.containsKey(PlayerModification.Fly))
             return false;
-        return WorldSave.getCurrentSave().getWorld().collidingTile(boundingRect);
+        return entranceFooting.collidingTile(WorldSave.getCurrentSave().getWorld(), boundingRect); // round 1102
     }
 
     /**

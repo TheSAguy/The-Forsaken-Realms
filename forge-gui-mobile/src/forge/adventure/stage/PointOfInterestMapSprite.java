@@ -40,10 +40,25 @@ public class PointOfInterestMapSprite extends MapSprite {
         // which made the north side of a 64x64 town unenterable at the tiles the player naturally walks - caught
         // in the agent game.) A POI whose art is already this small (most caves and dungeons, the old campfire)
         // is untouched.
-        float entryW = Math.min(texture.getRegionWidth(), ENTRY_BOX_MAX);
-        float entryH = Math.min(texture.getRegionHeight(), ENTRY_BOX_MAX);
-        boundingRect = new Rectangle(getX() + (texture.getRegionWidth() - entryW) / 2f,
-                getY() + (texture.getRegionHeight() - entryH) / 2f, entryW, entryH);
+        //
+        // Round 1102 (the user: "make the dungeon entrance catch bigger to cover the entire icon area"): the cap is for
+        // towns and capitals only, whose 48-64 px art stands on a footprint it does not fill. Every other place - caves,
+        // dungeons, castles, lairs - is entered on touching any part of its icon: the whole region, trimmed to the solid
+        // art where the atlas region carries round 594's `footprint` (x, y, w, h, y down; a soft shadow left out). On
+        // 75 agent worlds no two of these boxes overlap and none reaches a neighbor's sprite.
+        forge.adventure.data.PointOfInterestData data = point.getData();
+        boolean town = data != null && ("town".equals(data.type) || "capital".equals(data.type));
+        int[] solid = town ? null : forge.adventure.util.Config.instance().getPOIFootprint(data, point.getSprite());
+        float regionW = texture.getRegionWidth(), regionH = texture.getRegionHeight();
+        if (town) {
+            float entryW = Math.min(regionW, ENTRY_BOX_MAX);
+            float entryH = Math.min(regionH, ENTRY_BOX_MAX);
+            boundingRect = new Rectangle(getX() + (regionW - entryW) / 2f, getY() + (regionH - entryH) / 2f, entryW, entryH);
+        } else if (solid != null && solid.length >= 4 && solid[2] > 0 && solid[3] > 0) {
+            boundingRect = new Rectangle(getX() + solid[0], getY() + regionH - solid[1] - solid[3], solid[2], solid[3]);
+        } else {
+            boundingRect = new Rectangle(getX(), getY(), regionW, regionH);
+        }
         footprintEntryCenter = boundingRect.getCenter(new Vector2());
         pickArt(); // round 329
     }
