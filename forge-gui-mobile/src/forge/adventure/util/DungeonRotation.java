@@ -583,6 +583,30 @@ public class DungeonRotation {
     }
 
     /**
+     * Round 1101 (follow-up; the user's pick: "Place lost, quest fails"): the third loss at a side-quest target loses the
+     * place, and every unfinished side quest pointing at it fails with it, so nothing in the log points at an empty
+     * spot. Fails them (AdventureQuestData.fail(); showQuestDialogs() takes them out of the log right after the loss) and
+     * returns them. Story quests are never here: a story target never vanishes.
+     */
+    public static java.util.List<AdventureQuestData> failQuestsLostWith(Iterable<AdventureQuestData> quests, String poiId) {
+        java.util.List<AdventureQuestData> failed = new java.util.ArrayList<>();
+        if (quests == null || poiId == null)
+            return failed;
+        for (AdventureQuestData quest : quests) {
+            if (quest == null || quest.storyQuest || quest.failed)
+                continue;
+            for (PointOfInterest target : quest.getAllPendingTargetPOIs()) {
+                if (target != null && poiId.equals(target.getID())) {
+                    quest.fail();
+                    failed.add(quest);
+                    break;
+                }
+            }
+        }
+        return failed;
+    }
+
+    /**
      * Round 1101 (Krozzork on Discord, 1.30: "I was on the tides give, the tides take quest. I exited the dungeon before
      * completing and the dungeon icon disappeared. The quest marker still points to the spot but I can't enter it"): why
      * a clear (or a walk-out with nothing left) must leave this place on the map - null when it may go. Until this round
@@ -919,7 +943,16 @@ public class DungeonRotation {
                 System.out.println("[DungeonRotation] defeat at side-quest target " + poi.getDisplayName() + ", " + remaining + " attempt(s) remaining");
                 return;
             }
-            hidePoi(world, poi, currentDay, "Your final attempt at " + poi.getDisplayName() + " has failed - it is lost!");
+            // Round 1101 (follow-up; the user's pick "Place lost, quest fails"): the quest goes with the place - it
+            // used to stay in the log, its marker on an empty spot.
+            java.util.List<AdventureQuestData> lostQuests = failQuestsLostWith(Current.player().getQuests(), poi.getID());
+            StringBuilder names = new StringBuilder();
+            for (AdventureQuestData quest : lostQuests)
+                names.append(names.length() == 0 ? "" : ", ").append('"').append(quest.name).append('"');
+            System.out.println("[TFR-QuestTarget] third loss at " + poi.getDisplayName() + ": the place is lost"
+                    + (lostQuests.isEmpty() ? "" : " and the quest " + names + " fails with it"));
+            hidePoi(world, poi, currentDay, "Your final attempt at " + poi.getDisplayName() + " has failed - it is lost!"
+                    + (lostQuests.isEmpty() ? "" : " The quest " + names + " fails with it."));
         } else {
             // 2026-08-19 user request: routine, non-quest despawns fire constantly over a normal
             // playthrough - no popup for this case (the "N attempts remaining" side-quest warning

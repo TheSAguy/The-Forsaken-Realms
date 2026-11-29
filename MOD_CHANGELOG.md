@@ -14264,6 +14264,28 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1101 (follow-up): the third loss at a quest's dungeon fails the quest with the place (2026-11-28)
+
+The user picked, through the main thread: on a broken save "Keep progress (Recommended)" (round 1101 already does
+that), and for the third loss at a side-quest target "Place lost, quest fails (Recommended)".
+
+- Since 2026-08-08 the third duel loss at a side-quest target loses the place ("Your final attempt at X has failed - it
+  is lost!") but left the quest in the log, its marker on an empty spot (seen in a 1.29 player log, logs-1116). Now
+  `DungeonRotation.failQuestsLostWith` fails every unfinished side quest whose pending stage points at that place
+  (`AdventureQuestData.fail()`); the loss handler's `showQuestDialogs` right after takes it out of the log and shows the
+  quest's own failure dialog. The notice adds `The quest "..." fails with it.`, and the log gets `[TFR-QuestTarget] third
+  loss at <place>: the place is lost and the quest "..." fails with it`. Story targets never reach this (they never
+  vanish); the first two losses are unchanged ("N attempt(s) remaining").
+- **Proof**: `QuestTargetHoldTest.theThirdLossFailsTheSideQuestThatNeedsThePlace` (red on a stub, green after; 5/5).
+  Agent game, the round's classes, agent slot 71 (the quest's temple), sides set by console, three duels conceded at
+  50x (`notes/r1101/forge.third-loss.log` lines 207, 273, 338): "2 attempt(s) remaining", "1 attempt(s) remaining",
+  then the third-loss line; the quest left the log and its failure dialog showed (shots `11`-`13`).
+- Test trap noted: `teleport to poi <name>` can land in a hidden reserve copy of a rotating place (the first match by
+  name), where a loss changes nothing; walk in or teleport to the quest place's own coordinates.
+
+Files: `forge-gui-mobile/src/forge/adventure/util/DungeonRotation.java`,
+`forge-gui-mobile/test/forge/adventure/pointofintrest/QuestTargetHoldTest.java`.
+
 ## Round 1103: in week 1 the Concede confirm says what conceding costs, and logs the answer (2026-11-28)
 
 logs-1128 ("P3-44's shape on a week-1 player"): a brand-new player (f6f1cadb) conceded all 5 duels on turn 0-2 at full

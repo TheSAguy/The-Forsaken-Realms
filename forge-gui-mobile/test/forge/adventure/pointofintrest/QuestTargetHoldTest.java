@@ -106,4 +106,18 @@ public class QuestTargetHoldTest {
         AssertJUnit.assertSame(story, DungeonRotation.questHolding(Arrays.asList(side, story), temple.getID()));
         AssertJUnit.assertNotNull(DungeonRotation.clearKeepsReason(Arrays.asList(side, story), temple.getID()));
     }
+
+    /** Round 1101 (follow-up; the user's pick): the third loss loses the place and fails the side quest that needs it. */
+    @Test
+    public void theThirdLossFailsTheSideQuestThatNeedsThePlace() {
+        PointOfInterest temple = place("SvyeluniteTemple", 7389f);
+        PointOfInterest elsewhere = place("SvyeluniteTemple", 1200f);
+        AdventureQuestData lost = tides(temple, false);
+        AdventureQuestData other = tides(elsewhere, false);
+        List<AdventureQuestData> failed = DungeonRotation.failQuestsLostWith(Arrays.asList(lost, other), temple.getID());
+        AssertJUnit.assertEquals("the quest kept pointing at a place that was gone", Collections.singletonList(lost), failed);
+        AssertJUnit.assertTrue(lost.failed);
+        AssertJUnit.assertFalse("a quest aimed at another copy of the place is untouched", other.failed);
+        AssertJUnit.assertTrue(DungeonRotation.failQuestsLostWith(null, temple.getID()).isEmpty());
+    }
 }
