@@ -372,7 +372,8 @@ public class DungeonRotation {
         return true;
     }
 
-    /** Round 389: on load - every hidden lair a quest in the log still needs comes back. */
+    /** Round 389: on load - every hidden lair a quest in the log still needs comes back. Round 1101: and every hidden
+     *  rotatable dungeon (returnDungeonForQuest). */
     public static void returnQuestTargetLairs(World world) {
         if (!isEnabled() || world == null || Current.player() == null)
             return;
@@ -384,8 +385,43 @@ public class DungeonRotation {
         if (needed.isEmpty())
             return;
         for (PointOfInterest poi : world.getAllPointOfInterest())
-            if (needed.containsKey(poi.getID()))
-                returnLairForQuest(world, poi, "the quest '" + needed.get(poi.getID()) + "' points at it - repaired on load");
+            if (needed.containsKey(poi.getID())
+                    && !returnLairForQuest(world, poi, "the quest '" + needed.get(poi.getID()) + "' points at it - repaired on load"))
+                returnDungeonForQuest(world, poi, needed.get(poi.getID()));
+    }
+
+    /**
+     * Round 1101 (Krozzork on Discord, 1.30: "The quest marker still points to the spot but I can't enter it"): until this
+     * round a walk-out with nothing left hid a rotatable dungeon a side quest still pointed at (onDungeonClear spared
+     * story quests only), so saves hold quests aimed at a hidden place. On load such a place comes back to its own spot as
+     * the player left it: what they beat and took stays beaten and taken, and its map flags (the temple's win count)
+     * are kept - it is the same visit, not a new appearance. Its timer is a quest target's (a fresh lifetime + 30 days).
+     * A place retired for good stays retired.
+     */
+    private static boolean returnDungeonForQuest(World world, PointOfInterest poi, String quest) {
+        if (poi == null || poi.getActive() || !isRotatable(poi) || isRetired(poi))
+            return false;
+        String id = poi.getID();
+        int currentDay = world.getCurrentDay();
+        poi.setActive(true);
+        world.getPoiRespawnDay().remove(id);
+        world.getPoiFailedAttempts().remove(id);
+        world.getPoiLootedDay().remove(id);
+        world.getPoiLootHeldDay().remove(id);
+        world.getPoiDespawnDay().put(id,
+                currentDay + rollDays(world, despawnMinDays(), despawnMaxDays()) + SIDEQUEST_EXTENSION_DAYS);
+        DungeonSources.onAppeared(world, poi, currentDay);
+        int kept = 0, flags = 0;
+        for (forge.adventure.pointofintrest.PointOfInterestChanges changes
+                : WorldSave.getCurrentSave().getPointOfInterestChangesTree(id)) {
+            kept += changes.getDeletedObjectCount();
+            flags += changes.getMapFlags().size();
+        }
+        world.refreshWorldMapMarkers();
+        System.out.println("[TFR-QuestTarget] repaired on load: " + poi.getDisplayName() + " was off the map while the quest \""
+                + quest + "\" points at it - back on its spot as the player left it (" + kept + " enemies/pickups stay gone, "
+                + flags + " map flag(s) kept), despawns day " + world.getPoiDespawnDay().get(id));
+        return true;
     }
 
     /**
@@ -518,17 +554,50 @@ public class DungeonRotation {
     // getTargetPOI()-based check ignored it, and that dungeon could despawn before the player
     // ever advanced far enough to need it).
     private static int activeQuestStatus(PointOfInterest poi) {
-        int status = QUEST_NONE;
-        for (AdventureQuestData quest : Current.player().getQuests()) {
+        AdventureQuestData quest = questHolding(Current.player().getQuests(), poi.getID());
+        return quest == null ? QUEST_NONE : quest.storyQuest ? QUEST_STORY : QUEST_SIDE; // strongest protection wins
+    }
+
+    /**
+     * Round 1101: the unfinished quest that still points at the place with this id - a story quest before a side quest
+     * (the strongest hold), null when none. The pure half of activeQuestStatus(), shared with the clear rule and the
+     * load repair, so a test can read it without a save.
+     */
+    public static AdventureQuestData questHolding(Iterable<AdventureQuestData> quests, String poiId) {
+        if (quests == null || poiId == null)
+            return null;
+        AdventureQuestData side = null;
+        for (AdventureQuestData quest : quests) {
+            if (quest == null)
+                continue;
             for (PointOfInterest target : quest.getAllPendingTargetPOIs()) {
-                if (target == null || !target.getID().equals(poi.getID()))
+                if (target == null || !poiId.equals(target.getID()))
                     continue;
                 if (quest.storyQuest)
-                    return QUEST_STORY; // strongest protection wins
-                status = QUEST_SIDE;
+                    return quest;
+                if (side == null)
+                    side = quest;
             }
         }
-        return status;
+        return side;
+    }
+
+    /**
+     * Round 1101 (Krozzork on Discord, 1.30: "I was on the tides give, the tides take quest. I exited the dungeon before
+     * completing and the dungeon icon disappeared. The quest marker still points to the spot but I can't enter it"): why
+     * a clear (or a walk-out with nothing left) must leave this place on the map - null when it may go. Until this round
+     * only a story quest kept it: a side quest was let go on the reasoning that its own Clear objective is met by the
+     * same event. That holds for a Clear stage only. Svyelunite Temple's quest counts 18 wins in a map flag, and the
+     * temple reads as clear from the first step (all 70 of its fighters carry a defeatDialog, so none holds the clear -
+     * MapStage.holdsTheClear), so taking its 8 pickups and walking out hid it mid-quest. Now any unfinished quest stage
+     * that points at the place keeps it; a Clear stage is complete by the time of the walk-out (its MATCHCOMPLETE event
+     * runs right after the win-time call), so that walk-out still takes the place, one exit later at most.
+     */
+    public static String clearKeepsReason(Iterable<AdventureQuestData> quests, String poiId) {
+        AdventureQuestData quest = questHolding(quests, poiId);
+        if (quest == null)
+            return null;
+        return "the " + (quest.storyQuest ? "story" : "side") + " quest \"" + quest.name + "\" still points at it";
     }
 
     /**
@@ -1002,9 +1071,11 @@ public class DungeonRotation {
                         : notRotatableReason(poi.getData()));
             return;
         }
-        if (activeQuestStatus(poi) == QUEST_STORY) {
-            logStays("cleared", poi, "an active story quest targets it"); // round 229
-            return; // story targets never vanish
+        String keep = clearKeepsReason(Current.player().getQuests(), poi.getID());
+        if (keep != null) {
+            // Round 1101: [TFR-QuestTarget] so a log review finds the hold beside the other quest-target lines.
+            System.out.println("[TFR-QuestTarget] " + poi.getDisplayName() + " is clear but stays on the map: " + keep);
+            return;
         }
         World world = WorldSave.getCurrentSave().getWorld();
         int currentDay = world.getCurrentDay();

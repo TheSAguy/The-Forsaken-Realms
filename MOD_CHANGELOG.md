@@ -14264,6 +14264,46 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1101: a quest's dungeon stays on the map until the quest is done; broken saves repaired on load (2026-11-28)
+
+Krozzork on Discord (2026-11-24, 1.30): "I was on the tides give, the tides take quest. I exited the dungeon before
+completing and the dungeon icon disappeared. The quest marker still points to the spot but I can't enter it". The user
+forwarded it.
+
+- **Cause** (in every release since 2026-08-19, `d6b5caea863`; 1.30 is byte-identical here): Svyelunite Temple is a
+  Hostile dungeon, so it rotates. All 70 of its fighters carry a `defeatDialog` (it counts the win into
+  `FE_Svyelunite_OpponentsDefeated`), so none holds the clear (`MapStage.holdsTheClear`, round 806) and the temple reads
+  "every enemy is down" from the first step inside. Once its 8 pickups were taken, the walk-out
+  (`MapStage.applyDungeonExitRules`) found nothing left and `DungeonRotation.onDungeonClear` hid it: that rule spared
+  story quests only, on the reasoning that a side quest's Clear objective is met by the same event. True for a Clear
+  stage; the temple's quest is a MapFlag stage (18 wins), so the place went mid-quest and the quest pointed at nothing.
+  Player logs show it (13 first visits "every enemy is down ... 8 loot left", a "despawning via onDungeonClear" in
+  logs-1128). Agent repro on the 11.24 build: `give quest 99`, `teleport to poi SvyeluniteTemple`, `take loot all`,
+  leave -> "Svyelunite Temple despawned until day 27".
+- **Fix**: `DungeonRotation.clearKeepsReason` (pure, over the quest log): a clear or a walk-out with nothing left never
+  hides a place an unfinished quest stage points at, side quests too. A Clear stage is complete by the walk-out (its
+  MATCHCOMPLETE event runs right after the win-time call), so a cleared "Eviction Notice" dungeon still leaves on that
+  walk-out. `[TFR-QuestTarget] <place> is clear but stays on the map: the side quest "..." still points at it`.
+  `activeQuestStatus` now reads the shared `questHolding`.
+- **Save repair on load**: round 389's `returnQuestTargetLairs` (run by `WorldSave` on every load) also brings back a
+  hidden rotatable dungeon an unfinished quest points at (`returnDungeonForQuest`), as the player left it: beaten
+  enemies and taken pickups stay gone, its map flags (the temple's win count) are kept, a quest target's timer
+  (lifetime + 30 days). A place retired for good stays retired. `[TFR-QuestTarget] repaired on load: ...`. A repaired
+  save pays the place's clear once more (+1 town reputation, the clear's Power): the hide had wiped its mark.
+- `MapStage`'s `[TFR-DungeonClear] ... left with no enemies and no loot remaining` line says "onDungeonClear decides",
+  not "despawning", since a quest may now keep the place.
+- **Proof**: `QuestTargetHoldTest` (4 tests; the side-quest case red before the fix, 4/4 after); the adventure test
+  suite green. Agent game with the round's classes (`notes\r1101\forge.after-fix.log`, shots `01`-`07`): the broken save
+  (agent slot 70, made on the 11.24 build by the repro) repaired on load and entered; walked out with nothing left
+  twice, the temple stayed and was re-entered; on a fresh world the same.
+- **Not changed**: the third duel loss at a side-quest target still loses the place ("it is lost!") and leaves the quest
+  in the log; a save in that state is repaired on its next load like any other. Whether the quest should fail with the
+  place went to the main thread. The temple still counts as cleared on its first visit (clear bonuses with no fight);
+  `ClearNeedsAll` would make its allied fighters hold the clear forever, so it needs its own look.
+
+Files: `forge-gui-mobile/src/forge/adventure/util/DungeonRotation.java`, `.../stage/MapStage.java` (one log text),
+`forge-gui-mobile/test/forge/adventure/pointofintrest/QuestTargetHoldTest.java`. Notes: `notes\r1101\README.md`.
+
 ## Round 1100 (follow-up): the fetcher deletes the Discord posts it has saved (2026-11-24)
 
 The user: "Can you delete the logs from Discord after you grab also?", then, after granting the bot Manage Messages,

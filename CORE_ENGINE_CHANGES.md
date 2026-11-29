@@ -35,6 +35,15 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1101 - a quest's dungeon stays until the quest is done (Svyelunite Temple)
+- `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, already TFR-edited): one log text in TFR's own
+  `applyDungeonExitRules()` - the `[TFR-DungeonClear] ... left with no enemies and no loot remaining` line ends
+  "onDungeonClear decides" instead of "despawning via onDungeonClear", since an unfinished quest may now keep the place.
+  **On a merge:** text only; keep TFR's wording.
+- TFR files (not stock): `forge/adventure/util/DungeonRotation.java` (`questHolding`, `clearKeepsReason`,
+  `returnDungeonForQuest`; `onDungeonClear` spares a place any unfinished quest points at; the load repair), the new test
+  `forge-gui-mobile/test/forge/adventure/pointofintrest/QuestTargetHoldTest.java`.
+
 ### Round 1099 - undo freed on a full heap (logs-1124 P2-7)
 - `forge-game/src/main/java/forge/game/undo/UndoManager.java` (STOCK, already TFR-edited in round 1097): a low-memory
   valve. New public `requestLowMemoryDrop()` (any thread: sets a volatile flag, nothing else), `lowMemory()` and

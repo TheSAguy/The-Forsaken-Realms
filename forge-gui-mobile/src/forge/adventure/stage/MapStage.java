@@ -2454,7 +2454,7 @@ public class MapStage extends GameStage {
         // that does not happen.
         if (DungeonRotation.isRotatableData(root.getData()))
             System.out.println("[TFR-DungeonClear] " + root.getDisplayName()
-                    + " left with no enemies and no loot remaining - despawning via onDungeonClear");
+                    + " left with no enemies and no loot remaining - onDungeonClear decides"); // round 1101: a quest may keep it
         DungeonRotation.onDungeonClear(root);
     }
 
