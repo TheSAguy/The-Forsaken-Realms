@@ -14264,6 +14264,20 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1106: DuelPrimerTest's loss-reason case follows round 1068's words (2026-11-29)
+
+`DuelPrimerTest.reasonWordForEachLoss` had failed on main since round 1068. The test was stale, not the code: round 1047
+wrote it when `SessionLog.lossReason` gave `SpellEffect` and `CommanderDamage` the word `other`, and round 1068 split
+`other` on purpose into `spell`, `commander`, `altwin` and `draw` (with its own `DuelLossReasonTest`) but left this
+older case asserting `other`. The case now expects `spell` and `commander` and also checks `altwin` (`OpponentWon`) and
+`draw` (`IntentionalDraw`), so it still names one word for each loss kind; the four round-1047 words and `?` for null
+are unchanged. Test only, no game change, nothing to package. File:
+`forge-gui-mobile/test/forge/adventure/util/DuelPrimerTest.java`.
+
+- **Proof:** `mvn -o -pl forge-gui-mobile -am test "-Dtest=forge.adventure.util.*Test"
+  -Dsurefire.failIfNoSpecifiedTests=false`, exit 0: 265 tests in 31 classes of `forge.adventure.util`, no failures;
+  `DuelPrimerTest` 6/6, `DuelLossReasonTest` 3/3.
+
 ## Round 1105: duel auto-yields and Always Yes/No choices are kept with the save, empty for a new run (2026-11-28)
 
 A player on Discord (BeMorr, Android): "I can't seem to find where to set auto-yields decisions to persist over multiple

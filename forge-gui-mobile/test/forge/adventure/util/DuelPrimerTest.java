@@ -114,8 +114,11 @@ public class DuelPrimerTest {
         AssertJUnit.assertEquals("conceded", SessionLog.lossReason(GameLossReason.Conceded));
         AssertJUnit.assertEquals("decked", SessionLog.lossReason(GameLossReason.Milled));
         AssertJUnit.assertEquals("poison", SessionLog.lossReason(GameLossReason.Poisoned));
-        AssertJUnit.assertEquals("other", SessionLog.lossReason(GameLossReason.SpellEffect));
-        AssertJUnit.assertEquals("other", SessionLog.lossReason(GameLossReason.CommanderDamage));
+        // round 1068 split the old "other" into a word per kind (DuelLossReasonTest holds the full guard)
+        AssertJUnit.assertEquals("spell", SessionLog.lossReason(GameLossReason.SpellEffect));
+        AssertJUnit.assertEquals("commander", SessionLog.lossReason(GameLossReason.CommanderDamage));
+        AssertJUnit.assertEquals("altwin", SessionLog.lossReason(GameLossReason.OpponentWon));
+        AssertJUnit.assertEquals("draw", SessionLog.lossReason(GameLossReason.IntentionalDraw));
         AssertJUnit.assertEquals("?", SessionLog.lossReason(null));
     }
 }
