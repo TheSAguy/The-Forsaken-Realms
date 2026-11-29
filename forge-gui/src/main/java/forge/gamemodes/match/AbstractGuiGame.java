@@ -433,7 +433,7 @@ public abstract class AbstractGuiGame implements IGuiGame, IMayViewCards {
                 showErrorDialog(Localizer.getInstance().getMessage("lblWaitingforActions"));
                 return false;
             }
-            if (!showConfirmDialog(Localizer.getInstance().getMessage("lblConcedeCurrentGame"), Localizer.getInstance().getMessage("lblConcedeTitle"), Localizer.getInstance().getMessage("lblConcede"), Localizer.getInstance().getMessage("lblCancel"))) {
+            if (!confirmConcede()) { // TFR round 1103: a hook, so the mobile client can reword it in week 1
                 return false;
             }
             for (final IGameController c : getOriginalGameControllers()) {
@@ -452,6 +452,11 @@ public abstract class AbstractGuiGame implements IGuiGame, IMayViewCards {
             controller.nextGameDecision(NextGameDecision.QUIT);
         }
         return false; //let logic above handle closing current screen
+    }
+
+    /** The "Concede Game?" confirm; true concedes. TFR round 1103: overridable (MatchController's week-1 words). */
+    protected boolean confirmConcede() {
+        return showConfirmDialog(Localizer.getInstance().getMessage("lblConcedeCurrentGame"), Localizer.getInstance().getMessage("lblConcedeTitle"), Localizer.getInstance().getMessage("lblConcede"), Localizer.getInstance().getMessage("lblCancel"));
     }
 
     private boolean hasLocalPlayerStillPlaying() {

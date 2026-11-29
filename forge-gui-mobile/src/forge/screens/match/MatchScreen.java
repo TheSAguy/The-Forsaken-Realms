@@ -1696,6 +1696,12 @@ public class MatchScreen extends FScreen {
             forge.gamemodes.net.client.ReplayPlayer.stopFor(MatchController.instance, true); // just leave a recording
             return;
         }
+        if (Forge.isMobileAdventureMode) {
+            // TFR round 1103: the Game menu's path (AbstractGuiGame.concede on the game thread), so Ctrl+Q shows the same
+            // one confirm - the week-1 words and the [TFR-Concede] lines - and the same mulligan guard
+            forge.util.ThreadUtil.invokeInGameThread(MatchController.instance::concede);
+            return;
+        }
         final Consumer<Boolean> callback = result -> {
             if (result) {
                 getGameController().concede();

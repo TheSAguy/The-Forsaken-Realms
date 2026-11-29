@@ -35,6 +35,17 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1103 - the week-1 Concede confirm (logs-1128 P3-44)
+- `forge-gui/src/main/java/forge/gamemodes/match/AbstractGuiGame.java` (STOCK, already TFR-edited): `concede()`'s
+  "Concede Game?" `showConfirmDialog` moved into a new `protected boolean confirmConcede()`, same words; `concede()` calls
+  it. **On a merge:** keep the hook; take upstream's words inside it.
+- `forge-gui-mobile/src/forge/screens/match/MatchController.java` (STOCK, already TFR-edited): overrides
+  `confirmConcede()`; in adventure mode it asks `ConcedeConfirm` for the week-1 words and logs the answer, else stock.
+- `forge-gui-mobile/src/forge/screens/match/MatchScreen.java` (STOCK): `confirmUserConcedes()` (Ctrl+Q) in adventure mode
+  runs `MatchController.instance::concede` on the game thread, the menu's path, instead of its own confirm.
+- `forge-gui-mobile/src/forge/adventure/data/ConfigData.java` (STOCK): `weekOneConcedeConfirm` (default false).
+- TFR files (not stock): `forge/adventure/util/ConcedeConfirm.java`, test `ConcedeConfirmTest.java`.
+
 ### Round 1101 - a quest's dungeon stays until the quest is done (Svyelunite Temple)
 - `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, already TFR-edited): one log text in TFR's own
   `applyDungeonExitRules()` - the `[TFR-DungeonClear] ... left with no enemies and no loot remaining` line ends

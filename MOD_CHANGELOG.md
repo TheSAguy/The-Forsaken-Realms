@@ -14264,6 +14264,44 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1103: in week 1 the Concede confirm says what conceding costs, and logs the answer (2026-11-28)
+
+logs-1128 ("P3-44's shape on a week-1 player"): a brand-new player (f6f1cadb) conceded all 5 duels on turn 0-2 at full
+life, once right after the Duel Primer, and quit; the third such player (3035425d in logs-1122, ebb52f38 in logs-1123).
+The user picked "Add week-1 confirm (Recommended)".
+
+- **What Concede did before** (desktop and Android run the same mobile GUI): the duel's Game menu (the three-line icon in
+  compact landscape, "Game" otherwise) has Concede first; desktop also has Ctrl+Q; Android's Back key is swallowed in a
+  duel. Stock **already confirms**: the menu path (`AbstractGuiGame.concede`, on the game thread) asks "Concede Game? /
+  This will concede the current game and you will lose. Concede anyway?" [Concede] [Cancel]; Ctrl+Q shows the same words
+  through `MatchScreen.confirmUserConcedes`. During the mulligan the menu says "Waiting for actions..." instead. A
+  concession is an ordinary loss: `[TFR-Duel] ... reason=conceded`, the defeat's gold (week 1: the percentage only, round
+  785) and life (`lifeLoss`), the ante card when one is at stake (none in week 1 on Easy/Normal, round 1046), the duel
+  loss record, Reload Jab and Notoriety as for any loss. So the new players clicked through a confirm already: the guess
+  that Concede is mistaken for a way out is weaker than the review thought, and this round can only make the words plain.
+- **Change** (no second dialog): in week 1 of a TFR world (`SpawnTierWeighting.currentWeek` = 1, days 1-7, as the ante
+  grace, the primer and the invasion cap read it; never New Game+) the one confirm reads **"Concede this duel?" / "It
+  counts as a loss, the same as losing all your life."**, plus **"Your ante card goes to the enemy: <card>."** when the
+  player's ante zone holds a card, with **[Concede] [Keep playing]**. Keep playing returns to the duel unchanged; Concede
+  concedes exactly as before. Ctrl+Q in an adventure duel now takes the menu's path, so it shows the same confirm. After
+  week 1, on New Game+, on other planes and in classic matches the stock words stay. Switch: config.json's
+  `weekOneConcedeConfirm` (ConfigData, default false; on in TFR's config only).
+- **Log**: every adventure concede confirm, reworded or stock: `[TFR-Concede] confirm shown (week-1 words|stock words) -
+  week N, turn T, life L/S[, ante <card>]`, then `[TFR-Concede] confirmed - the duel is conceded (...)` or `backed out -
+  the duel goes on (...)`. Log reviews can count week-1 back-outs, and the stock-word lines give a baseline.
+- **Proof**: `ConcedeConfirmTest` (4: the week gate, the day 7/8 boundary, the words with and without an ante card, the
+  switch in TFR's config.json and not in common's), 4/4 in the Maven package run. Agent game, a fresh Normal world, the
+  player's own seat (`autobattle on=false`; the bridge starts every duel at 50x): day 1 Badger, Game > Concede showed the
+  week-1 words (`notes\r1103\01-week1-confirm.png`), Keep playing went on to Main 2 (`02`), Concede again ended the duel
+  "Lesphares has conceded", a loss (`03`); `days skip 8`, day 9 Badger with ante Gravedigger (`04`), Game > Concede showed
+  stock's "Concede Game?" (`05`), Cancel, then Concede. The `[TFR-Concede]` lines: `notes\r1103\tfr-concede-lines.txt`.
+- **Not done**: the ante line in a live week-1 duel (only Hard/Insane ante in week 1; the unit test covers the words);
+  Ctrl+Q and Android not driven in the agent game (same code path as the menu); the menu caption stays "Concede".
+
+Files: new `forge-gui-mobile/src/forge/adventure/util/ConcedeConfirm.java`, `.../test/forge/adventure/util/ConcedeConfirmTest.java`;
+`forge-gui/src/main/java/forge/gamemodes/match/AbstractGuiGame.java`, `forge-gui-mobile/src/forge/screens/match/MatchController.java`,
+`.../screens/match/MatchScreen.java`, `.../adventure/data/ConfigData.java`, `forge-gui/res/adventure/The Forsaken Realms/config.json`.
+
 ## Round 1101: a quest's dungeon stays on the map until the quest is done; broken saves repaired on load (2026-11-28)
 
 Krozzork on Discord (2026-11-24, 1.30): "I was on the tides give, the tides take quest. I exited the dungeon before

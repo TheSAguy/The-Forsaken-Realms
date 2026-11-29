@@ -245,6 +245,9 @@ public class ConfigData {
     // thread's draw no longer clears Undo), and the prompt bar shows a gold "Undo (2)" (util/DuelUndo). False = Forge's
     // undo: one step, the shared stream, the round button.
     public boolean duelUndoTwoSteps = false;
+    // Round 1103 (logs-1128: new players conceding every duel at full life): in week 1 the concede confirm says what a
+    // concession costs, with a "Keep playing" button (util/ConcedeConfirm). False = stock's "Concede Game?" words.
+    public boolean weekOneConcedeConfirm = false;
     // Shards to reroll an offered inn event before joining it. 0 disables rerolls.
     public int eventRerollPrice;
     public EffectData globalEffect;

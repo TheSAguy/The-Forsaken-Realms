@@ -823,6 +823,20 @@ public class MatchController extends NetworkGuiGame {
         return SOptionPane.showInputDialog(message, title, icon, initialInput, inputOptions, isNumeric);
     }
 
+    // TFR round 1103: in an adventure duel the concede confirm logs [TFR-Concede], and in week 1 of a TFR world it says
+    // plainly what conceding costs (util/ConcedeConfirm). Stock's single confirm, reworded - never a second dialog.
+    @Override
+    protected boolean confirmConcede() {
+        if (!Forge.isMobileAdventureMode)
+            return super.confirmConcede();
+        forge.adventure.util.ConcedeConfirm.Prompt p = forge.adventure.util.ConcedeConfirm.prompt(getGameView().getGame());
+        boolean yes = forge.adventure.util.ConcedeConfirm.reworded(p)
+                ? showConfirmDialog(p.message, p.title, p.yes, p.no)
+                : super.confirmConcede();
+        forge.adventure.util.ConcedeConfirm.answered(p, yes);
+        return yes;
+    }
+
     // Ante Re-roll (2026-08-16 user request, Adventure mode only). Deliberately reuses reveal()
     // UNCHANGED for the actual "these cards were chosen to ante" display - that card-art
     // rendering is shared with network play and every other Forge client, zero reason to touch
