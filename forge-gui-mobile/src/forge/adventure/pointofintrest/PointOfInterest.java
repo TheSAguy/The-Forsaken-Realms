@@ -57,6 +57,10 @@ public class PointOfInterest implements Serializable, SaveFileContent {
         {
             displayName = data==null?"":data.getDisplayName();
         }
+        // Quest flags that activate this POI come from its definition, so they also apply after loading a save.
+        questFlagsToActivate.clear();
+        if (data != null)
+            questFlagsToActivate.addAll(Arrays.asList(data.questFlagsToActivate));
 
         // Round 970 (Fable P2-16): the quest-flag gates come back from the template. Stock never read them back (saved
         // below since 2023), so after any load every gated place was open. Not read from the save: a gate a later

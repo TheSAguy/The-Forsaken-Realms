@@ -5,6 +5,7 @@ import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -83,33 +84,52 @@ public class MapDialog {
     private float volumeFade = 1.0f;
     private int volumeFadeStepCount = 0;
 
-    public MapDialog(String S, MapStage stage, int parentID) {
-        this(S, stage, parentID, null);
+    /**
+     * Finds the dialogue's TypingLabel, including labels nested inside
+     * scrolling containers and other Scene2D groups.
+     */
+    private static TypingLabel findTypingLabel(Actor actor) {
+        if (actor instanceof TypingLabel label)
+            return label;
+
+        if (actor instanceof Group group) {
+            for (Actor child : group.getChildren()) {
+                TypingLabel label = findTypingLabel(child);
+                if (label != null)
+                    return label;
+            }
+        }
+
+        return null;
     }
 
-    /** Round 1096 (the 11.23 engine): upstream #12992 put the dialog's text in a ScrollPane inside a Table, so the click
-     *  that skips the typing must look below the content table's direct children, or it never finds the label. */
-    private static boolean skipTyping(com.badlogic.gdx.scenes.scene2d.Group group) {
-        for (Actor child : group.getChildren()) {
-            if (child instanceof TypingLabel label) {
-                label.skipToTheEnd();
-                return true;
-            }
-            if (child instanceof com.badlogic.gdx.scenes.scene2d.Group inner && skipTyping(inner))
-                return true;
-        }
-        return false;
+    public MapDialog(String S, MapStage stage, int parentID) {
+        this(S, stage, parentID, null);
     }
 
     public MapDialog(String S, MapStage stage, int parentID, String sourceMapFile) {
         this.stage = stage;
         this.parentID = parentID;
-        this.signalChangeListener = null;
+        // An "issueQuest" action in a map object's dialog gives the player that quest (unless they already have it).
+        this.signalChangeListener = new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent changeEvent, Actor actor) {
+                if (questAccepted == null || questAccepted.isEmpty())
+                    return;
+                int questID = Integer.parseInt(questAccepted);
+                if (Current.player().getQuests().stream().noneMatch(q -> q.getID() == questID))
+                    Current.player().addQuest(questID, false);
+            }
+        };
+        addQuestAcceptedListener(signalChangeListener);
         this.skipClickListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (event.getListenerActor() instanceof Dialog d)
-                    skipTyping(d.getContentTable()); // round 1096
+                if (event.getListenerActor() instanceof Dialog d) {
+                    TypingLabel label = findTypingLabel(d.getContentTable());
+                    if (label != null)
+                        label.skipToTheEnd();
+                }
                 super.clicked(event, x, y);
             }
         };
@@ -132,8 +152,11 @@ public class MapDialog {
         this.skipClickListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (event.getListenerActor() instanceof Dialog d)
-                    skipTyping(d.getContentTable()); // round 1096
+                if (event.getListenerActor() instanceof Dialog d) {
+                    TypingLabel label = findTypingLabel(d.getContentTable());
+                    if (label != null)
+                        label.skipToTheEnd();
+                }
                 super.clicked(event, x, y);
             }
         };
@@ -230,7 +253,7 @@ public class MapDialog {
         Sprite sprite = null;
 
         Actor actor = stage.getByID(parentID);
-        if (actor instanceof CharacterSprite)
+        if (actor instanceof CharacterSprite && !dialog.narrator)
             sprite = ((CharacterSprite) actor).getAvatar();
         String text; //Check for localized string (locname), otherwise print text.
         if (dialog.loctext != null && !dialog.loctext.isEmpty()) text = L.getMessageorUseDefault(dialog.loctext, dialog.text);

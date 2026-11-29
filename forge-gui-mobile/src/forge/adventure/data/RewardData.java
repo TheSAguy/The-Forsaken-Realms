@@ -158,14 +158,19 @@ public class RewardData implements Serializable {
             if (variant != null)
                 cardTemplate = CardUtil.remapToEditionList(variant, this.editions, rewardRandom);
         }
-        return cardTemplate;
+        // Round 1104 (upstream #13079): the player's Excluded Sets have the last word; null when no print is allowed.
+        return CardUtil.allowedPrint(cardTemplate);
     }
 
     private static volatile Iterable<PaperCard> allCards;
     private static volatile Iterable<PaperCard> allEnemyCards;
+    // content whose author ignores excluded sets draws from its own pool
+    private static volatile Iterable<PaperCard> allCardsWithExcluded;
+    private static volatile Iterable<PaperCard> allEnemyCardsWithExcluded;
 
     static private synchronized void initializeAllCards() {
-        if (allCards != null && allEnemyCards != null)
+        boolean lifted = CardDb.areExclusionsLifted();
+        if ((lifted ? allCardsWithExcluded : allCards) != null)
             return; // another thread finished first
         ConfigData configData = Config.instance().getConfigData();
         RewardData legals = configData.legalCards;
@@ -183,9 +188,6 @@ public class RewardData implements Serializable {
         else
             filters.add(PaperCardPredicates.isObtainableAnyEdition());
 
-        if (Config.instance().getSettingData().excludeAlchemyVariants)
-            filters.add(PaperCardPredicates.IS_REBALANCED.negate());
-
         if (!FModel.getPreferences().getPrefBoolean(FPref.UI_ANTE))
             filters.add(pc -> !pc.getRules().hasKeyword("Remove CARDNAME from your deck before playing if you're not playing for ante."));
 
@@ -200,8 +202,12 @@ public class RewardData implements Serializable {
             System.out.println("[TFR-RestrictedCards] main reward/shop/booster pool built with "
                     + restrictedCards.size() + " card(s) excluded");
 
+        Collection<PaperCard> source = CardUtil.getFullCardPool(false);
+        if (Config.instance().appliesUserExclusions())
+            source = CardUtil.withAllowedPrints(new ArrayList<>(source));
+
         // Filter out specific cards.
-        List<PaperCard> pool = CardUtil.getFullCardPool(false).stream()
+        List<PaperCard> pool = source.stream()
                 .filter(IterableUtil.and(filters))
                 .collect(Collectors.toList());
 
@@ -211,19 +217,37 @@ public class RewardData implements Serializable {
             if (input != null && !forge.card.CardAiHints.isRemovedFromAiDecks(input.getRules()))
                 enemyPool.add(input);
         }
-        allEnemyCards = enemyPool;
-        allCards = pool; // assigned last: allCards != null implies the enemy pool is ready
+        // the full pool is assigned last: it being set implies the enemy pool is ready
+        if (lifted) {
+            allEnemyCardsWithExcluded = enemyPool;
+            allCardsWithExcluded = pool;
+        } else {
+            allEnemyCards = enemyPool;
+            allCards = pool;
+        }
     }
 
     static public Iterable<PaperCard> getAllCards() {
-        if (allCards == null)
-            initializeAllCards();
-        return allCards;
+        return cardPool(false);
     }
+
+    private static Iterable<PaperCard> cardPool(boolean forEnemy) {
+        boolean lifted = CardDb.areExclusionsLifted();
+        if ((lifted ? allCardsWithExcluded : allCards) == null)
+            initializeAllCards();
+        if (lifted)
+            return forEnemy ? allEnemyCardsWithExcluded : allCardsWithExcluded;
+        return forEnemy ? allEnemyCards : allCards;
+    }
+
+    private static boolean rewardChangedByExclusions;
+    public static final String IGNORES_EXCLUDED_SETS_TAG = "ignoresExcludedSets";
 
     public static void invalidateCardPool() {
         allCards = null;
         allEnemyCards = null;
+        allCardsWithExcluded = null;
+        allEnemyCardsWithExcluded = null;
         // The research-threshold popup's totals cache is derived from this same pool - drop it
         // together so popup thresholds can never drift from the Research Lab screen's own live
         // numbers after a pool rebuild (settings toggles, save load, research completion).
@@ -303,8 +327,15 @@ public class RewardData implements Serializable {
      */
     private Reward namedCardOrSubstitute(PaperCard named, boolean isNoSell, Random random) {
         PaperCard gated = CardUtil.remapToEditionListStrict(named, this.editions, random);
-        if (gated != null)
-            return new Reward(gated, isNoSell);
+        if (gated != null) {
+            // Round 1104 (upstream #13079): the player's Excluded Sets - another allowed print (the same set first), else
+            // the substitute below, whose pool already leaves excluded prints out. The reward screen says so.
+            PaperCard allowed = CardUtil.allowedPrint(gated);
+            if (allowed != gated)
+                rewardChangedByExclusions = true;
+            if (allowed != null)
+                return new Reward(allowed, isNoSell);
+        }
         RewardData like = new RewardData();
         like.type = "card";
         like.count = 1;
@@ -349,6 +380,37 @@ public class RewardData implements Serializable {
         return Reward.cardFallbackGold(gold);
     }
 
+    public boolean givesOnlyExcludedCards() {
+        if (!Config.instance().appliesUserExclusions())
+            return false;
+        if (editions != null && editions.length > 0) {
+            return Arrays.stream(editions).allMatch(Config.instance().getExcludedEditionCodes()::contains);
+        }
+        if (sourceDeck != null && !sourceDeck.isEmpty())
+            return CardUtil.withAllowedPrints(CardUtil.getDeck(sourceDeck, false, false, "", false, false).getAllCardsInASinglePool().toFlatList()).isEmpty();
+        return false;
+    }
+
+    /** True when the player's exclusions leave out some of the cards this reward would give. */
+    public boolean losesExcludedCards() {
+        if (!Config.instance().appliesUserExclusions())
+            return false;
+        // a named card's change is recorded as the stock is generated
+        if (cardName != null && !cardName.isEmpty())
+            return false;
+        if (cardUnion != null && Arrays.stream(cardUnion).anyMatch(RewardData::losesExcludedCards))
+            return true;
+        if (editions != null && editions.length > 0) {
+            return Arrays.stream(editions).anyMatch(code -> Config.instance().getExcludedEditionCodes().contains(code)
+                    || Config.instance().getPartlyExcludedEditionCodes().contains(code));
+        }
+        if (sourceDeck != null && !sourceDeck.isEmpty()) {
+            List<PaperCard> cards = CardUtil.getDeck(sourceDeck, false, false, "", false, false).getAllCardsInASinglePool().toFlatList();
+            return CardUtil.withAllowedPrints(cards).size() < cards.size();
+        }
+        return false;
+    }
+
     public Array<Reward> generate(boolean isForEnemy, boolean useSeedlessRandom) {
         return generate(isForEnemy, null, useSeedlessRandom);
     }
@@ -373,12 +435,20 @@ public class RewardData implements Serializable {
             System.out.println("[TFR-RaceReward] " + type + " x" + count + " from the race's editions " + codes);
             return resolved.generate(isForEnemy, cards, useSeedlessRandom, isNoSell);
         }
+        Array<Reward> rewards = rollRewards(isForEnemy, cards, useSeedlessRandom, isNoSell);
+        // a pack is opened later, away from the dungeon or enemy that gave it, so it carries the lift with it
+        if (!isForEnemy && Config.instance().liftsExclusionsLocally()) {
+            for (Reward reward : rewards)
+                reward.tagDeck(IGNORES_EXCLUDED_SETS_TAG); // round 1104: a deferred pack (round 773) stays unbuilt
+        }
+        return rewards;
+    }
+
+    private Array<Reward> rollRewards(boolean isForEnemy, Iterable<PaperCard> cards, boolean useSeedlessRandom, boolean isNoSell) {
         boolean allCardVariants = Config.instance().getSettingData().useAllCardVariants;
         Random rewardRandom = useSeedlessRandom ? new Random() : WorldSave.getCurrentSave().getWorld().getRandom();
         //Keep using same generation method for shop rewards, but fully randomize loot drops by not using the instance pre-seeded by the map
 
-        if (allCards==null)
-            initializeAllCards();
         Array<Reward> ret=new Array<>();
 
         if (probability == 0 || rewardRandom.nextFloat() <= probability) {
@@ -404,11 +474,11 @@ public class RewardData implements Serializable {
                             if (pc != null)
                                 pool.add(pc);
                         } else if (r.sourceDeck != null && !r.sourceDeck.isEmpty() ) {
-                            pool.addAll(filterRestrictedCards(
-                                    CardUtil.getDeck(r.sourceDeck, false, false, "", false, false).getAllCardsInASinglePool().toFlatList(),
+                            pool.addAll(filterRestrictedCards(CardUtil.withAllowedPrints( // round 1104: Excluded Sets
+                                    CardUtil.getDeck(r.sourceDeck, false, false, "", false, false).getAllCardsInASinglePool().toFlatList()),
                                     r.sourceDeck));
                         } else {
-                            pool.addAll(CardUtil.getPredicateResult(allCards, r));
+                            pool.addAll(CardUtil.getPredicateResult(cardPool(false), r));
                         }
                     }
                     ArrayList<PaperCard> finalPool = new ArrayList<>(pool);
@@ -426,14 +496,18 @@ public class RewardData implements Serializable {
                                     break;
                                 if (cardTemplate == null || !takenNames.add(cardTemplate.getCardName()))
                                     continue;
-                                ret.add(new Reward(finishUnionCard(cardTemplate, allCardVariants, rewardRandom), isNoSell));
+                                PaperCard finished = finishUnionCard(cardTemplate, allCardVariants, rewardRandom);
+                                if (finished == null)
+                                    continue; // round 1104: the player's Excluded Sets leave no print of it
+                                ret.add(new Reward(finished, isNoSell));
                                 added++;
                             }
                         } else {
                             for (int i = 0; i < count; i++) {
                                 PaperCard cardTemplate = finalPool.get(rewardRandom.nextInt(finalPool.size()));
-                                if (cardTemplate != null)
-                                    ret.add(new Reward(finishUnionCard(cardTemplate, allCardVariants, rewardRandom), isNoSell));
+                                PaperCard finished = cardTemplate == null ? null : finishUnionCard(cardTemplate, allCardVariants, rewardRandom);
+                                if (finished != null)
+                                    ret.add(new Reward(finished, isNoSell));
                             }
                         }
                     }
@@ -492,7 +566,7 @@ public class RewardData implements Serializable {
                                 ret.add(new Reward(card, isNoSell));
                         }
                     } else {
-                        for (PaperCard card : CardUtil.generateCards(isForEnemy ? allEnemyCards:allCards,this, count + addedCount, rewardRandom)) {
+                        for (PaperCard card : CardUtil.generateCards(cardPool(isForEnemy),this, count + addedCount, rewardRandom)) {
                             if (card != null)
                                 ret.add(new Reward(card, isNoSell));
                         }
@@ -581,6 +655,11 @@ public class RewardData implements Serializable {
                         if (this.editions != null && this.editions.length > 0) {
                             Set<String> allowed = new HashSet<>(Arrays.asList(this.editions));
                             allEditions.removeIf(q -> !allowed.contains(q.getCode()));
+                            // a shop's own list skips the plane's restrictions, but not the player's
+                            if (Config.instance().appliesUserExclusions()) {
+                                Set<String> excluded = Config.instance().getExcludedEditionCodes();
+                                allEditions.removeIf(q -> excluded.contains(q.getCode()));
+                            }
                         } else {
                             for (String restricted : configData.restrictedEditions) {
                                 allEditions.removeIf(q -> q.getCode().equals(restricted));
@@ -664,6 +743,8 @@ public class RewardData implements Serializable {
                 case "deck": {
                     Deck deck = loadRewardDeck();
                     if (deck != null) {
+                        if (CardUtil.keepAllowedPrints(deck))
+                            rewardChangedByExclusions = true;
                         deck.getTags().add(Reward.DECK_TAG);
                         ret.add(new Reward(deck, isNoSell, cost));
                     }
@@ -832,5 +913,20 @@ public class RewardData implements Serializable {
             }
         }
         return ret;
+    }
+
+    // Round 1104: upstream #13079's resolveNamedCard is not taken (TFR's named cards go through namedCardOrSubstitute,
+    // rounds 373 and 699, which applies the player's Excluded Sets itself); its notice flag is.
+
+    /** Has the next reward screen say that the player's exclusions changed some of its cards. */
+    public static void noteRewardChanged() {
+        rewardChangedByExclusions = true;
+    }
+
+    /** True once after the player's exclusions moved a card reward to another set or left it out. */
+    public static boolean takeRewardChangedByExclusions() {
+        boolean changed = rewardChangedByExclusions;
+        rewardChangedByExclusions = false;
+        return changed;
     }
 }

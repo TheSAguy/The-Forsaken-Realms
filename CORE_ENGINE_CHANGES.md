@@ -35,6 +35,52 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1104 - the engine to the 11.28 daily (upstream `6c75e33a404`, Forge 2.0.17-SNAPSHOT)
+- Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\conflicts.md`. The next merge starts after `6c75e33a404`.
+- **Excluded Sets** (upstream #12388, #13079; the user's choice, "Yes, take it"): the player's excluded sets and tags
+  apply on TFR's plane, and TFR's own reward paths use upstream's check (`CardUtil.allowedPrint`):
+  - `forge-gui-mobile/src/forge/adventure/data/RewardData.java` (STOCK): upstream's two pools, notice flag, deck,
+    union-deck and booster steps; TFR's `namedCardOrSubstitute` (rounds 373, 699) applies `allowedPrint` to the gated
+    print, else falls to its substitute; `finishUnionCard` ends in `allowedPrint` and both union loops skip a null;
+    the union sourceDeck is `filterRestrictedCards(withAllowedPrints(...))`; the pack lift tag goes through
+    `Reward.tagDeck`. Upstream's `resolveNamedCard`/`resolveNamedPrint`/`holdsCard` are not taken (TFR's named-card
+    branches replaced the stock one); `noteRewardChanged`/`takeRewardChangedByExclusions` are. **On a merge:** keep
+    TFR's named-card and union branches; take upstream's pool and flag changes.
+  - `forge-gui-mobile/src/forge/adventure/util/Reward.java` (STOCK): new `tagDeck(String)` - tags a built deck, or wraps
+    a round 773 deferred pack's supplier so the tag lands when it is built (upstream tagged through `getDeck()`).
+  - `forge-gui-mobile/src/forge/adventure/util/CardUtil.java` (STOCK): `finishCandidate` ends in `allowedPrint`; its
+    four callers in `generateCards` skip a null. Upstream's `randomVariant` added beside TFR's `generateCards`.
+    `getPredicateResult` leaves out a card whose `getPrinting` is null (every print in the reward's editions excluded)
+    instead of adding null: TFR's callers count names from it, and round 693's `EconomyBuildings.shopStock` threw an
+    NPE that stopped a town from loading (found in the agent check with Universes Beyond excluded). **On a merge:** keep
+    the null skip unless upstream's `getPredicateResult` drops nulls itself.
+  - `forge-gui-mobile/src/forge/adventure/util/Config.java` (STOCK): `loadResources` runs round 410's digital-only
+    note and the content-filter tables before upstream's Alchemy migration and `applyUserExclusions`, so the plane's
+    own lists (`planeRestrictedEditions`) include them. `applyUserExclusions` also writes the lists to
+    `baseConfigData` when a custom difficulty's copy runs (round 825), so a later save's copy keeps the change.
+  - `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK): upstream's "sells only excluded cards" re-pick
+    after TFR's slot roll, on `slotRandom`, skipped for a pinned slot.
+  - `forge-gui-mobile/src/forge/adventure/character/ShopActor.java` (STOCK): the economy switch's shop branch shows
+    upstream's `warnOfExcludedCards`; round 769's constructor calls `setRewardData`.
+  - `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK): upstream's Excluded Sets row where the
+    Alchemy checkbox was; TFR's "Enable Non-Legal Cards" checkbox removed (`UI_LOAD_NONLEGAL_CARDS` no longer exists).
+  - `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK): round 775's ban swap, then upstream's ante
+    exclusion step; `anteChangedByExclusions` in `hasAnteResults` beside rounds 777/735.
+  - `forge-core/src/main/java/forge/StaticData.java` (STOCK): upstream's `printSheetsWithHidden` built under round
+    985's `printSheetsLock`; the hidden-cards reset of `printSheets` under it too.
+  - `StartScene`, `TileMapScene`, `GameScene`, `RewardScene`, `AdventurePlayer` (STOCK): upstream's lift and notice
+    lines beside TFR's (round 931, 1013, 698, 106, the main-quest hooks, 146, 168).
+- `forge-gui-mobile/src/forge/adventure/util/MapDialog.java` (STOCK): **round 1096's `skipTyping` retired** - upstream
+  #13089 fixed the same click-to-skip with `findTypingLabel`.
+- `forge-gui-mobile/src/forge/adventure/scene/UIScene.java` (STOCK): TFR's 2026-09-01 dialog-label wrap kept over
+  upstream's 60%-width wrap.
+- `forge-gui/res/adventure/The Forsaken Realms/maps/map/main_story_explore/library_of_varsil_3.tmx`: `{"issueQuest":34}`
+  removed (the main thread's call, the user away): upstream #12679 made map-object dialogs issue quests, and quest 34 is
+  a stock placeholder with no reward. The three other TFR map dialogs with `issueQuest` hold `""`.
+- `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-11.28`.
+- TFR's own `RegexAndroidSafeTest`: upstream #13099 escaped `TextHelper`'s `}`; the allow-list now holds its two
+  card/preview markers with a bare `]` (a literal to ICU), and the stale `}}` entry is gone.
+
 ### Round 1102 - a place's whole icon is its entrance; a solid tile under the icon no longer stops the walk in
 - `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): a new `prepareCollision()`
   override gathers the entry boxes near the player (`EntranceFooting.gather`, with WorldStage's own `entryBarredColor`,
@@ -6193,6 +6239,14 @@ from the plane's `config tables/settings.json`).
   0.25 -> 0.12.
 
 ## Upstream merge log
+
+- **2026-11-28 - merged upstream `master` @ `6c75e33a404` (Forge 2.0.17-SNAPSHOT, 11.28 daily; 52 first-parent commits
+  since `6a8f0ad6601`; round 1104).** Twenty text conflicts, none from the compile - see "Round 1104" above and
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\conflicts.md`. One user choice: upstream's Excluded Sets taken on TFR's plane.
+  Base install `E:\GAMES\Forge_2`: `build.txt` `2026-11-28 18:15:25`, jars `2.0.17-SNAPSHOT-11.28`, `CHANGES.txt` headed
+  by #13111 (`6c75e33a404`; the install jar holds its `AiPlayDecision.WouldBeRecast` and
+  `ComputerUtilCost.checkExileFromHandCost`, which its parent `4d1c49dfb09` lacks). `6c75e33a404` was upstream's tip
+  after a fresh fetch, so the next merge starts after it.
 
 - **2026-11-23 - merged upstream `master` @ `6a8f0ad6601` (Forge 2.0.17-SNAPSHOT, 11.23 daily; 57 first-parent commits
   since `d9ae6615afc`; round 1096).** Twelve text conflicts and two the compile found - see "Round 1096" above and

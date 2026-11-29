@@ -82,6 +82,7 @@ public class GameScene extends HudScene {
         // last town's haggling reputation (2026-08-31 - see AdventurePlayer
         // .setCurrentLocationChanges). null yields a neutral 1.0f multiplier.
         Current.player().setCurrentLocationChanges(null);
+        Config.instance().setPlaceIgnoresExcludedSets(false);
         Forge.clearTransitionScreen();
         Forge.clearCurrentScreen();
         super.enter();

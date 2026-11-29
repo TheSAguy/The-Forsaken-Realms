@@ -35,6 +35,7 @@ public class DialogData implements Serializable {
     public boolean pinLastOption = false;
     // Persist quest dialog state here because this class already has a stable cross-platform serialization UID.
     private boolean displayed = false;
+    public boolean narrator = false;       //Narration: don't show the speaking actor's name and portrait.
 
     public transient Consumer callback;
     // TFR round 773: built-in-code menus can fill a node's options the first time MapDialog shows it (the build menu's
@@ -66,6 +67,7 @@ public class DialogData implements Serializable {
         this.isDisabled = other.isDisabled;
         this.greyOutIfUnavailable = other.greyOutIfUnavailable;
         this.displayed = other.displayed;
+        this.narrator = other.narrator;
     }
 
     public boolean isDisplayed() {

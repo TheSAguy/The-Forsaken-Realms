@@ -131,6 +131,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     private boolean announceFantasy = false;
     private boolean usingCustomDeck = false;
     private boolean announceCustom = false;
+    private boolean announceExcludedStarterCards = false;
 
     // Bank building preferences (2026-08-13, user spec): control how weekly guard salaries and
     // Gold Mine income route between a town's bank and the player's own gold - see
@@ -1003,6 +1004,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         levelHistory = ""; // round 939
         fantasyMode = false;
         announceFantasy = false;
+        announceExcludedStarterCards = false;
         usingCustomDeck = false;
         adventureMode = null;
         modifiers.clear();
@@ -1193,6 +1195,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         this.maxDeckCount = Math.max(Math.min(this.maxDeckCount, 99), 20);
 
         clearDecks(); // Reset the empty decks to now already have the commander in the command zone.
+        announceExcludedStarterCards = CardUtil.keepAllowedPrints(startingDeck);
         deck = startingDeck;
         decks.set(0, deck);
 
@@ -2668,6 +2671,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         System.out.println("[TFR-Research] research system: " + (researchV2 ? "v2 (" + researchPoints.size()
                 + " set meter(s), " + researchInProgress.size() + " running)" : "classic") + " (loaded)");
         researchEditionInProgress = null;
+        announceExcludedStarterCards = data.containsKey("announceExcludedStarterCards") && data.readBool("announceExcludedStarterCards");
         if (migration) {
             getCurrentGameStage().setExtraAnnouncement(Forge.getLocalizer().getMessage("lblDataMigrationMsg"));
         }
@@ -2717,6 +2721,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         data.store("announceFantasy", announceFantasy);
         data.store("usingCustomDeck", usingCustomDeck);
         data.store("announceCustom", announceCustom);
+        data.store("announceExcludedStarterCards", announceExcludedStarterCards);
 
         data.storeObject("unlockedEditions", new ArrayList<>(unlockedEditions));
         if (raceSets != null)
@@ -3772,6 +3777,14 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
 
     public void clearAnnounceCustom() {
         announceCustom = false;
+    }
+
+    public boolean hasAnnounceExcludedStarterCards() {
+        return announceExcludedStarterCards;
+    }
+
+    public void clearAnnounceExcludedStarterCards() {
+        announceExcludedStarterCards = false;
     }
 
     public boolean hasColorView() {

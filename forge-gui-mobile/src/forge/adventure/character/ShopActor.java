@@ -19,6 +19,9 @@ import forge.adventure.util.Reward;
 import forge.adventure.util.TownRestoration;
 import forge.adventure.world.WorldSave;
 
+import java.util.HashSet;
+import java.util.Set;
+
 
 /**
  * Map actor that will open the Shop on collision
@@ -41,6 +44,9 @@ public class ShopActor extends MapActor {
     // shimmer, see EconomyBuildings.getTeleporterActiveAnimation()) - Animation.getKeyFrame()
     // takes elapsed time, not a frame index, and nothing else on this actor already tracks time.
     private float teleporterAnimTime = 0f;
+    // exclusions quietly thin a themed shop, so the player is told once per shop each session
+    private static final Set<String> warnedShops = new HashSet<>();
+    private boolean namedCardsChanged;
 
     /** TFR (round 769): the stock built at map load, with TFR's shop rules (MapStage) - kept beside upstream's lazy one. */
     public ShopActor(MapStage stage, int id, Array<Reward> rewardData, ShopData data) {
@@ -48,7 +54,7 @@ public class ShopActor extends MapActor {
         this.stage = stage;
         this.shopData = data;
         this.loadChanges = null;
-        this.rewardData = rewardData;
+        setRewardData(rewardData); // round 1104: also takes upstream's named-card exclusion note, as its lazy path does
     }
 
     public ShopActor(MapStage stage, int id, ShopData data, PointOfInterestChanges loadChanges) {
@@ -188,9 +194,21 @@ public class ShopActor extends MapActor {
                 // Straight into the shop - a destroyable shop's Destroy Building button lives on
                 // the RewardScene page itself (user revision 2026-08-09; a first version's
                 // Enter/Destroy/Leave pre-dialog cost an extra click on every visit).
-                RewardScene.instance().loadRewards(getRewardData(), RewardScene.Type.Shop, this);
-                Forge.switchScene(RewardScene.instance());
+                RewardScene scene = RewardScene.instance();
+                scene.loadRewards(getRewardData(), RewardScene.Type.Shop, this);
+                if (Forge.switchScene(scene))
+                    warnOfExcludedCards(scene); // round 1104: upstream #13079's once-a-session shop notice
         }
+    }
+
+    /** Tells the player once a session per shop when their exclusions changed or left out some of its stock. */
+    public void warnOfExcludedCards(RewardScene scene) {
+        if (warnedShops.contains(shopData.name) || !namedCardsChanged && !shopData.losesExcludedCards())
+            return;
+        warnedShops.add(shopData.name);
+        scene.showDialog(scene.createGenericDialog(Forge.getLocalizer().getMessage("lblExcludedSets"),
+                Forge.getLocalizer().getMessage("lblShopHasExcludedCards"), Forge.getLocalizer().getMessage("lblOK"),
+                null, scene::removeDialog, null, false, "", true));
     }
 
     /**
@@ -343,8 +361,10 @@ public class ShopActor extends MapActor {
         shopData = data;
     }
 
+    // called right after the stock is generated, which records whether exclusions changed a named card in it
     public void setRewardData(Array<Reward> data) {
         rewardData = data;
+        namedCardsChanged = RewardData.takeRewardChangedByExclusions();
     }
 
     /**
@@ -358,7 +378,7 @@ public class ShopActor extends MapActor {
             for (RewardData rdata : new Array.ArrayIterator<>(shopData.rewards)) {
                 generated.addAll(rdata.generate(false, false));
             }
-            rewardData = generated;
+            setRewardData(generated);
         }
         return rewardData;
     }

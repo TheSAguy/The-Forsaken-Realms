@@ -197,6 +197,22 @@ public class Reward {
         return deck;
     }
 
+    /** Round 1104: tags this reward's deck, if it has one, without building a deferred pack (round 773) - the tag is
+     *  added when the pack is first built. Upstream #13079 tagged through getDeck(), which would build it. */
+    public synchronized void tagDeck(String tag) {
+        if (deck != null) {
+            deck.getTags().add(tag);
+        } else if (deckSource != null) {
+            java.util.function.Supplier<Deck> source = deckSource;
+            deckSource = () -> {
+                Deck built = source.get();
+                if (built != null)
+                    built.getTags().add(tag);
+                return built;
+            };
+        }
+    }
+
     // TFR round 773 (follow-up): a colored booster's contents come from the unseeded MyRandom and draw nothing from the
     // world RNG, so a shop can hold the pack unbuilt until the shop screen first shows it (New Avalon's booster shop: 1264 ms).
     private java.util.function.Supplier<Deck> deckSource;

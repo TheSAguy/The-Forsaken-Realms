@@ -69,6 +69,7 @@ forge-gui-mobile-dev/res
 forge-gui-mobile-dev/testAssets
 
 forge-gui/res/cardsfolder/*.bat
+forge-gui/res/cardsfolder/cardsfolder.zip
 
 # Generated changelog file
 forge-gui/release-files/CHANGES.txt
@@ -128,3 +129,7 @@ dev-tools/**/*.class
 *.orig
 # Round 698: the log-sharing Discord webhook - written by the packager / Android release steps, never committed.
 forge-gui/res/adventure/The Forsaken Realms/log_share.txt
+
+# iOS pipeline work dirs and JvmDowngrader cache
+/tmp/
+/.jvmdg/

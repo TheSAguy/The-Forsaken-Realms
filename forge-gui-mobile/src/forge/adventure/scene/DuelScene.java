@@ -23,6 +23,7 @@ import forge.adventure.stage.IAfterMatch;
 import forge.adventure.stage.MapStage;
 import forge.adventure.pointofintrest.PointOfInterestChanges;
 import forge.adventure.util.AdventureEventController;
+import forge.adventure.util.CardUtil;
 import forge.adventure.util.ColorReputation;
 import forge.adventure.util.Config;
 import forge.adventure.util.Current;
@@ -33,6 +34,7 @@ import forge.adventure.world.WorldSave;
 import forge.adventure.util.Reward;
 import forge.assets.FBufferedImage;
 import forge.assets.FSkin;
+import forge.card.CardDb;
 import forge.card.ColorSet;
 import forge.deck.*;
 import forge.game.card.CardView;
@@ -198,6 +200,7 @@ public class DuelScene extends ForgeScene {
             System.out.println("[TFR-Draw] the duel ended in a draw" + (drawReason == null ? "" : " (" + drawReason + ")")
                     + " - nothing won or lost");
         List<PaperCard> anteWonCards = Collections.emptyList();
+        boolean anteChangedByExclusions = false;
         List<PaperCard> anteLostCards = Collections.emptyList();
         anteRemovals.clear();
         try {
@@ -283,6 +286,7 @@ public class DuelScene extends ForgeScene {
                     System.out.println("[TFR-AnteResult] match won: " + keptOnWin + " lost-game card(s) kept, "
                             + anteResult.wonCards.size() + " won card(s) taken");
                 if (eventData != null) {
+                    anteWonCards = new ArrayList<>(anteResult.wonCards);
                     //In an event. Apply the ante result to the current event deck.
                     eventData.registeredDeck.getOrCreate(DeckSection.Sideboard).add(anteResult.wonCards);
                     if(eventData.rewardDeck != null)
@@ -299,7 +303,13 @@ public class DuelScene extends ForgeScene {
                     List<PaperCard> allowedWins = withoutBannedAnteWins(anteResult.wonCards, Current.latestDeck());
                     anteResult.wonCards.clear();
                     anteResult.wonCards.addAll(allowedWins);
-                    for (PaperCard card : anteResult.wonCards) {
+                    // Round 1104 (upstream #13079): then the player's Excluded Sets, with a notice when they change a card
+                    List<PaperCard> won = anteResult.wonCards;
+                    anteWonCards = enemy != null && enemy.ignoreExcludedSets
+                            ? CardDb.withExclusionsLifted(() -> CardUtil.withAllowedPrints(won))
+                            : CardUtil.withAllowedPrints(won);
+                    anteChangedByExclusions = CardUtil.droppedOrMoved(won, anteWonCards);
+                    for (PaperCard card : anteWonCards) {
                         Current.player().addCard(card);
                     }
                     for (java.util.Iterator<PaperCard> it = anteResult.lostCards.iterator(); it.hasNext(); ) {
@@ -313,7 +323,6 @@ public class DuelScene extends ForgeScene {
                             anteRemovals.add(removal);
                     }
                 }
-                anteWonCards = new ArrayList<>(anteResult.wonCards);
                 anteLostCards = new ArrayList<>(anteResult.lostCards);
             }
         } catch (Exception e) {
@@ -341,7 +350,7 @@ public class DuelScene extends ForgeScene {
         // Round 735: the match is decided - a quit in the dialogs below, before afterGameEnd records it, is judged by this.
         forge.adventure.util.ReloadJab.onMatchDecided(finalWinner, drawn);
         boolean isBossLoss = (chaosBattle || showMessages) && !finalWinner && !drawn;
-        boolean hasAnteResults = !anteWonCards.isEmpty() || !anteLostCards.isEmpty();
+        boolean hasAnteResults = !anteWonCards.isEmpty() || !anteLostCards.isEmpty() || anteChangedByExclusions;
         // Diagnostic (2026-08-21 user report: "lost in a dungeon and got kicked out without the
         // opportunity to buy back my ante" while the same flow worked on the overworld) - one
         // line per duel end with everything the popup decision depends on, so the next
@@ -395,6 +404,12 @@ public class DuelScene extends ForgeScene {
             afterAnte = exitChain;
         }
 
+        if (anteChangedByExclusions) {
+            Runnable next = afterAnte;
+            afterAnte = () -> FThreads.invokeInEdtNowOrLater(() -> FOptionPane.showMessageDialog(
+                    Forge.getLocalizer().getMessage("lblRewardsChangedByExclusions"),
+                    Forge.getLocalizer().getMessage("lblExcludedSets"), null, result -> next.run()));
+        }
         if (hasAnteResults) {
             showAnteResults(anteWonCards, anteLostCards, afterAnte);
         } else {
@@ -1636,6 +1651,11 @@ public class DuelScene extends ForgeScene {
             forge.adventure.util.DuelHeartbeat.stop();
         MatchController.instance.setGameView(hostedMatch.getGameView());
         boolean showMessages = enemy.getData().boss || (enemy.getData().copyPlayerDeck && Current.player().isUsingCustomDeck());
+        // the dungeon or plane already said so when it lifts the exclusions itself
+        boolean enemyNotice = enemy.ignoreExcludedSets && !CardDb.areExclusionsLifted()
+                && FModel.getMagicDb().getCommonCards().hasPrintExclusion();
+        Runnable showEnemyNotice = () -> FOptionPane.showMessageDialog(localizer.getMessage("lblEnemyIgnoresExcludedSets"),
+                localizer.getMessage("lblExcludedSets"));
         LoadingOverlay matchOverlay;
         if (winStreakNote != null && !(chaosBattle || showMessages || isDeckMissing)) {
             // Round 404: an ordinary duel with an enemy on a win streak - its own notice, the boss dialog's shape.
@@ -1646,7 +1666,11 @@ public class DuelScene extends ForgeScene {
                     bossDialogue.show())), false, true);
         } else if (chaosBattle || showMessages || isDeckMissing) {
             final FBufferedImage fb = getFBEnemyAvatar();
-            final Runnable introDone = () -> MatchController.setIntroShowing(false);
+            final Runnable introDone = () -> {
+                MatchController.setIntroShowing(false);
+                if (enemyNotice)
+                    showEnemyNotice.run();
+            };
             String Intro = enemy.getBossIntro();
             if (Intro != null && winStreakNote != null)
                 Intro = Intro + "\n\n" + winStreakNote; // round 404: a boss on a win streak says both
@@ -1666,6 +1690,8 @@ public class DuelScene extends ForgeScene {
             }
             matchOverlay = new LoadingOverlay(() -> FThreads.delayInEDT(300, () -> FThreads.invokeInEdtNowOrLater(() ->
                     bossDialogue.show())), false, true);
+        } else if (enemyNotice) {
+            matchOverlay = new LoadingOverlay(() -> FThreads.delayInEDT(300, showEnemyNotice), false, true);
         } else {
             matchOverlay = new LoadingOverlay(null);
         }
@@ -2173,7 +2199,7 @@ public class DuelScene extends ForgeScene {
      * of these dialogs is built. Round 289 removed the dispose() calls that would have blanked it instead.
      */
     private FBufferedImage getFBEnemyAvatar() {
-        enemyAvatar.clear();
+        enemyAvatar.clear(); // Force a redraw of cached profile image
         return enemyAvatar;
     }
 }

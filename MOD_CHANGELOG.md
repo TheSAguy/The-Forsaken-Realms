@@ -14264,6 +14264,111 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1104: the engine to the 11.28 daily (upstream `6c75e33a404`, Forge 2.0.17-SNAPSHOT); Excluded Sets on TFR's plane (2026-11-28)
+
+The user: "I've updated base Forge. Can you please update to the latest version. (E:\GAMES\Forge_2)". 52 first-parent
+commits, 453 files since round 1096's `6a8f0ad6601` (#13031 to #13111). Merged on the branch `engine-merge-1104` in the
+worktree `C:\CLAUDE\PROJECTS\TFR1\merge-1104`. Conflicts, impact and the AI checks:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1104\conflicts.md`.
+
+- **Matched**: BASE_INSTALL's `CHANGES.txt` is headed by #13111 (`6c75e33a404`), the jar manifest says
+  `2.0.17-SNAPSHOT-11.28`, `build.txt` 2026-11-28 18:15:25. The install jar holds #13111's
+  `AiPlayDecision.WouldBeRecast` and `ComputerUtilCost.checkExileFromHandCost`, which its parent `4d1c49dfb09` lacks.
+  `6c75e33a404` was upstream's tip after a fresh fetch, so the next merge starts after it.
+- **The version stays 2.0.17-SNAPSHOT** (same jar name). `engineBuildVersion` `2.0.17-SNAPSHOT-11.28`, so the version
+  backup runs once on the first launch and the packager's BASE_INSTALL check passes without `--allow-base-mismatch`.
+- **Upstream brought**:
+  - **Excluded Sets** (#12388, #13079): the player's list of sets and tags to leave out (Universes Beyond, Digital,
+    Rebalanced, Funny), honored by Adventure in the card pool, rewards, shops, loot, packs, ante, the starter deck and
+    events. It replaces Adventure's "Exclude Alchemy variants" (a ticked box carries over as the Rebalanced tag) and
+    Forge's "Enable Non-Legal Cards" (a `false` carries over as the Funny tag).
+  - **AI**: #13111's report scenarios (attacks, ChangeZone, TokenAi, DamageDeal, an exile-from-hand cost check),
+    mulligans (#13098), Flat MC rollout fixes (#13087), Fireball (#13082), Griselbrand (#13081), combo sequencing
+    (#13004), #13034, counter distribution (#13025), Meekstone (#13083).
+  - **Rules and prompts**: Dawnbreak Reclaimer, peek counts, Whippoorwill, no stray shuffles, "Draw N" cost prompts,
+    untap and zone-change prompts that say what and how many, the SacEachValid and game-end layout crashes, card fixes.
+  - **Mobile and Adventure**: the click-to-skip fix on scrolled dialog text (#13089, the bug round 1096 fixed in TFR),
+    map-object dialogs that issue quests (#12679), the Flashback tab cast (#12969), an image-load failure dialog
+    (#13044), small-image scaling (#13053), Android original texture quality (#13035).
+  - **Dormant in TFR**: Rogue Commander's mobile port and fixes, Shandalar's Arzakon boss (#12679, Shandalar's own
+    maps and world data), Realm of Legends tweaks, `ignoreExcludedSets` place flags (TFR's data sets none), CI and iOS.
+
+### The user's choice: Excluded Sets on TFR's plane
+
+Asked before choosing (the rule for a conflict that forces a choice); the user: "Yes, take it". Settings shows "Excluded
+Sets" where "Exclude Alchemy variants" was; "Enable Non-Legal Cards" is gone. The list starts empty. TFR's own reward
+paths use upstream's check (`CardUtil.allowedPrint`): round 699's named-card substitutes, round 2026-08-15's unique
+shop picks and union cards, `generateCards`' `finishCandidate` (race-edition and starter decks go through it), round
+773's deferred packs (tagged through a new `Reward.tagDeck` that does not build them early), and town shop slots.
+TFR's "Allow digital-only cards" (round 410) is unchanged. When a custom difficulty runs, a mid-run change also reaches
+the plane's own edition lists. Saves: no format change.
+
+### Decided by the main thread overnight (the user away)
+
+Upstream #12679 makes a map-object dialog's `issueQuest` give the quest; before, it did nothing there. TFR's
+`maps/map/main_story_explore/library_of_varsil_3.tmx` (the Sliver report) would now hand out quest 34, a stock
+placeholder that says it gives no reward. The `{"issueQuest":34}` is removed from TFR's copy, so the report reads as it
+did. The three other TFR map dialogs with `issueQuest` hold `""` (checked with
+`grep -rhoE 'issueQuest&quot;: *[^,}]{0,20}' "forge-gui/res/adventure/The Forsaken Realms/maps"`).
+
+### The conflicts
+
+Twenty text conflicts, none more from the compile; one user choice (above).
+
+| File / feature | Upstream changed | Kept vs took | Impact |
+|---|---|---|---|
+| `RewardData`, `CardUtil`, `Reward` (#12388/#13079) | Pools with and without exclusions, allowed-print steps, a named-card resolver, a reward-changed notice | **Both, on TFR's code**: TFR's named-card, union, dedup and deferred-pack paths kept, each ending in `allowedPrint`; upstream's pools, flag and deck steps taken; upstream's `resolveNamedCard` not taken | With exclusions set, an excluded print is swapped or replaced by a like card, with a notice; none set, no change |
+| `Config` (#12388/#13079) | The player's whole-set exclusions join the plane's edition lists; the Alchemy migration | **Both**: round 410's digital-only fold and the content-filter tables first; custom-difficulty copies (round 825) get the change too | As above |
+| `SettingsScene` | The Excluded Sets row; "Enable Non-Legal Cards" removed | Took upstream's row in the Alchemy box's place; TFR's rows kept | The user's choice |
+| `MapStage`, `ShopActor` | Re-pick a shop that would sell nothing; a once-a-session shop notice | Both, on round 971's `slotRandom` and TFR's economy switch; pinned slots keep their shop | With exclusions set |
+| `DuelScene` | Ante wins through the exclusions, with a notice | Both, after round 775's ban swap; rounds 777/735 kept | With exclusions set |
+| `StaticData` | A second print-sheet set | Built under round 985's lock | None |
+| `MapDialog` (#13089) | Upstream's click-to-skip fix | **Took it; round 1096's `skipTyping` retired** | None |
+| `UIScene` | Wrapped labels at 60% width | Kept TFR's 2026-09-01 measure-then-wrap | None |
+| `StartScene`, `TileMapScene`, `GameScene`, `RewardScene`, `AdventurePlayer`, `GameStage`, `Forge`, `EnemySprite`, `.gitignore`, `en-US.properties` | Lift and notice lines, an image-failure dialog, frame-cache clear, strings | Both | None on TFR's plane |
+
+**Line survival.** Of the 13,650 lines TFR added since `6a8f0ad6601` in the 56 files both sides changed, 26 are not in
+the merged files, all deliberate (rewritten in the resolutions above, TFR's Non-Legal checkbox, round 1096's
+`skipTyping`; `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\line-survival.txt`). Every stock AI hook is intact.
+
+### The AI checks
+
+- `TfrAiPuzzleTest` at off, lite and max, rules on and off: 182 lines, all `ok` (no RULES ON FAILS, no RULES OFF
+  FAILS, no RETIRE?). Every TFR rule is still live. `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\tfr-ai-puzzles.txt`.
+- The AI regression gate (the agent game's previous package against the merged build, 400 games each, 45 min at 4
+  JVMs beside TFR 2's builds): **GATE FAIL on two Flat MC veto kinds and nothing else**
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1104\gate-report.md`). The same 400 games on both, no draws, no capped games, 18.1
+  vs 18.3 turns; no 999-pass loop; no new exception kind (the stock `checkRemoveCounterCost` NPE, 101 -> 951 traces in
+  3 -> 4 games, a warning); holds 38 -> 45 (limit 85).
+  - `held-for-loop@list` 13.2 -> 31.2 per 100 games (limit 26.6): Kessig Wolf Run held by `RampPlan.wolfRunWaits`
+    (#12972, already in the base) and re-vetoed at every stop, 2 games on each build (48 -> 123 lines). The guard did
+    not change; round 1096's A/A run measured swings this size.
+  - `gift-exceeds-target@discovery` 26.8 -> 60.5 (limit 43.4): Angelic Ascension, Pongify, Stroke of Midnight, Rapid
+    Hybridization and Resculpt declined on a low-value target, about 12 games against 7. The guard did not change;
+    upstream's Flat MC rollout and discovery changes (#13087, #13004, #13034) put these cards before it more often.
+    Probably partly real: the AI makes those plays a little less often on weak targets.
+  - Judged not a regression (both are the AI passing on a weak play); reported to the user before packaging.
+
+### Tests
+
+- Maven: compile, test-compile and the shipping jar (rebuilt after the last `.java` edit): exit 0. The full suite
+  (`-pl forge-gui-mobile,forge-gui-desktop -am test`): forge-game 32, forge-gui 29, forge-gui-mobile 322,
+  forge-gui-desktop 3551 (13 skipped). Two failures, one the merge's: `RegexAndroidSafeTest`'s allow-list held round
+  1096's text of `TextHelper`'s Rogue markers, which upstream #13099 escaped; the allow-list now holds the reworked
+  pattern (a bare `]`, literal to ICU). `DuelPrimerTest.reasonWordForEachLoss` fails on `main` too (stale since 1068).
+- **A silent conflict, found by the agent check:** with Universes Beyond excluded, entering Port Rachkham threw an NPE
+  in round 693's `EconomyBuildings.shopStock` and the town could not load. Upstream #13079's `getPrinting` returns null
+  for a card whose prints in a reward's editions are all excluded, and `CardUtil.getPredicateResult` added that null;
+  TFR counts names from that list in eight places. `getPredicateResult` now leaves such a card out. After it the town
+  loads and its shop opens, 0 exceptions.
+- **Agent check** on a test copy packaged from the branch (`C:\CLAUDE\PROJECTS\TFR1\agent-r1104`, log sharing off,
+  shots and logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\`): the start screen reads `v2.0.17-SNAPSHOT-11.28 | TFR v1.30
+  - 11.19` and the version backup ran once with its notice; Settings shows "Excluded Sets [0]" and its picker opens; 14
+  duels (6 won), every auto-battled one at 50x; round 1097's undo probe all PASS (the gold "Undo (2)" after two Shocks
+  at your own creature, two steps back, then hidden); round 1103's week-1 Concede confirm; Homarid Island (round 1102's
+  cave) entered; two dungeons entered and looted; Port Rachkham's shop open, with and without Universes Beyond
+  excluded; 0 exceptions on the fixed jar.
+
 ## Round 1102: a place's whole icon is its entrance, and a rock hidden under the icon no longer stops the walk in (2026-11-28)
 
 Vr01 on Discord (2026-11-25, in TFR 2): "In this place the cavern needs to be enter backward" - a cave on Homarid Island

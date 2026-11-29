@@ -6,6 +6,7 @@ import forge.card.CardRarity;
 import forge.card.CardRules;
 import forge.card.PrintSheet;
 import forge.item.*;
+import forge.item.generation.BoosterGenerator;
 import forge.token.TokenDb;
 import forge.util.FileUtil;
 import forge.util.ImageUtil;
@@ -38,8 +39,6 @@ public class StaticData {
     private final CardDb variantCards;
     private final TokenDb allTokens;
     private final CardEdition.Collection editions;
-    private final Set<String> funnyCards = new HashSet<>();
-    private final Set<String> filtered = new HashSet<>();
     private final Map<String, CardRules> regularRules = new ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String, CardRules> variantRules = new ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Set<String> placeholderFacesInProgress = new HashSet<>();
@@ -61,7 +60,6 @@ public class StaticData {
 
     private boolean allowCustomCardsInDecksConformance;
     private boolean enableSmartCardArtSelection;
-    private boolean loadNonLegalCards;
     private final boolean enableUnknownCards;
 
     private boolean sourceImageForClone;
@@ -73,55 +71,41 @@ public class StaticData {
     private IStorage<FatPack.Template> fatPacks;
     private IStorage<BoosterBox.Template> boosterBoxes;
     // TFR round 985: volatile + printSheetsLock, so a warm-up thread and the GL thread never both build the sheets
-    // and neither reads a half-built storage. See getPrintSheets().
-    private volatile IStorage<PrintSheet> printSheets;
+    // and neither reads a half-built storage. See getPrintSheets(). Round 1104: upstream's second set
+    // (printSheetsWithHidden, for content that lifts the player's exclusions) is built under the same lock.
+    private volatile IStorage<PrintSheet> printSheets, printSheetsWithHidden;
     private final Object printSheetsLock = new Object();
     private final Map<String, List<String>> setLookup = new HashMap<>();
 
     private static StaticData lastInstance = null;
 
-    public StaticData(CardStorageReader cardReader, CardStorageReader customCardReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String cardArtPreference, boolean enableUnknownCards, boolean loadNonLegalCards) {
-        this(cardReader, null, customCardReader, null, editionFolder, customEditionsFolder, blockDataFolder, "", cardArtPreference, enableUnknownCards, loadNonLegalCards, false, false, null);
+    public StaticData(CardStorageReader cardReader, CardStorageReader customCardReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String cardArtPreference, boolean enableUnknownCards) {
+        this(cardReader, null, customCardReader, null, editionFolder, customEditionsFolder, blockDataFolder, "", cardArtPreference, enableUnknownCards, false, false, null, null);
     }
-    public StaticData(CardStorageReader cardReader, CardStorageReader tokenReader, CardStorageReader customCardReader, CardStorageReader customTokenReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String setLookupFolder, String cardArtPreference, boolean enableUnknownCards, boolean loadNonLegalCards, boolean allowCustomCardsInDecksConformance, boolean enableSmartCardArtSelection) {
-        this(cardReader, tokenReader, customCardReader, customTokenReader, editionFolder, customEditionsFolder, blockDataFolder, setLookupFolder, cardArtPreference, enableUnknownCards, loadNonLegalCards, allowCustomCardsInDecksConformance, enableSmartCardArtSelection, null);
+    public StaticData(CardStorageReader cardReader, CardStorageReader tokenReader, CardStorageReader customCardReader, CardStorageReader customTokenReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String setLookupFolder, String cardArtPreference, boolean enableUnknownCards, boolean allowCustomCardsInDecksConformance, boolean enableSmartCardArtSelection) {
+        this(cardReader, tokenReader, customCardReader, customTokenReader, editionFolder, customEditionsFolder, blockDataFolder, setLookupFolder, cardArtPreference, enableUnknownCards, allowCustomCardsInDecksConformance, enableSmartCardArtSelection, null, null);
     }
-    public StaticData(CardStorageReader cardReader, CardStorageReader tokenReader, CardStorageReader customCardReader, CardStorageReader customTokenReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String setLookupFolder, String cardArtPreference, boolean enableUnknownCards, boolean loadNonLegalCards, boolean allowCustomCardsInDecksConformance, boolean enableSmartCardArtSelection, BiPredicate<String, String> preferredLanguageAvailability) {
+    public StaticData(CardStorageReader cardReader, CardStorageReader tokenReader, CardStorageReader customCardReader, CardStorageReader customTokenReader, String editionFolder, String customEditionsFolder, String blockDataFolder, String setLookupFolder, String cardArtPreference, boolean enableUnknownCards, boolean allowCustomCardsInDecksConformance, boolean enableSmartCardArtSelection, BiPredicate<String, String> preferredLanguageAvailability, BiPredicate<CardEdition, String> printExclusion) {
         this.cardReader = cardReader;
         this.customCardReader = customCardReader;
         this.tokenReader = tokenReader;
         this.editions = new CardEdition.Collection(new CardEdition.Reader(new File(editionFolder)));
+        editions.loadPrintTags(new File(blockDataFolder, "printtags.txt"));
         this.blockDataFolder = blockDataFolder;
         this.allowCustomCardsInDecksConformance = allowCustomCardsInDecksConformance;
         this.enableSmartCardArtSelection = enableSmartCardArtSelection;
-        this.loadNonLegalCards = loadNonLegalCards;
         this.enableUnknownCards = enableUnknownCards;
         lastInstance = this;
 
         editions.append(new CardEdition.Collection(new CardEdition.Reader(new File(customEditionsFolder), true)));
+        // a player's own tags sit beside their custom editions, so they survive updates and can tag those editions
+        editions.loadPrintTags(new File(new File(customEditionsFolder).getParentFile(), "printtags.txt"));
 
         {
-            if (!loadNonLegalCards) {
-                for (CardEdition e : editions) {
-                    if (e.getType() == CardEdition.Type.FUNNY || e.getBorderColor() == CardEdition.BorderColor.SILVER) {
-                        List<CardEdition.EditionEntry> eternalCards = e.getFunnyEternalCards();
-
-                        for (CardEdition.EditionEntry cis : e.getAllCardsInSet()) {
-                            if (eternalCards.contains(cis))
-                                continue;
-                            funnyCards.add(cis.name());
-                        }
-                    }
-                }
-            }
-
             for (CardRules card : cardReader.loadCards()) {
                 if (null == card) continue;
 
                 final String cardName = card.getPreInitName();
-
-                if (!loadNonLegalCards && funnyCards.contains(cardName) && !card.getType().isBasicLand())
-                    filtered.add(cardName);
 
                 if (card.isVariant()) {
                     variantRules.put(cardName, card);
@@ -131,13 +115,15 @@ public class StaticData {
             }
             loadCustomCards();
 
-            commonCards = new CardDb(regularRules, editions, filtered);
-            variantCards = new CardDb(variantRules, editions, filtered);
+            commonCards = new CardDb(regularRules, editions);
+            variantCards = new CardDb(variantRules, editions);
 
             commonCards.setCardArtPreference(cardArtPreference);
             variantCards.setCardArtPreference(cardArtPreference);
             commonCards.setPreferredLanguageAvailability(preferredLanguageAvailability);
             variantCards.setPreferredLanguageAvailability(preferredLanguageAvailability);
+            commonCards.setPrintExclusion(printExclusion);
+            variantCards.setPrintExclusion(printExclusion);
 
             //must initialize after establish field values for the sake of card image logic
             commonCards.initialize(false, false, enableUnknownCards);
@@ -306,9 +292,6 @@ public class StaticData {
         if (commonCards.getRules(cardName, false) != null || variantCards.getRules(cardName, false) != null) {
             return;
         }
-        if (!loadNonLegalCards && funnyCards.contains(cardName) && !rules.getType().isBasicLand()) {
-            filtered.add(cardName);
-        }
         if (rules.isVariant()) {
             variantCards.loadCard(cardName, null, rules);
         } else {
@@ -342,7 +325,6 @@ public class StaticData {
             commonCards.clearLoadedCards();
             variantCards.clearLoadedCards();
             missingLazyCards.clear();
-            filtered.clear();
             allCardsLoaded = false;
             if (customCardReader != null) {
                 lazyLoadDepth++;
@@ -412,9 +394,6 @@ public class StaticData {
                     placeholderFacesInProgress.remove(faceName);
                 }
             }
-        }
-        if (!loadNonLegalCards && funnyCards.contains(rules.getPreInitName()) && !rules.getType().isBasicLand()) {
-            filtered.add(rules.getPreInitName());
         }
         if (rules.isVariant()) {
             variantCards.loadCard(cardName, setCode, rules);
@@ -573,6 +552,17 @@ public class StaticData {
         // TFR round 985 (logs-1108 P3-9): built once, under a lock. Adventure warms this on a background thread after a
         // load; a booster asked for meanwhile waits for that build instead of starting a second one. The build only
         // reads text files and the (already loaded) card database - no GL state.
+        // a sheet leaves out the cards hidden when it is built, so content that lifts exclusions keeps its own sheets
+        if (CardDb.areExclusionsLifted()) {
+            IStorage<PrintSheet> hidden = printSheetsWithHidden;
+            if (hidden != null)
+                return hidden;
+            synchronized (printSheetsLock) {
+                if (printSheetsWithHidden == null)
+                    printSheetsWithHidden = PrintSheet.initializePrintSheets(new File(blockDataFolder, "printsheets.txt"), getEditions());
+                return printSheetsWithHidden;
+            }
+        }
         IStorage<PrintSheet> sheets = printSheets;
         if (sheets != null)
             return sheets;
@@ -864,7 +854,7 @@ public class StaticData {
             legal = (Predicate<PaperCard>) commonCards.isLegal(allowedSetCodes);
         List<PaperCard> candidates = new ArrayList<>();
         for (PaperCard pc : commonCards.getAllCardsNoAlt(card.getName())) {
-            if (pc.getRarity() == CardRarity.Special)
+            if (pc.getRarity() == CardRarity.Special || commonCards.isPrintExcluded(pc))
                 continue;
             CardEdition ed = editions.get(pc.getEdition());
             if (ed == null || ed.getDate() == null || (border != null && ed.getBorderColor() != border))
@@ -981,6 +971,11 @@ public class StaticData {
         Predicate<PaperCard> filter = null;
         if (allowedSetCodes != null && !allowedSetCodes.isEmpty())
             filter = (Predicate<PaperCard>) this.commonCards.isLegal(allowedSetCodes);
+        if (commonCards.hasPrintExclusion()) {
+            // no fallback here: without an allowed alternative the deck keeps the print it already has
+            Predicate<PaperCard> allowed = pc -> !commonCards.isPrintExcluded(pc);
+            filter = filter == null ? allowed : filter.and(allowed);
+        }
 
         CardDb.CardArtPreference userPreference = this.commonCards.getCardArtPreference();
         if (userPreference.blackBorderOnly) {
@@ -1239,7 +1234,6 @@ public class StaticData {
                             }
                             if (cp == null) {
                                 if (isFunny) return;
-                                if (!loadNonLegalCards && CardEdition.Type.FUNNY.equals(e.getType())) return;
                                 EDITION_Q.add(e.getCode() + "_" + e.getName());
                                 CNI_Q.add(e.getCode() + "_" + c + "\n");
                                 return;
@@ -1408,6 +1402,37 @@ public class StaticData {
     public void setPreferredLanguageAvailability(BiPredicate<String, String> availability) {
         this.commonCards.setPreferredLanguageAvailability(availability);
         this.variantCards.setPreferredLanguageAvailability(availability);
+    }
+
+    public void setPrintExclusion(BiPredicate<CardEdition, String> exclusion) {
+        this.commonCards.setPrintExclusion(exclusion);
+        this.variantCards.setPrintExclusion(exclusion);
+    }
+
+    /** Hides every card whose prints all match the test from the card pools. A card is still found by name. */
+    public void setHiddenPrints(BiPredicate<CardEdition, String> hidden) {
+        Set<String> cardNames = new HashSet<>();
+        if (hidden != null) {
+            Set<String> keptNames = new HashSet<>();
+            for (CardEdition edition : editions) {
+                for (CardEdition.EditionEntry entry : edition.getAllCardsInSet()) {
+                    (hidden.test(edition, entry.collectorNumber()) ? cardNames : keptNames).add(entry.name());
+                }
+            }
+            // a card with a print outside the test stays, as sets tagged whole also hold ordinary cards
+            cardNames.removeAll(keptNames);
+        }
+        this.commonCards.setHiddenCards(cardNames);
+        this.variantCards.setHiddenCards(cardNames);
+        // print sheets are built once, so they are rebuilt without the hidden cards
+        synchronized (printSheetsLock) { // TFR round 1104: round 985's lock, so a warm-up build cannot put the old set back
+            printSheets = null;
+        }
+        BoosterGenerator.clearCachedSheets();
+    }
+
+    public boolean isHidden(PaperCard card) {
+        return commonCards.isHidden(card);
     }
 
     public boolean isEnabledCardArtSmartSelection() {

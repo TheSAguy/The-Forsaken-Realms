@@ -1,8 +1,10 @@
 package forge.adventure.scene;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.github.tommyettinger.textra.TextraButton;
 import com.github.tommyettinger.textra.TextraLabel;
@@ -468,14 +470,18 @@ public class SettingsScene extends UIScene {
                 Config.instance().saveSettings();
             }
         });
-        addSettingField(localizer.getMessage("lblExcludeAlchemyVariants"), Config.instance().getSettingData().excludeAlchemyVariants, new ChangeListener() {
+        TextraButton excludedSets = Controls.newTextButton(String.valueOf(FModel.getExcludedEditionCodes().size()));
+        excludedSets.addListener(new ClickListener() {
             @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                Config.instance().getSettingData().excludeAlchemyVariants = ((CheckBox) actor).isChecked();
-                Config.instance().saveSettings();
-                RewardData.invalidateCardPool();
+            public void clicked(InputEvent event, float x, float y) {
+                Forge.switchScene(ExcludedSetsScene.getInstance(
+                    () -> excludedSets.setText(String.valueOf(FModel.getExcludedEditionCodes().size()))));
             }
         });
+        // Round 1104 (upstream #12388/#13079): Excluded Sets takes the place of "Exclude Alchemy variants" (a ticked box
+        // became the Rebalanced tag) and of "Enable Non-Legal Cards" (now the Un-cards tag).
+        addLabel(localizer.getMessage("lblExcludedSets"));
+        settingGroup.add(excludedSets).align(Align.right).pad(2);
         // Round 410: MTG Arena's digital-only sets (config.json digitalOnlyEditions) - the card pools read them once at
         // startup, so this offers the restart, like the unknown/non-legal card options below.
         addSettingField(localizer.getMessage("lblAllowDigitalOnlyCards") + " (" + localizer.getMessage("lblRestartRequired") + ")",
@@ -518,8 +524,6 @@ public class SettingsScene extends UIScene {
         });
         addCheckBox(localizer.getMessage("lblEnableUnknownCards") + " (" +
             localizer.getMessage("lblRestartRequired") + ")", ForgePreferences.FPref.UI_LOAD_UNKNOWN_CARDS, this::restartForge);
-        addCheckBox(localizer.getMessage("lblEnableNonLegalCards") + " (" +
-            localizer.getMessage("lblRestartRequired") + ")", ForgePreferences.FPref.UI_LOAD_NONLEGAL_CARDS, this::restartForge);
         // Round 703 (the user: "if this has no effect, let's remove it from the settings page"): a plane with
         // disableGeneticDeckOverrides never swaps an enemy's deck (EnemyData.generateDeck), so this choice does nothing there.
         if (!Config.instance().getConfigData().disableGeneticDeckOverrides)

@@ -183,7 +183,7 @@
          {&quot;name&quot;: &quot;(Put down the report)&quot;},
          {
             &quot;name&quot;: &quot;Perhaps it's still there? Let's make a note of the location.&quot;, 
-            &quot;action&quot;: [{&quot;deleteMapObject&quot;:-1}, {&quot;issueQuest&quot;:34}],
+            &quot;action&quot;: [{&quot;deleteMapObject&quot;:-1}],
             &quot;text&quot;: &quot;You mark of the location of the Skep on your own map in case you decide to investigate later.&quot;,
             &quot;options&quot;: [{&quot;name&quot;: &quot;(Continue)&quot;}]
          }

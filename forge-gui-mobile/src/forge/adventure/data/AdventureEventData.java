@@ -495,6 +495,10 @@ public class AdventureEventData implements Serializable {
                     filter = filter.and(setPoolFilter);
             }
         }
+        if (Config.instance().appliesUserExclusions()) {
+            Set<String> excluded = Config.instance().getExcludedEditionCodes();
+            filter = filter.and(q -> !excluded.contains(q.getCode()));
+        }
 
         // Progressive Set Unlocks (user spec 2026-08-12): Inn tournaments may only use editions
         // the player has researched/started with, plus the neutral shard. Applied OUTSIDE the

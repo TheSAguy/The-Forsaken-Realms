@@ -1843,6 +1843,10 @@ public class MapStage extends GameStage {
                             if (dialogObject != null && !dialogObject.toString().isEmpty()) {
                                 mob.ignoreGlobalEffect = Boolean.parseBoolean(dialogObject.toString());
                             }
+                            dialogObject = prop.get("ignoreExcludedSets");
+                            if (dialogObject != null && !dialogObject.toString().isEmpty()) {
+                                mob.ignoreExcludedSets = Boolean.parseBoolean(dialogObject.toString());
+                            }
                             dialogObject = prop.get("ignoreBiomeEffect");
                             if (dialogObject != null && !dialogObject.toString().isEmpty()) {
                                 mob.ignoreBiomeEffect = Boolean.parseBoolean(dialogObject.toString());
@@ -2205,6 +2209,17 @@ public class MapStage extends GameStage {
                         if (shops.size == 0) continue;
 
                         ShopData data = shops.get(slotRandom.nextInt(shops.size));
+                        // Round 1104 (upstream #13079): a shop the player's Excluded Sets leave nothing to sell is picked
+                        // again from this slot's other candidates - only on a miss, so every other town keeps its shops; with
+                        // none left the slot stays empty. A pinned slot (the Capitol migration, the shop chooser) keeps its shop.
+                        if (data.sellsOnlyExcludedCards() && changes.getPinnedShopName(id) == null) {
+                            Array<ShopData> allowed = new Array<>();
+                            for (ShopData candidate : new Array.ArrayIterator<>(shops))
+                                if (!candidate.sellsOnlyExcludedCards())
+                                    allowed.add(candidate);
+                            if (allowed.size == 0) continue;
+                            data = allowed.get(slotRandom.nextInt(allowed.size));
+                        }
                         // Round 693: a town that is not the player's never shows a shop its sets cannot stock (a red
                         // Wolf shop on 16 sets with no red wolves) - another from this slot's candidates instead. Own
                         // Random per town and slot (older than round 971's slotRandom, kept so the picks stay).
