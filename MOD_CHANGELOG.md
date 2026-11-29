@@ -14264,6 +14264,47 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1107: the 1.31 release candidate - version 1.31, notes, guide and FAQ; built and tested (2026-11-29)
+
+The user: "Let's do a 1.31 release please." Rounds 1055-1106 on top of v1.30, on the 11.28 daily (round 1104, upstream
+`6c75e33a404`; upstream's 9 newer commits have no installed daily and are not in 1.31). This round bumps the version,
+writes the notes and builds and tests the RC; it pushes nothing. The tag `tfr-v1.31` is made locally on this commit for
+the publish session, which pushes it after the main thread's GO and the user's yes. Checklist and evidence:
+`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.31-rc-checklist.md`; shots, logs and hashes in `C:\CLAUDE\PROJECTS\TFR1\notes\r1107\`.
+
+- **Version**: `config.json` `modVersion` 1.31 / `modVersionDate` 11.29 (`engineBuildVersion` already
+  2.0.17-SNAPSHOT-11.28); `forge-gui-android/pom.xml` `tfr.version` 1.31 / versionCode 13100.
+- **Notes**: `RELEASE_NOTES_v1.31.md` from this file (rounds 1055-1106) and the main thread's checked
+  `C:\CLAUDE\PROJECTS\TFR1\notes\changes-since-1.30.md`; proposed name "Second Chances" (two-step Undo, the save
+  inside dungeons, quest dungeons that stay). Posts: `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.31-posts.md`.
+- **Guide** (`GUIDE.md`, `GUIDE.html` regenerated, `--check` OK): What's New in 1.31 above "Coming from 1.29?"; three
+  passages 1.31 made stale: Undo in Duels (2 steps, twice a turn, the gold button; round 1097), Always Yes (kept with the
+  save, Remove All; round 1105) twice, and "Why did a dungeon disappear" (a quest's dungeon stays; round 1101).
+- **Discord FAQ** (`dev-tools/discord_faq/messages.py`): v1.31, `EDITED` {1, 20, 23}: 1 the header, 20 a quest's dungeon
+  stays, 23 Always Yes is kept with your save; all under 2,000 characters (20: 1,966, 23: 1,973). Paste list
+  `C:\CLAUDE\PROJECTS\TFR1\notes\faq-1.31-edits.md`, copy page `C:\CLAUDE\PROJECTS\TFR1\notes\r1107\faq-1.31.html`.
+- **Built** (`C:\CLAUDE\PROJECTS\TFR1\release\v1.31`), from `29f8be721f6` plus this round's four shipped files
+  (config.json, pom.xml, GUIDE.md, GUIDE.html), which this commit holds byte for byte:
+  - `The-Forsaken-Realms-v1.31.zip` 531,149,059 bytes, SHA-256 `cb2eb2fcd0631546673db5e1c41ff911388f3cd4cfd97e54ee5566da9865f800`;
+  - `forsaken-realms-1.31-signed-aligned.apk` 16,719,782 bytes, SHA-256 `f539619f032ef8616e5da2e87c3be63ac8a7acbf311d2756e1a9429e76febaa2`
+    (versionCode 13100, signer EE:60:39:25);
+  - `assets.zip` 440,111,052 bytes, SHA-256 `a1081cdce7d3730d524e2c9f8568069c26d83a8d4635fba8cec67f5a2d93e09a` (stamp pair
+    2026-11-29 18:07:53, one `mvn` run in `C:\TFR-build` via R:, Maven exit 0 in 3:29; carries `log_share.txt`).
+  Desktop jar Maven exit 0, packager `--zip` exit 0 with `PACKAGE_OK.txt`. Round 792's download prompts ("430MB" /
+  "16MB") are within +2.4% / +4.5%, so `AssetsDownloader` is unchanged.
+- **Secrets**: no webhook URL or bot-token pattern in the tree, the working tree or the 168 commits `origin/master..main`.
+- **RC result: GO**, 19 test checks passed (one partial), 0 failed, 4 not run. Desktop (the zip unzipped fresh): 1.31 on
+  screen, the version backup once from a 1.30 marker and not on the second launch, log sharing No, Excluded Sets in
+  Settings, a town and a working town with shops loaded with Universes Beyond excluded, the in-dungeon auto save after a
+  cave win (502 ms), a cave entered by walking into its icon, the undo probe's four checks PASS, the week-1 Concede words
+  with Keep playing, New Game clearing the yields, the duel pages, 3 duels at 50x, `errors=0`. Android (LDPlayer, the
+  signed APK with log sharing No, over 1.30): assets from the local zip, 1.31 on screen, the version backup "last
+  backed-up TFR 1.30", a save written by 1.30 loaded, save and load; the device data restored md5-identical. Not run:
+  quest-dungeon persistence, the Inn walk-out, Excluded Sets and a duel on Android (no 50x on the signed APK).
+- **Not blocking**: the LDPlayer device's shell-owned data files (earlier RC restores) made 1.30's own version backup
+  fail there until the marker was removed - a test-device artifact; the undo probe took its first Shock click as a
+  cancelled cast before passing every check.
+
 ## Round 1106: DuelPrimerTest's loss-reason case follows round 1068's words (2026-11-29)
 
 `DuelPrimerTest.reasonWordForEachLoss` had failed on main since round 1068. The test was stale, not the code: round 1047

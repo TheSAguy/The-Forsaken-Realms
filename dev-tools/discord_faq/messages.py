@@ -1,14 +1,15 @@
 """The Discord FAQ: (topic, short label, message). Each message must stay under Discord's 2,000 characters."""
 
 # The released version the FAQ describes; build_page.py shows it in the page header. One line to change per release.
-FAQ_VERSION = "v1.30"
+FAQ_VERSION = "v1.31"
 
 # What this version changed, by message number: EDITED are edited in place in Discord, ADDED are new topics. Support
 # is always the last message: new topics go before it, and the user reposts Support at the end of the channel.
 # build_page.py tags them. Reset both at the next release.
-# 1.31: nothing changed yet (round 1054's follow-up 2 reset them after 1.30; v1.30's own set was {1, 9, 10, 23}, none
-# ADDED).
-EDITED = set()
+# 1.31 (round 1054's follow-up 2 reset them after 1.30; v1.30's own set was {1, 9, 10, 23}, none ADDED): round 1107
+# edits 1 (the header's version), 20 (a quest's dungeon stays, round 1101) and 23 (Always Yes is kept with the save,
+# round 1105).
+EDITED = {1, 20, 23}
 ADDED = set()
 
 M = []
@@ -395,7 +396,7 @@ M.append(("Challenge Coins", "Coins", r"""**Challenge Coins**
 M.append(("Dungeons, fog and the History replay", "Dungeons & map", r"""**Dungeons and the map**
 
 **Q: Why did a dungeon disappear from my map?**
-**A:** Dungeons and caves rotate. Each one lasts 20-40 in-game days, then vanishes, and a new one opens somewhere else. One also leaves early when:
+**A:** Dungeons and caves rotate. Each one lasts 20-40 in-game days, then a new one opens elsewhere; one an unfinished quest points at stays until the quest ends. One also leaves early when:
 - you clear it out - every enemy and every pickup, on every floor,
 - you lose a duel inside it (a side-quest target gives you 3 tries and 30 extra days; story locations and gauntlets never vanish),
 - you take its loot while its enemies still stand: then it keeps only a quarter of its remaining days.
@@ -463,7 +464,7 @@ M.append(("Achievements, enemy plates, loops and duel settings", "Achievements &
 **Q: Which duel settings are worth knowing?**
 - **How a Duel Works** (Settings, or the duel's Game menu): turns, attacks, blocks, losses. End Turn skips your attack!
 - **Show land drops in duels** (off by default): lands played this turn out of lands allowed, under each player's counts.
-- **Always Yes** for a "you may" trigger like Valakut: open the stack, click the trigger, click it again and tick Always Yes. It holds for the rest of the duel.
+- **Always Yes** for a "you may" trigger like Valakut: open the stack, click the trigger, click it again and tick Always Yes. Your save keeps it.
 - **Keep Mouse in Window** (PC, fullscreen): handy with two monitors.
 - **Disable Notoriety:** see Enemies that adapt to you."""))
 

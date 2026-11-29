@@ -11,7 +11,7 @@ are in the [FAQ](#faq) at the end.
 ## Table of Contents
 
 1. [Introduction](#introduction)
-2. [What's New in 1.30](#whats-new-in-130)
+2. [What's New in 1.31](#whats-new-in-131)
 3. [Starting Out](#starting-out)
 4. [Changes from the Base Game](#changes-from-the-base-game)
 5. [Early Game Advice](#early-game-advice)
@@ -41,10 +41,43 @@ the early game is meant to be a fight.
 *Windows, macOS and Linux launchers all ship (Windows is the tested one), and every release includes an Android
 version - playable, but it gets far less testing than the desktop builds.*
 
-## What's New in 1.30
+## What's New in 1.31
 
-The short version for returning players. Each item links to where the guide covers it in full. Everything in 1.30
+The short version for returning players. Each item links to where the guide covers it in full. Everything in 1.31
 works on your current save.
+
+- **Two-step Undo:** with Undo in Duels on **Single step** (the default), you can now take back 2 steps, twice a turn.
+  A gold **Undo (2)** button shows on the prompt bar whenever a press would undo. Undo no longer vanishes because the
+  music picked its next track. See [Smaller Things Worth Knowing](#smaller-things-worth-knowing).
+- **Saved inside dungeons:** after each won duel and each chest inside a town or dungeon, the game saves on its own.
+  If the game closes (an Android phone killing the app, say), you reload at the entrance with the enemies you beat and
+  the loot you took still gone.
+- **Quest dungeons stay:** a dungeon an unfinished quest points at no longer vanishes, side quests included; a save
+  that already lost one gets it back on load. A third loss at a side quest's dungeon fails the quest with it. A place
+  whose enemies leave when beaten now counts as cleared only once they are beaten (Svyelunite Temple no longer pays its
+  clear bonus at the door). See [Dungeons That Actually Rotate](#dungeons-that-actually-rotate).
+- **Easier entrances:** dungeons, caves and other places (not towns or capitals) are entered by touching any part of
+  their icon, and a rock or lake hidden under an icon no longer stops you from walking in from that side.
+- **Auto-yields kept with your save:** auto-yields and Always Yes / Always No choices now last across duels and
+  sessions in the same game; a New Game or New Game+ starts with none. The duel's **Auto Yields and Triggers** dialog
+  has **Remove All**.
+- **Excluded Sets** (Settings): leave out whole sets or kinds of cards, such as Universes Beyond, from rewards, shops
+  and loot. It replaces "Exclude Alchemy variants" (a ticked box carries over) and "Enable Non-Legal Cards".
+- **Fairer early game:** a won best-of-3 no longer costs the card you anted in the game you lost; a week-1 invasion is
+  led by an Adept at most; in week 1 Concede says what conceding costs (and your ante card, if one is at stake), with
+  a **Keep playing** button.
+- **A smarter AI:** enemies cast payoff creatures such as Young Pyromancer before their spells, cast Tithe, Maelstrom
+  Pulse, Turn to Slag and Eaten by Spiders again, and no longer hold a blocker-only pump as a finisher. Cards the AI
+  could not use (Patriarch's Bidding, Teferi's Protection, Meekstone and a few more) are out of the enemy decks, bar a
+  few signature copies.
+- **New faces:** every race's start-game portraits are new original paintings, and several races have more to pick
+  from. An existing save of some races may show a different face.
+- **Fixes:** an Inn tournament crash after walking out during a round, a quest's timer in the Quest Log, the raid
+  page's **Show Map** button, and the duel help's "Stuck?" page naming the Game button as your layout shows it.
+- **Engine:** Forge's 11.28 build, with more AI and rules fixes; your adventure folder is backed up once on the first
+  launch of 1.31.
+
+Coming from 1.29? This is what 1.30 added. Everything in 1.30 works on your current save.
 
 - **No ante in your first week on Easy and Normal:** duels on days 1-7 risk no cards; ante starts on day 8. Hard and
   Insane play for ante from the first duel, and New Game+ has no grace week. Custom difficulty has a "Weeks without
@@ -2247,16 +2280,18 @@ apply.
   notoriety step, a guard's Power, a restored town. A mage marching on one of your towns is tinted red, on anyone
   else's orange.
 - **Undo in Duels** (Settings, below Card Play Animation Style): **Off**, **Single step** (the default - take back
-  your last action) or **Free** (keep stepping back, one action at a time, until something hidden is revealed - a
-  card drawn, say - or your opponent acts). When a take-back is possible, the prompt's Cancel button reads **Undo**.
+  up to 2 steps, twice a turn) or **Free** (keep stepping back, one action at a time). Either way it stops at anything
+  hidden or random - a card drawn, a shuffle, a coin flip - and when your opponent acts. When a take-back is possible,
+  a gold **Undo (2)** or **Undo (1)** button shows on the prompt bar, beside End Turn.
 - **Show land drops in duels** (Settings, off by default) adds a land cell under each player's zone counts: lands
   played this turn out of lands allowed - **0/1**, then **1/1** once played. Extra drops count too, so a Summer Bloom
   turn reads **1/4** in gold until all four are played. It is dimmed once the drops are spent and on the other
   player's turn. Changed in Settings, it shows from the next duel.
 - **Always Yes for "you may" triggers:** when one of your optional triggers is on the stack (Valakut, the Molten
   Pinnacle, say), open the stack (the stacked-cards icon at the top of the duel screen), click the trigger once to
-  select it, then click it again and tick **Always Yes** (or **Always No**). It holds for the rest of that duel. To undo
-  it: the duel menu (three lines, top left) > **Auto Yields and Triggers** > Remove.
+  select it, then click it again and tick **Always Yes** (or **Always No**). It is kept with your save, for every later
+  duel of that game (a New Game starts with none). To undo it: the duel menu (three lines, top left) > **Auto Yields
+  and Triggers** > Remove, or **Remove All**.
 - **Keep Mouse in Window** (Settings, PC only, off by default) holds the cursor inside the game while it runs
   fullscreen - handy with two monitors. It does nothing in a window.
 - A run is only lost in the three ways listed under [Winning and Losing](#winning-and-losing):
@@ -2362,8 +2397,9 @@ creatures come as usual wherever you are. See [Where the Monsters Come From](#wh
 ### Why did a dungeon disappear from my map?
 
 Dungeons and caves rotate: each lasts 20-40 days, and one leaves early when you clear it (every
-floor, enemies and loot), lose a duel inside it (not a gauntlet), or strip its loot while its enemies still stand. Boss lairs leave only once cleared and come
-back restocked 10-30 days later. See [Dungeons That Actually Rotate](#dungeons-that-actually-rotate).
+floor, enemies and loot), lose a duel inside it (not a gauntlet), or strip its loot while its enemies still stand.
+A dungeon one of your unfinished quests points at stays until the quest is done (three losses at a side quest's
+dungeon fail the quest with it). Boss lairs leave only once cleared and come back restocked 10-30 days later. See [Dungeons That Actually Rotate](#dungeons-that-actually-rotate).
 
 ### Why do monsters have less life early on?
 
@@ -2458,8 +2494,9 @@ somewhere it declines.
 ### Do I have to click Yes for every Valakut trigger?
 
 No. Open the stack (the stacked-cards icon at the top of the duel screen), click the Valakut trigger once to select
-it, then click it again and tick **Always Yes**. It stops asking for the rest of that duel. The same works for any
-"you may" trigger of yours. To undo it: the duel menu (three lines, top left) > **Auto Yields and Triggers** > Remove.
+it, then click it again and tick **Always Yes**. It stops asking, and your save keeps the choice for later duels. The
+same works for any "you may" trigger of yours. To undo it: the duel menu (three lines, top left) > **Auto Yields and
+Triggers** > Remove.
 More in [Smaller Things Worth Knowing](#smaller-things-worth-knowing).
 
 ### Can I play this on Android?

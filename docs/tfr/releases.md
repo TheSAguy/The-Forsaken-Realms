@@ -220,3 +220,30 @@ the round 1049 journal. The Discord FAQ says v1.30 (`EDITED` {1, 9, 10, 23}, not
 The webhook token was checked absent from the unpushed history and the tree before the push. No itch.io upload by the
 session; the user posts the zip and APK. NOTHING is unreleased. Next version: 1.31 / 13100. Next merge from upstream
 after `d9ae6615afc` (its first commit is `2d8fef80a0a`, #12942).
+
+## STATE 2026-11-29: **v1.31 "Second Chances" RC built and tested, GO - awaiting the publish step** (round 1107)
+
+Rounds 1055-1106 on top of v1.30. Nothing pushed; the annotated tag `tfr-v1.31` is LOCAL on round 1107's commit (the
+commit the build's shipped files match; the publish session pushes it to `master` with the tag). Engine = the 11.28 daily
+(upstream `6c75e33a404`, round 1104, Forge 2.0.17-SNAPSHOT) on the matching BASE_INSTALL. `modVersion` 1.31 /
+`modVersionDate` 11.29, Android `tfr.version` 1.31 / versionCode 13100. Proposed name "Second Chances" (the user's call;
+the name is in the release notes only, nothing that ships). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.31`:
+- `The-Forsaken-Realms-v1.31.zip` 531.1 MB (531,149,059 bytes; SHA-256 `cb2eb2fcd0631546673db5e1c41ff911388f3cd4cfd97e54ee5566da9865f800`);
+- `forsaken-realms-1.31-signed-aligned.apk` 16.7 MB (16,719,782 bytes; SHA-256 `f539619f032ef8616e5da2e87c3be63ac8a7acbf311d2756e1a9429e76febaa2`;
+  com.thesaguy.forsakenrealms, versionCode 13100, signer EE:60:39:25);
+- `assets.zip` 440.1 MB (440,111,052 bytes; SHA-256 `a1081cdce7d3730d524e2c9f8568069c26d83a8d4635fba8cec67f5a2d93e09a`;
+  build.txt pair 2026-11-29 18:07:53, one `mvn` run in `C:\TFR-build` via R:; carries `log_share.txt`, no `pc_*.ogg`).
+  Round 792's prompts ("430MB" / "16MB") still fit (+2.4% / +4.5%), so unchanged.
+
+RC test (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.31-rc-checklist.md`): GO, 19 passed (one partial), 0 failed, 4 not
+run. Desktop (the zip fresh): 1.31 on screen, the version backup once from a 1.30 marker, log sharing No, Excluded Sets
+in Settings, towns loaded with Universes Beyond excluded, the in-dungeon auto save, a cave entered through its icon, the
+undo probe PASS, the week-1 Concede words, New Game clearing the yields, the duel pages, 3 duels at 50x, `errors=0`.
+Android (LDPlayer, the signed APK over 1.30, log sharing No): assets, 1.31 on screen, the version backup from 1.30, a
+1.30 save loaded, save and load; the device data restored md5-identical. Not run: quest-dungeon persistence, the Inn
+walk-out, Excluded Sets and a duel on Android.
+
+Notes = `RELEASE_NOTES_v1.31.md`. GUIDE What's New 1.31 above "Coming from 1.29?". The Discord FAQ says v1.31
+(`EDITED` {1, 20, 23}, nothing new; paste list `notes/faq-1.31-edits.md`). Posts: `notes/release-1.31-posts.md`. The
+webhook and bot-token patterns are absent from the unpushed history and the tree. Next version after the release: 1.32
+/ 13200. Next merge from upstream after `6c75e33a404`.
