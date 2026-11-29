@@ -72,6 +72,8 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
     EnemyData data;
     public MapDialog dialog; //Dialog to show on contact. Overrides standard battle (can be started as an action)
     public MapDialog defeatDialog; //Dialog to show on defeat. Overrides standard death (can be removed as an action)
+    /** TFR round 1101 (follow-up 2): the map's optionalForClear - while still asleep it does not hold the clear (ClearRule). */
+    public boolean optionalForClear = false;
     public EffectData effect; //Battle effect for this enemy. Similar to a player's blessing.
     public String nameOverride = ""; //Override name of this enemy in battles.
     public String winQuestFlag; // round 345: a quest flag the placement sets when the player beats it (the Demon's Bargain retires on it)

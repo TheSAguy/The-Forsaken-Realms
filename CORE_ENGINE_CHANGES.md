@@ -35,6 +35,21 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1101 (follow-up 2) - a fighter whose defeat removes it holds the clear everywhere (Svyelunite Temple)
+- `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK, already TFR-edited): TFR's `holdsTheClear()` now
+  asks the new TFR `util/ClearRule.holdsTheClear(hasDefeatDialog, removesSelf, optionalForClear, inactive)`; round 806's
+  `countsSelfRemovingEnemies()` (Gauntlet / ClearNeedsAll switch) is removed - its exception is the rule everywhere.
+  The enemy loader reads a new map property `optionalForClear` beside `inactive`; TFR's `applyDungeonExitRules()` logs
+  `[TFR-Clear] ... is optional and was never woken` for such an enemy. **On a merge:** keep the property read and the
+  `ClearRule` call.
+- `forge-gui-mobile/src/forge/adventure/character/EnemySprite.java` (STOCK): one public field, `optionalForClear`.
+  **On a merge:** keep it.
+- `forge-gui-mobile/src/forge/adventure/util/MapDialog.java` (STOCK, already TFR-edited): round 804's `removesSelf()`
+  delegates to `ClearRule.removesSelf(data)`; its private walker moved there. **On a merge:** keep the delegation.
+- TFR files (not stock): `forge/adventure/util/ClearRule.java` (new), the test
+  `forge-gui-mobile/test/forge/adventure/util/ClearHoldTest.java`; data: `optionalForClear` on Maze1's Minotaur
+  Warcaller in the plane's `maze/maze_2.tmx` (common's copy untouched).
+
 ### Round 1103 - the week-1 Concede confirm (logs-1128 P3-44)
 - `forge-gui/src/main/java/forge/gamemodes/match/AbstractGuiGame.java` (STOCK, already TFR-edited): `concede()`'s
   "Concede Game?" `showConfirmDialog` moved into a new `protected boolean confirmConcede()`, same words; `concede()` calls

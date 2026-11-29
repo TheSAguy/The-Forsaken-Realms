@@ -1885,6 +1885,8 @@ public class MapStage extends GameStage {
                                 mob.inactive = Boolean.parseBoolean(prop.get("inactive").toString());
                                 if (mob.inactive) mob.clearCollisionHeight();
                             }
+                            if (prop.containsKey("optionalForClear")) // round 1101 (follow-up 2): Maze1's statue
+                                mob.optionalForClear = Boolean.parseBoolean(prop.get("optionalForClear").toString());
                             dialogObject = prop.get("deckOverride");
                             if (dialogObject != null && !dialogObject.toString().isEmpty())
                             {
@@ -2393,6 +2395,9 @@ public class MapStage extends GameStage {
         StringBuilder remaining = new StringBuilder();
         int listed = 0, stillHidden = 0;
         for (EnemySprite enemy : enemies) {
+            if (enemy != null && enemy.getStage() != null && enemy.optionalForClear && enemy.inactive)
+                System.out.println("[TFR-Clear] " + root.getDisplayName() + ": " + enemy.getName() + " #" + enemy.getId()
+                        + " is optional and was never woken - not counted as an enemy left"); // round 1101 (follow-up 2)
             if (enemy == null || enemy.getStage() == null || !holdsTheClear(enemy))   // round 806
                 continue;
             if (enemy.hidden) {
@@ -2754,33 +2759,18 @@ public class MapStage extends GameStage {
 
     /**
      * Round 806 (found by round 804's agent test: one Apprentice down, and the Dawn Cathedral counted as "every enemy
-     * is down", its despawn cut from day 30 to day 8). An enemy with a defeatDialog never held a clear - upstream's
-     * rule for an enemy that defeat does not remove. A gauntlet's enemies all have one, and it removes them
-     * (deleteMapObject -1) after counting the win toward their gate, so in a place that counts self-removing enemies
-     * such an enemy holds the clear like any other. Every other place keeps the old rule: 43 TFR maps have enemies
-     * like this (castles, lairs, the Dueling Club, the Mages' Fort...), audited in MOD_CHANGELOG round 806.
+     * is down", its despawn cut from day 30 to day 8): an enemy with a defeatDialog never held a clear - upstream's
+     * rule for an enemy that defeat does not remove - except in a Gauntlet or a ClearNeedsAll place, where one whose
+     * defeatDialog removes it (deleteMapObject -1) did. Round 1101 (follow-up 2; the user: "Fix the first-visit clear
+     * bonus too"): that exception is now the rule everywhere (forge.adventure.util.ClearRule). Svyelunite Temple's
+     * fighters all carry such a dialog, so the temple read "every enemy is down" at the door and paid its clear bonuses
+     * on the first visit. A defeatDialog that leaves its enemy standing (a talker, an ally) still does not hold the
+     * clear, nor does an optionalForClear enemy that is still asleep (Maze1's Warcaller statue). The ClearNeedsAll tag
+     * (Fort2) is now the default and does nothing more; it stays in the data, harmless.
      */
     public static boolean holdsTheClear(EnemySprite enemy) {
-        if (enemy.defeatDialog == null)
-            return true;
-        return countsSelfRemovingEnemies() && enemy.defeatDialog.removesSelf();
-    }
-
-    /**
-     * Round 806: the one switch for {@link #holdsTheClear} - a POI tagged Gauntlet, or one that opts in with the
-     * questTag ClearNeedsAll (round 807: the Mages' Fort, whose ward wizards now hold its clear).
-     */
-    public static boolean countsSelfRemovingEnemies() {
-        PointOfInterest root = forge.adventure.scene.TileMapScene.instance().rootPoint;
-        if (root == null || root.getData() == null)
-            return false;
-        if (forge.adventure.util.DungeonRotation.isGauntlet(root.getData()))
-            return true;
-        if (root.getData().questTags != null)
-            for (String tag : root.getData().questTags)
-                if ("ClearNeedsAll".equals(tag))
-                    return true;
-        return false;
+        return forge.adventure.util.ClearRule.holdsTheClear(enemy.defeatDialog != null,
+                enemy.defeatDialog != null && enemy.defeatDialog.removesSelf(), enemy.optionalForClear, enemy.inactive);
     }
 
     /**

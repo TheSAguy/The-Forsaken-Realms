@@ -14264,6 +14264,69 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1101 (follow-up 2): a fighter whose defeat removes it holds the clear everywhere; no clear bonus at the temple door (2026-11-28)
+
+The user: "Fix the first-visit clear bonus too", and of the options, "General rule (Recommended)". Svyelunite Temple
+read "every enemy is down" from its first step: each of its 35 fighters carries a defeatDialog (it counts the win
+toward the quest, then removes the fighter), and outside a Gauntlet or a ClearNeedsAll place an enemy with a
+defeatDialog never held a clear (round 806). So the first walk-out paid the clear bonuses (DungeonSources' reputation,
+Ascendance's +Power "cleared SvyeluniteTemple") with no fight fought; 13 first visits in the players' logs read so.
+
+- **The rule** (`util/ClearRule`, called by `MapStage.holdsTheClear`): an enemy holds the clear when beating it takes
+  it off the map - no defeatDialog, or one that removes it (`deleteMapObject -1`) - in every place, not only Gauntlets
+  and ClearNeedsAll places. A defeatDialog that leaves its enemy standing (the temple's 35 talkers, allies) still does
+  not hold it. The walk-out rules, the win-time clear (Clear quests, rotation), the HUD's enemies-left counter and the
+  clear payouts all read this one test. The ClearNeedsAll tag (Fort2) is now the default and does nothing more.
+- **One data opt-out, `optionalForClear`** (an enemy property in the map): such an enemy does not hold the clear while
+  it is still asleep (`inactive`). Only Maze1's Minotaur Warcaller (object 57 in the plane's `maze/maze_2.tmx`) has
+  it: a statue that wakes only when the player walks into its trigger (object 58). A player who never wakes it has
+  cleared the maze; once awake it holds the clear like any other. A data flag rather than a rule: "inactive enemies
+  do not hold" would let the temple read clear before a side is chosen (all its fighters sleep until the entry dialog
+  wakes the opposing side). `[TFR-Clear] <place>: <enemy> #<id> is optional and was never woken - not counted as an
+  enemy left` on the walk-out.
+- `MapDialog.removesSelf()` delegates to `ClearRule.removesSelf()`, so the test reads the maps without a stage.
+
+**Places whose clear changes** (the audit: every shipped map with a self-removing defeatDialog enemy outside a
+Gauntlet or ClearNeedsAll place; the Gauntlets and Fort2 are unchanged):
+
+| Place | Before | Now |
+|---|---|---|
+| Svyelunite Temple (rotating) | clear at the door, bonuses on the first walk-out | clear once the opposing side's 18 fighters are beaten |
+| MageTowerX (rotating) | clear without its Doppelganger | the Doppelganger holds it |
+| Maze1 (rotating) | clear without the Warcaller | unchanged while the statue sleeps (`optionalForClear`); a woken Warcaller holds it |
+| Planeswalker Dueling Club (12), Court of Paliano (5), Horrible Factory (7), Skeleton Ship (7), Mtenda Mesa (1) - NoRotate | could leave the map with its duelists unbeaten | stays until its duelists are beaten |
+| Skep (boss lair) and the Sliver Queen | the lair could leave with its 3 named slivers (Metallic, Recruiter, Slivdrazi Experiment) standing | they hold it |
+| Story and castle places: the five color castles and their f1 bosses, Omenport (14), Three Tree City (12), Kenrith's Court, Squirrel Farm, Temple of Liliana | | a Clear quest or the HUD counter now counts their duelists; story places never rotate, so no despawn changes |
+| Sub-levels: Tibalt f1-f3, Library of Varsil 3-4, Frostbitten Cavern 1, Tarnation_2, Gitrog_Bog_2, Wizard_Palace_4 | | the level's ledger (PlaceLevels) counts its boss as left until beaten |
+| Valor's Reach Arena | | its own set-piece rule (contendersLeft) still decides |
+
+A level's ledger written before this round keeps its old count until the player walks out of that level again.
+
+Proof: `ClearHoldTest` (4 tests) reads the shipped maps - the temple's 35 fighters hold before a side is chosen and
+exactly the opposing side's after its entry dialog, no talker ever; the Warcaller holds only once its trigger wakes it;
+Court of Paliano's 5 duelists hold - red on the old rule (all four), green now; the module's 322 tests pass but the
+known `DuelPrimerTest.reasonWordForEachLoss` (red on HEAD since round 1068).
+
+Agent game, the round's classes ahead of the agent jar, sides set by console (`FE_Svyelunite_Faction 1`), enemies
+removed with `remove enemy <id>` (no duel needed to test the clear; the one world-map ambush on the way ran at 50x):
+  - agent slot 70 (the broken save, repaired on load; `notes/r1101/forge.clear-rule-slot70.log`): the first walk-out
+    with the 18 opposing fighters awake and no loot left pays nothing (line 1045, "emptied of loot with enemies still
+    inside"; only the separate "+3 Power - first visit"); with all 18 gone the walk-out clears it and pays then
+    (lines 1094-1098: Ebbing Landing reputation +1, "+13 Power - cleared Svyelunite Temple") and the temple stays for
+    its quest. Before the fix the same first visit paid both at the door (`forge.before-fix.log` lines 274-277).
+  - agent slot 71 (`notes/r1101/forge.clear-rule-slot71-court.log`): a walk-out before a side was chosen, all 35
+    fighters asleep, keeps the temple uncleared (line 173); 18 fighters left, then 1, still hold it (lines 210, 258);
+    none left clears it (354-355). Court of Paliano: with its plain enemy Adriana removed the walk-out keeps it for its
+    5 duelists (line 407; the old rule had cleared it there), with them gone it clears and leaves the map for its
+    rest (line 422). Shots `notes/r1101/21`-`33`.
+  - Maze1 was not run in the agent game: its `optionalForClear` mark is a res file the agent's jar copy does not carry;
+    `ClearHoldTest` reads the shipped map.
+
+Files: `forge-gui-mobile/src/forge/adventure/util/ClearRule.java` (new), `.../stage/MapStage.java`,
+`.../util/MapDialog.java`, `.../character/EnemySprite.java` (stock, see CORE_ENGINE_CHANGES),
+`forge-gui/res/adventure/The Forsaken Realms/maps/map/maze/maze_2.tmx`,
+`forge-gui-mobile/test/forge/adventure/util/ClearHoldTest.java`.
+
 ## Round 1101 (follow-up): the third loss at a quest's dungeon fails the quest with the place (2026-11-28)
 
 The user picked, through the main thread: on a broken save "Keep progress (Recommended)" (round 1101 already does
