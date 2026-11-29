@@ -622,6 +622,7 @@ public class DuelScene extends ForgeScene {
 
     public void exitDuelScene() {
         forge.adventure.util.DuelUndo.afterMatch(); // round 1097: Forge's undo again outside adventure duels
+        forge.adventure.util.DuelYields.afterMatch(); // round 1105: Settings' auto-yield mode again outside adventure duels
         TransitionScreen transitionScreen = new TransitionScreen(endRunnable, ScreenUtil.getInstance().getLastScreenTexture(), false, false);
         transitionScreen.afterMatch = !isArena;
         transitionScreen.afterEvent = eventData != null;
@@ -1641,6 +1642,7 @@ public class DuelScene extends ForgeScene {
             || winStreakNote != null; // round 612: our win-streak notice (round 404) holds the coin toss too
         MatchController.setIntroShowing(showIntro);
         forge.adventure.util.DuelUndo.beforeMatch(); // round 1097: two steps of Undo, the game thread's own random stream
+        forge.adventure.util.DuelYields.beforeMatch(); // round 1105: this save's auto-yields, per ability, on TFR's plane
         hostedMatch.startMatch(rules, appliedVariants, players, guiMap, bossBattle ? MusicPlaylist.BOSS : MusicPlaylist.MATCH);
         // Round 735: a quit before this match ends is judged on the next load (ReloadJab) - the player's own duels, as
         // afterGameEnd's onDuelLost counts them: not a watched guard fight, not Deck Tester. Round 796: not the Arena.

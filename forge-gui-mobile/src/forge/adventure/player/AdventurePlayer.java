@@ -1184,6 +1184,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                        boolean isUsingCustomDeck, DifficultyData difficultyData, AdventureModes adventureMode,
                        String startingColorId) {
         clear();
+        forge.adventure.util.DuelYields.onNewRun("new game"); // round 1105: a new run starts with no duel auto-yields
         // Set AFTER clear() (which nulls it) and BEFORE seedStartingShopTypes() below reads it.
         this.startingColorId = startingColorId;
         this.adventureMode = adventureMode;
@@ -1386,6 +1387,9 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         // ---- narrative / progression bookkeeping -------------------------------------------
         quests.clear();
         questFlags.clear();
+        // Round 1105: New Game+ is a new run ("re-set for New runs", the main thread's call), so its duel auto-yields
+        // start empty. To keep them into New Game+ instead, drop this line.
+        forge.adventure.util.DuelYields.onNewRun("New Game+");
         // Before the newGamePlus flag below. Clears the one-shot grant flags - firstArmoryTorchGranted,
         // which would otherwise deny the new run its first Armory torch forever, and ringGiftGranted, so
         // a run that skips the intro is handed its starting kit again. (The quest 28 "Been here, done
@@ -2024,6 +2028,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         customDifficulty.clear();
         rulesPerSave = data.containsKey("rulesPerSave") && data.readBool("rulesPerSave"); // round 825
         levelHistory = data.containsKey("levelHistory") ? data.readString("levelHistory") : ""; // round 939
+        forge.adventure.util.DuelYields.load(data); // round 1105: this save's duel auto-yields (none when absent)
         if (data.containsKey(forge.adventure.util.CustomDifficulty.SAVE_KEY))
             customDifficulty.putAll(forge.adventure.util.CustomDifficulty.sanitize(forge.adventure.util.CustomDifficulty.decode(
                     data.readString(forge.adventure.util.CustomDifficulty.SAVE_KEY)), "load"));
@@ -2763,6 +2768,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             data.store("rulesPerSave", true);
         if (!levelHistory.isEmpty()) // round 939: stored only by a run that changed level
             data.store("levelHistory", levelHistory);
+        forge.adventure.util.DuelYields.save(data); // round 1105: "duelYields", stored only when the list is not empty
         if (!customDifficulty.isEmpty()) // round 822: stored only by a custom save
             data.store(forge.adventure.util.CustomDifficulty.SAVE_KEY, forge.adventure.util.CustomDifficulty.encode(customDifficulty));
         if (townSpecialties) // round 760: stored only by a save that has them

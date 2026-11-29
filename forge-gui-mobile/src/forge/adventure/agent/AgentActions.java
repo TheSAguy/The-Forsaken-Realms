@@ -81,6 +81,8 @@ final class AgentActions {
                 case "autobattle": bridge.autoBattle = a.getBoolean("on", true); return now(true, "autoBattle=" + bridge.autoBattle);
                 case "undoprobe": return now(true, UndoProbe.arm(a.getString("shots", ""), "1".equals(a.getString("lowmem", "")))); // rounds 1097, 1099
                 case "console": return now(true, ConsoleCommandInterpreter.getInstance().command(a.getString("text", "")));
+                case "yields": return yields(a.getString("do", "list")); // round 1105
+
                 case "": return now(false, "no cmd given");
                 default: return now(false, "unknown cmd: " + cmd);
             }
@@ -95,6 +97,55 @@ final class AgentActions {
 
     private boolean needGame() {
         return observer.hasGame();
+    }
+
+    /**
+     * Round 1105: duel auto-yields for the agent proof. {@code do=list} names what the Auto-Yields dialog would list
+     * (in a duel: the duel's controller; outside one: the per-save list) with counts; {@code do=stack} auto-yields to
+     * the top stack item the way the stack's own menu does (VStack: setShouldAutoYield with the controller's scope);
+     * {@code do=peek} names the top stack item and whether the game auto-yields to it, changing nothing.
+     */
+    private static CompletableFuture<Map<String, Object>> yields(String what) {
+        forge.screens.match.MatchController mc = forge.screens.match.MatchController.instance;
+        boolean inDuel = mc != null && mc.getGameView() != null && !mc.getGameView().isGameOver()
+                && mc.getGameController() != null;
+        if ("stack".equals(what)) {
+            if (!inDuel) return now(false, "no duel running");
+            forge.game.spellability.StackItemView top = mc.getGameView().peekStack();
+            if (top == null) return now(false, "the stack is empty");
+            if (!top.isAbility()) // the stack menu offers auto-yield for abilities only, and only they are skipped
+                return now(false, "the top of the stack is a spell, not an ability: " + top.getKey());
+            String key = top.getKey();
+            boolean abilityScope = mc.getGameController().getYieldController().isAbilityScope();
+            mc.getGameController().setShouldAutoYield(key, true, abilityScope);
+            return now(true, "auto-yield set: " + (abilityScope ? forge.player.AutoYieldStore.abilitySuffix(key) : key)
+                    + " (abilityScope=" + abilityScope + ", perSave=" + forge.player.SaveScopedYields.isActive() + ")");
+        }
+        if ("peek".equals(what)) {
+            if (!inDuel) return now(false, "no duel running");
+            forge.game.spellability.StackItemView top = mc.getGameView().peekStack();
+            if (top == null) return now(false, "the stack is empty");
+            return now(true, "top: " + top.getKey() + " | shouldAutoYield="
+                    + mc.getGameController().shouldAutoYield(top.getKey()));
+        }
+        if (!"list".equals(what)) return now(false, "do=list, do=stack or do=peek");
+        List<String> entries = new ArrayList<>();
+        if (inDuel) {
+            for (String k : mc.getGameController().getYieldController().getAutoYields())
+                entries.add("[Yield] " + k);
+            for (Map.Entry<String, forge.player.AutoYieldStore.TriggerDecision> e
+                    : mc.getGameController().getYieldController().getAutoTriggers())
+                entries.add("[" + e.getValue() + "] " + e.getKey());
+        } else {
+            forge.player.AutoYieldStore s = forge.player.SaveScopedYields.store();
+            for (String k : s.getYields(forge.player.AutoYieldStore.Tier.SESSION))
+                entries.add("[Yield] " + k);
+            for (Map.Entry<String, forge.player.AutoYieldStore.TriggerDecision> e
+                    : s.getAutoTriggers(forge.player.AutoYieldStore.Tier.SESSION))
+                entries.add("[" + e.getValue() + "] " + e.getKey());
+        }
+        return now(true, (inDuel ? "duel" : "save") + " list, perSave=" + forge.player.SaveScopedYields.isActive()
+                + ", " + forge.player.SaveScopedYields.counts(forge.player.SaveScopedYields.store()) + ": " + entries);
     }
 
     // ------------------------------------------------------------------ movement

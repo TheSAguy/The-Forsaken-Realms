@@ -14264,6 +14264,53 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1105: duel auto-yields and Always Yes/No choices are kept with the save, empty for a new run (2026-11-28)
+
+A player on Discord (BeMorr, Android): "I can't seem to find where to set auto-yields decisions to persist over multiple
+sessions. In the base forge game it's in the general settings". The user: "Remember all card / auto-yield settings
+during duels across sessions ... remember them for the same Game, but re-set for New runs".
+
+- **What stock does**: `AutoYieldStore` keeps the human's auto-yields and "Always Yes/No" trigger decisions in tiers
+  (GAME, MATCH, SESSION) on the static gui player; Settings' "Auto-Yields and Triggers" (`UI_AUTO_DECISION_MODE`: Per
+  Card / Each Match / Each Session / Each Install, the last a global `auto-yields.dat`) picks one. That row is on the
+  classic Settings page, which TFR (adventure only) never shows, so TFR sat on the default "Per Ability (Each Match)":
+  every adventure duel is a match, so each duel wiped them.
+- **Change** (TFR's plane, `duelYieldsPerSave`): during an adventure duel the engine keeps them per ability (the card id
+  stripped, so a yield matches the same card or ability in the next duel) in the SESSION tier, whatever the pref says.
+  The adventure save carries that list as one String key, `"duelYields"` in the player's `SaveFileData` (written only when
+  the list is not empty, like round 939's `levelHistory`): no field on a save-bound class, no serialVersionUID change, an
+  old save loads with none, an older build ignores the key, and each save file (slots, auto save, quick save, a copied
+  file) keeps its own list. A load replaces the list; a **new game and New Game+ empty it** (the main thread's call for
+  New Game+, "re-set for New runs"; to keep them into New Game+ instead, drop the one `onNewRun("New Game+")` line in
+  `AdventurePlayer.resetForNewGamePlus()`). Kept: auto-yields, Always Yes / Always No, and the dialog's two "Disable all"
+  boxes. Not kept: the simultaneous-trigger ORDER memory ("Reset Saved Orders"), per game as in stock. Only abilities
+  are auto-yielded (stock: the stack menu offers it for abilities, and only an ability on top skips the prompt).
+- **Reset**: the duel's Game > "Auto Yields and Triggers" dialog keeps its per-entry Remove and gains **Remove All** on
+  TFR's plane (third button, with a confirm: "Remove every auto-yield and Always Yes/No choice in this list (N)? They
+  are kept with this save, so they stay gone after you save."). It leaves the two Disable boxes as they are. A change
+  reaches the save file at the next save, like everything else in a run.
+- **Other planes and classic matches**: unchanged; `SaveScopedYields.active` is on only between `DuelScene`'s
+  `beforeMatch` and `exitDuelScene` on a plane with the flag.
+- **Log**: `[TFR-Yield] load: yields=N alwaysYes=N alwaysNo=N`, `duel starts with ...`, `save: ...` (when the list
+  changed since the last line), `new game|New Game+: the run starts with none (cleared ...)`, `reset (Remove All): cleared ...`.
+- **Code graph**: `YieldController.isAbilityScope` (the graph found 2 callers, grep 7 files: mobile `VStack`, `VGameMenu`,
+  `MatchScreen`, `VAutoYieldsAndTriggers`, desktop `VStack`, `KeyboardShortcuts`, `VAutoYieldsAndTriggers`, plus the
+  bridge), `activeTier` and `activeModeIsInstall` (7 callers each, all inside `YieldController`); each change is one
+  guarded line, inert outside a TFR duel.
+- **Proof**: `SaveScopedYieldsTest` 5/5 (Maven package run). Agent game (`notes\r1105\proof.md`): a yield set in a duel
+  was listed after a restart and a load (`load: yields=1`); Remove All asked, then emptied it; after another restart a
+  Badger duel's Prismatic Vista ability (yielded in the session before) resolved by itself in 0.41 s while the unyielded
+  Evolving Wilds waited for the player past 8 s; New Game started empty and loading the save again brought the 2 back.
+  Not driven: New Game+ (the bridge's Start did not start it; same call as New Game), Always Yes/No in a duel (unit
+  test), Android.
+- **Bridge**: a `yields` verb (`do=list|stack|peek`) for tests, `AgentActions` only.
+
+Files: new `forge-gui/src/main/java/forge/player/SaveScopedYields.java`, `forge-gui/src/test/java/forge/player/SaveScopedYieldsTest.java`,
+`forge-gui-mobile/src/forge/adventure/util/DuelYields.java`; `forge-gui/src/main/java/forge/gamemodes/match/YieldController.java`,
+`forge-gui-mobile/src/forge/screens/match/views/VAutoYieldsAndTriggers.java`, `.../adventure/player/AdventurePlayer.java`,
+`.../adventure/scene/DuelScene.java`, `.../adventure/data/ConfigData.java`, `.../adventure/agent/AgentActions.java`,
+`forge-gui/res/adventure/The Forsaken Realms/config.json`.
+
 ## Round 1104: the engine to the 11.28 daily (upstream `6c75e33a404`, Forge 2.0.17-SNAPSHOT); Excluded Sets on TFR's plane (2026-11-28)
 
 The user: "I've updated base Forge. Can you please update to the latest version. (E:\GAMES\Forge_2)". 52 first-parent

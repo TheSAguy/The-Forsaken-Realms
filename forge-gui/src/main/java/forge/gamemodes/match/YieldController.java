@@ -219,6 +219,7 @@ public class YieldController {
 
     /** True when the active auto-decision scope is per-ability (any tier above per-card/per-game). */
     public boolean isAbilityScope() {
+        if (forge.player.SaveScopedYields.isActive()) return true; // TFR round 1105: per save, per ability
         return !ForgeConstants.AUTO_DECISION_PER_CARD.equals(FModel.getPreferences().getPref(FPref.UI_AUTO_DECISION_MODE));
     }
 
@@ -250,10 +251,12 @@ public class YieldController {
     }
 
     private static boolean activeModeIsInstall() {
+        if (forge.player.SaveScopedYields.isActive()) return false; // TFR round 1105: the save holds them, not the install
         return ForgeConstants.AUTO_DECISION_PER_ABILITY_INSTALL.equals(FModel.getPreferences().getPref(FPref.UI_AUTO_DECISION_MODE));
     }
 
     private static AutoYieldStore.Tier activeTier() {
+        if (forge.player.SaveScopedYields.isActive()) return AutoYieldStore.Tier.SESSION; // TFR round 1105: the save's list
         String mode = FModel.getPreferences().getPref(FPref.UI_AUTO_DECISION_MODE);
         if (ForgeConstants.AUTO_DECISION_PER_CARD.equals(mode))            return AutoYieldStore.Tier.GAME;
         if (ForgeConstants.AUTO_DECISION_PER_ABILITY_SESSION.equals(mode)) return AutoYieldStore.Tier.SESSION;

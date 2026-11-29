@@ -35,6 +35,24 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1105 - duel auto-yields and Always Yes/No choices kept with the save (a player's Discord request)
+- `forge-gui/src/main/java/forge/gamemodes/match/YieldController.java` (STOCK): three guarded lines, each
+  `if (forge.player.SaveScopedYields.isActive())` first in `isAbilityScope()` (true), `activeModeIsInstall()` (false) and
+  `activeTier()` (SESSION). Inert unless an adventure duel on a plane with `duelYieldsPerSave` set the flag. **On a
+  merge:** keep the three lines at the top of those methods; if upstream renames the tiers or the install store, map
+  "per ability, in the gui player's store, not the install file" onto the new names. **TFR 2:** port as is.
+- `forge-gui-mobile/src/forge/screens/match/views/VAutoYieldsAndTriggers.java` (STOCK): `super(..., isActive() ? 3 : 2)`
+  and a third button, Remove All with a confirm, calling `DuelYields.removeAll()`; only while `SaveScopedYields` is active.
+  **On a merge:** keep the block after the Remove button; upstream's button indexes 0 (OK) and 1 (Remove) are assumed.
+- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, already TFR-edited): `DuelYields.onNewRun`
+  in `create()` and `resetForNewGamePlus()`, `DuelYields.load(data)` in `load()`, `DuelYields.save(data)` in `save()` (the
+  `"duelYields"` String key, absent when empty; not a field, no serialVersionUID change).
+- `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, already TFR-edited): `DuelYields.beforeMatch()` next
+  to round 1097's `DuelUndo.beforeMatch()`, `DuelYields.afterMatch()` in `exitDuelScene()`.
+- `forge-gui-mobile/src/forge/adventure/data/ConfigData.java` (STOCK): `duelYieldsPerSave` (default false).
+- TFR files (not stock): `forge/player/SaveScopedYields.java` (forge-gui), `forge/adventure/util/DuelYields.java`, test
+  `SaveScopedYieldsTest.java`; the bridge's `yields` verb in `forge/adventure/agent/AgentActions.java`.
+
 ### Round 1104 - the engine to the 11.28 daily (upstream `6c75e33a404`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1104\conflicts.md`. The next merge starts after `6c75e33a404`.
 - **Excluded Sets** (upstream #12388, #13079; the user's choice, "Yes, take it"): the player's excluded sets and tags

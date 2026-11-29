@@ -37,7 +37,8 @@ public class VAutoYieldsAndTriggers extends FDialog {
     private final List<String> allEntries;
 
     public VAutoYieldsAndTriggers() {
-        super(Forge.getLocalizer().getMessage("lblAutoYieldsAndTriggers"), 2);
+        // TFR round 1105: a third button, Remove All, while the duel keeps this save's list (TFR's plane)
+        super(Forge.getLocalizer().getMessage("lblAutoYieldsAndTriggers"), forge.player.SaveScopedYields.isActive() ? 3 : 2);
 
         allEntries = new ArrayList<>();
         for (String key : MatchController.instance.getGameController().getYieldController().getAutoYields()) {
@@ -94,6 +95,22 @@ public class VAutoYieldsAndTriggers extends FDialog {
             VAutoYieldsAndTriggers.this.revalidate();
         });
         setButtonEnabled(1, !allEntries.isEmpty());
+        if (forge.player.SaveScopedYields.isActive()) {
+            // TFR round 1105: the list is kept in the save, so Remove All empties it for this game and the next save.
+            initButton(2, "Remove All", e -> FOptionPane.showConfirmDialog(
+                    "Remove every auto-yield and Always Yes/No choice in this list (" + allEntries.size() + ")?\n"
+                            + "They are kept with this save, so they stay gone after you save.",
+                    "Remove All", "Remove All", Forge.getLocalizer().getMessage("lblCancel"), result -> {
+                        if (!result) return;
+                        forge.adventure.util.DuelYields.removeAll();
+                        allEntries.clear();
+                        lstEntries.setListData(allEntries);
+                        setButtonEnabled(1, false);
+                        setButtonEnabled(2, false);
+                        VAutoYieldsAndTriggers.this.revalidate();
+                    }));
+            setButtonEnabled(2, !allEntries.isEmpty());
+        }
     }
 
     private void applyFilter() {

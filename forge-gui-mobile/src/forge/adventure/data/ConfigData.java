@@ -249,6 +249,10 @@ public class ConfigData {
     // Round 1103 (logs-1128: new players conceding every duel at full life): in week 1 the concede confirm says what a
     // concession costs, with a "Keep playing" button (util/ConcedeConfirm). False = stock's "Concede Game?" words.
     public boolean weekOneConcedeConfirm = false;
+    // Round 1105 (a player on Discord: auto-yields that persist across sessions): duel auto-yields and "Always Yes/No"
+    // trigger choices are kept per ability in the save ("duelYields"), emptied for a new game and New Game+
+    // (util/DuelYields). False = Settings' "Auto-Yields and Triggers" mode, stock.
+    public boolean duelYieldsPerSave = false;
     // Shards to reroll an offered inn event before joining it. 0 disables rerolls.
     public int eventRerollPrice;
     public EffectData globalEffect;
