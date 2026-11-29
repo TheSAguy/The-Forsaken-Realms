@@ -221,10 +221,11 @@ The webhook token was checked absent from the unpushed history and the tree befo
 session; the user posts the zip and APK. NOTHING is unreleased. Next version: 1.31 / 13100. Next merge from upstream
 after `d9ae6615afc` (its first commit is `2d8fef80a0a`, #12942).
 
-## STATE 2026-11-29: **v1.31 "Second Chances" RC built and tested, GO - awaiting the publish step** (round 1107)
-
-Rounds 1055-1106 on top of v1.30. Nothing pushed; the annotated tag `tfr-v1.31` is LOCAL on round 1107's commit (the
-commit the build's shipped files match; the publish session pushes it to `master` with the tag). Engine = the 11.28 daily
+## STATE 2026-11-29 (18:55 UTC): **v1.31 "Second Chances" RELEASED** - tag `tfr-v1.31` @ `2adb1594d58` (annotated),
+published 18:55:27 UTC, Latest, https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.31. Rounds
+1055-1107 on top of v1.30; `master` was pushed at `2adb1594d58` (the tag commit, a fast-forward from `7aea9107681`;
+round 1107's follow-up after it). Each asset's size and SHA-256 digest on GitHub match the list below, and the APK's
+download URL `releases/download/tfr-v1.31/assets.zip` answers with the full size. Engine = the 11.28 daily
 (upstream `6c75e33a404`, round 1104, Forge 2.0.17-SNAPSHOT) on the matching BASE_INSTALL. `modVersion` 1.31 /
 `modVersionDate` 11.29, Android `tfr.version` 1.31 / versionCode 13100. Proposed name "Second Chances" (the user's call;
 the name is in the release notes only, nothing that ships). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.31`:

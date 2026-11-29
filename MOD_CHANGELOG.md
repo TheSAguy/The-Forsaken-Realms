@@ -14304,6 +14304,10 @@ the publish session, which pushes it after the main thread's GO and the user's y
 - **Not blocking**: the LDPlayer device's shell-owned data files (earlier RC restores) made 1.30's own version backup
   fail there until the marker was removed - a test-device artifact; the undo probe took its first Shock click as a
   cancelled cast before passing every check.
+- **Follow-up: 1.31 published** 2026-11-29 18:55:27 UTC on the user's "Yes, publish": tag `tfr-v1.31` @ `2adb1594d58`
+  (annotated), Latest, "The Forsaken Realms v1.31 — Second Chances", body `RELEASE_NOTES_v1.31.md`; `origin master`
+  fast-forwarded `7aea9107681` -> `2adb1594d58` (169 commits); the three assets' GitHub sizes and SHA-256 digests match
+  the ledger, and the APK's `assets.zip` URL answers with the full size; secret scan 0. Docs only, no build.
 
 ## Round 1106: DuelPrimerTest's loss-reason case follows round 1068's words (2026-11-29)
 
