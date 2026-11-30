@@ -11,7 +11,8 @@ every round built. If you find something missing, fix the docs rather than going
 `C:\CLAUDE\PROJECTS\TFR1\release\v1.31` (sizes and SHA-256 in `docs/tfr/releases.md`'s 1.31 STATE block; GitHub's
 digests match). `origin/master` = `2adb1594d58` plus round 1107's docs follow-up (a fast-forward from `7aea9107681`;
 `origin/main` is a stale round-159 branch, never push to it). Notes `RELEASE_NOTES_v1.31.md`, posts
-`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.31-posts.md` (the user posts Discord and itch.io). NOTHING is unreleased. `modVersion` 1.31 / `modVersionDate` 11.29, Android
+`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.31-posts.md` (the user posts Discord and itch.io). Unreleased (for 1.32): round 1108, the gold Undo's prompt-bar `[TFR-Undo]`
+line only when what is shown changes (logs-1129b P3-48, log only). `modVersion` 1.31 / `modVersionDate` 11.29, Android
 `tfr.version` 1.31 / versionCode 13100, GUIDE's What's New in 1.31, the Discord FAQ at v1.31 (`EDITED` {1, 20, 23}).
 1.31 holds rounds 1055-1106 on top of v1.30 (`tfr-v1.30` @ `369834d40fd`, published 2026-11-19): AI fixes and enemy
 deck swaps (1055, 1059, 1060, 1064, 1070, 1071, 1073), log lines (1061-1063, 1065, 1067, 1068), the AI regression gate
@@ -24,7 +25,7 @@ upstream `6c75e33a404`, Forge 2.0.17-SNAPSHOT; round 769's R1-R4 still keep TFR'
 Inn events and place entry; bosses keep the player's AI setting through `bossAiFollowsSetting`; the TFR AI rules and
 their stock hooks, round 1018); next merge from upstream after `6c75e33a404` (#13111; upstream had 9 newer commits on
 2026-11-29, no installed daily); BASE_INSTALL is that daily, so packages need no `--allow-base-mismatch`. Next version:
-1.32 / 13200. Next free round: 1108 (1058 was the misplay hunt, notes only; the main thread hands
+1.32 / 13200. Next free round: 1109 (1058 was the misplay hunt, notes only; the main thread hands
 them out). The agent profile's window is
 1280x720 - at 3840x2160 it covered the screen, got minimized, and a minimized game stops (the bridge times out, shots
 come back 1x1). Agent games keep their own LOCALAPPDATA cache (round 860). Log sharing (round 698) posts to Discord

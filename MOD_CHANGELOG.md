@@ -14264,6 +14264,32 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1108: the gold Undo's prompt-bar log line prints only when what is shown changes (2026-11-29)
+
+Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1129b.md` P3-48 (a CLEAR fix from "Do Logs"): in the first real 1.31 log
+(`tfr1-ebb52f38-20261129-163027`, 2,793 lines, six duels) 1,293 lines (46%) were `[TFR-Undo] the prompt bar's Undo: ...`,
+646 of them `off (not your priority prompt)` alternating with `Undo (N)` / `hidden, <reason>`. Round 1098's
+`VPrompt.setDuelUndo` printed whenever the state went from null to a state or back, which is every pass of priority to
+and from the player. Log only: nothing on screen changes.
+
+- **The line now prints only when what is shown changes**: the Undo count, hidden versus shown, or the hidden reason,
+  compared with the last line PRINTED this duel (not the last frame). The `off (not your priority prompt)` line is gone:
+  a null state prints nothing and keeps the last line, so passing priority away and back with the same state is silent.
+  `DuelUndo.beforeMatch` resets it, so each duel prints its first state once. A count change now prints too
+  (`Undo (2)` then `Undo (1)` after one press; round 1098 printed only the enabled flip).
+- **Kept as they were:** the relayout in `setDuelUndo` (same conditions), the `turn N ... offered / not offered`
+  checkpoint lines from `UndoManager.tfr2Log` (round 1097's design; they already dedupe by state and cap at 400 a game,
+  and print again when random draws are named), the `pressed`, rules, Settings and probe lines. No other `[TFR-Undo]`
+  line toggles this way.
+- **Test**: new `DuelUndoPromptLineTest` 2/2 (50 passes away and back print nothing; each change of count, reason or
+  shown prints once). Maven package exit 0 (`-DskipTests`).
+- **Agent proof** (fresh Normal world, `cmd undoprobe` with auto-battle off, a Badger duel at 50x, the player's seat
+  passed to about turn 14, then conceded; the same steps on the 1.31 agent jar and with the round's classes ahead of
+  it): **before** 88 prompt-bar lines, 43 of them `off`, beside 17 checkpoint lines; **after** 18 prompt-bar lines,
+  0 `off`, beside the same 17 checkpoint lines (one line at each change of count or reason). The probe's four CHECKs
+  PASS on both. Logs and shots in `C:\CLAUDE\PROJECTS\TFR1\notes\r1108\before` and `...\after`.
+- Code: stock `VPrompt` (`CORE_ENGINE_CHANGES.md` round 1108), mod `util/DuelUndo`.
+
 ## Round 1107: the 1.31 release candidate - version 1.31, notes, guide and FAQ; built and tested (2026-11-29)
 
 The user: "Let's do a 1.31 release please." Rounds 1055-1106 on top of v1.30, on the 11.28 daily (round 1104, upstream

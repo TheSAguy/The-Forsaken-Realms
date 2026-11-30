@@ -35,6 +35,13 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1108 - the gold Undo's prompt-bar log line only when what is shown changes (logs-1129b P3-48)
+- `forge-gui-mobile/src/forge/screens/match/views/VPrompt.java` (STOCK, already TFR-edited in rounds 1097-1098):
+  `setDuelUndo` asks `DuelUndo.promptLineIfChanged(s)` for the `[TFR-Undo] the prompt bar's Undo:` text instead of
+  printing at every null/non-null change; the relayout lines are unchanged. **On a merge:** keep with round 1098's block.
+- TFR files (not stock): `forge/adventure/util/DuelUndo.java` (`promptLineIfChanged`, `resetPromptLine` from
+  `beforeMatch`), test `DuelUndoPromptLineTest.java`.
+
 ### Round 1105 - duel auto-yields and Always Yes/No choices kept with the save (a player's Discord request)
 - `forge-gui/src/main/java/forge/gamemodes/match/YieldController.java` (STOCK): three guarded lines, each
   `if (forge.player.SaveScopedYields.isActive())` first in `isAbilityScope()` (true), `activeModeIsInstall()` (false) and

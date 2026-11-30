@@ -288,9 +288,9 @@ public class VPrompt extends FContainer {
     /** MatchScreen, each frame: the gold Undo's state (null: no slot; not enabled: an empty slot). */
     public void setDuelUndo(forge.adventure.util.DuelUndo.State s) {
         if (!java.util.Objects.equals(goldUndo, s)) {
-            if ((goldUndo == null) != (s == null) || s != null && goldUndo.enabled() != s.enabled())
-                System.out.println("[TFR-Undo] the prompt bar's Undo: " + (s == null ? "off (not your priority prompt)"
-                        : s.enabled() ? "Undo (" + s.left() + ")" : "hidden, " + s.reason())
+            String shown = forge.adventure.util.DuelUndo.promptLineIfChanged(s); //round 1108: only when what is shown changes
+            if (shown != null)
+                System.out.println("[TFR-Undo] the prompt bar's Undo: " + shown
                         + (Forge.isLandscapeMode() ? "" : " (portrait)"));
             boolean relayout = (goldUndo == null) != (s == null) || s == null || goldUndo.enabled() != s.enabled();
             goldUndo = s;

@@ -46,6 +46,7 @@ public final class DuelUndo {
     /** DuelScene, before each match starts: the engine's rules for this match (null off TFR's plane: Forge's undo). */
     public static void beforeMatch() {
         boolean on = on();
+        resetPromptLine();   // round 1108: each duel prints its first prompt-bar state once
         UndoManager.tfr2 = on ? new UndoManager.Tfr2(STEPS, PER_TURN, true, DuelUndo::log) : null;
         MyRandom.setWatch(on);
         if (!told) {
@@ -75,6 +76,26 @@ public final class DuelUndo {
     /** The prompt bar's gold button: shown as "Undo (left)" when enabled; otherwise hidden (round 1098), its slot kept
      *  empty, and the reason goes only to the [TFR-Undo] log. */
     public record State(boolean enabled, int left, String reason) {
+    }
+
+    /** Round 1108: the last prompt-bar state the log printed ("Undo (N)" or "hidden, reason"); null at a duel's start. */
+    private static String shownLogged;
+
+    /** VPrompt, when the state changes: the prompt bar's log text if what is shown differs from the last line printed
+     *  this duel, else null. No slot (null, every pass of priority away) prints nothing and keeps the last line, so
+     *  the log no longer toggles at each priority pass (P3-48: 46% of a 1.31 log). */
+    static void resetPromptLine() {
+        shownLogged = null;
+    }
+
+    public static String promptLineIfChanged(State s) {
+        if (s == null)
+            return null;
+        String line = s.enabled() ? "Undo (" + s.left() + ")" : "hidden, " + s.reason();
+        if (line.equals(shownLogged))
+            return null;
+        shownLogged = line;
+        return line;
     }
 
     /** The button now, or null when there is no slot (rules off, Undo off in Settings, not your priority prompt). */
