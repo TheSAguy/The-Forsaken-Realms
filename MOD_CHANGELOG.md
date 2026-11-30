@@ -14264,6 +14264,69 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1112: a token's random printing no longer counts as duel randomness, so a token maker keeps Undo (2026-11-30)
+
+Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-52. Of the 843 "randomness used" Undo refusals in the 1.31
+logs, 70 came only from `TokenDb.getToken:186` picking which printing a token wears (for example 4fb442f9 `-123612`
+L481, `1 on Game AI Eval (... TokenDb.getToken:186 ...)`). That pick is cosmetic. The user: "Yes, token art only". So
+only the token-art pick stops counting; every other draw, AI-evaluation draws included, stays a barrier, so a replay
+cannot fish for a different AI play.
+
+- **Premise checked first.** `TokenDb`'s picks called `Aggregates.random`, which draws on `MyRandom`: the game thread's
+  own stream (round 1097), inherited by the AI's evaluation threads. A collection that is not a `List` (a token's
+  printings, a Multimap set) draws once per printing. The new test, run on the old code, failed as predicted
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1112\r1112-mvn-test-before-fix.log`): Raise the Alarm's two Soldiers drew 1 from
+  the game's stream; 400 lookups drew 600; a die roll after a Theros soldier read "randomness used (3 draws)".
+- **The fix** (stock `forge-core/src/main/java/forge/token/TokenDb.java`, its first TFR edit): the four random picks of
+  a token's look (the printing within an edition, the first-match printing, the random legal edition and that edition's
+  printing) go through a private `randomArt` on `ThreadLocalRandom`. That is how upstream's own
+  `PaperToken.getImageKey` already picks a token's image, with the comment that it "must not draw from MyRandom".
+  **Why this design**: the pick never touches the watched stream, so there is nothing to exempt and no cost per draw.
+  A scoped "cosmetic" flag would still move the stream, and a stack-trace check would cost time on every draw.
+- **Risks checked:**
+  - **Determinism**: the game's stream no longer moves for a token, so nothing replayable or fishable comes of it. A
+    random result after an undo was always a fresh draw, and undo never crosses a draw. Seeded games (AI simulation
+    pickers, the AI gate, seeded tests) still repeat per seed. They now differ from a pre-1112 build after the first
+    token, once. **The next AI gate compares a pre-1112 package to a post-1112 build**: its seeded games diverge after
+    any token, so judge it on its kinds and counts as usual, not game by game.
+  - **Callers of `getToken`** (graphify, depth 2, and Grep): in-game token creation (`TokenInfo.getProtoType`, through
+    `TokenEffectBase`, Amass, Endure, Empower, ReplaceToken), the AI's evaluation (`TokenAi.spawnToken`, `AmassAi`,
+    `EndureAi`), `VentureEffect`'s dungeon card, `GameState` (puzzles, dev setup), the dev and human add-token commands,
+    `DuelScene`'s start-of-duel walls and tokens, `EffectData`, `ImageUtil.getPaperTokenFromImageKey` (the image cache,
+    on the render thread), `DeckHints` and `ComputerUtilCard` (rules only), `StaticData.audit`. All use only the rules,
+    the edition and the image. The game ones no longer touch the duel's stream, and the render-thread one no longer
+    draws on the render thread's.
+  - **No new `[TFR-Undo]` line.** The checkpoint line already names who drew (`... on Game AI Eval (... TokenDb.getToken
+    ...)`), so the next review can count `TokenDb.getToken` in "randomness used" lines: it should be 0.
+- **Tests**: new `forge-gui-desktop/src/test/java/forge/ai/TfrTokenArtUndoTest.java` (3):
+  - every pick path draws 0 from `MyRandom` over 400 lookups, and both Theros soldier printings still show (the art is
+    still random);
+  - Raise the Alarm resolves with 0 draws, Undo is offered, and one undo takes it all back;
+  - the control: a die roll after a token lookup still blocks Undo, with "randomness used (1 draws)".
+  With `TfrDuelUndoProofTest`, `UnknownEditionTokenTest`, `MyRandomThreadLocalTest` and `TfrUndoLowMemoryTest`: 20 of
+  20, Maven exit 0 (`C:\CLAUDE\PROJECTS\TFR1\notes\r1112\r1112-mvn-test.log`). The seeded and token tests, to check that moving the
+  pick off the stream shifts nothing (the AI tests that seed `MyRandom`: `IncubateEmpowerAiTest`, `RecruitAiTest`,
+  `AiConvokeTest`, `FlatMonteCarloStrategyTest`, `PreShuffleDeterminismTest`, `StormGoldfishTest`,
+  `AiReportScenarioTest`, `DamageChainInDangerTest`, `TfrAiPuzzleTest` at off, lite and max, every `*Token*Test`): 505
+  of 505, Maven exit 0, all 182 puzzle verdicts `ok` (`C:\CLAUDE\PROJECTS\TFR1\notes\r1112\r1112-mvn-seeded.log`).
+- **Agent proof** (a fresh Normal world, a Badger duel at the bridge's 50x, auto-battle off, the new `cmd undoprobe
+  token=1`; the probe's classes, with and without the fixed `TokenDb.class`, ahead of the agent jar at `68a04ca67b2`;
+  logs and shots in `C:\CLAUDE\PROJECTS\TFR1\notes\r1112\before`, `...\after`, and the first after run in `...\after-run1`):
+  - The probe adds Raise the Alarm and two Plains, casts it, passes priority, and checks Undo once the two Soldiers are
+    made.
+  - **Before**: `[TFR-Undo] turn 1 MAIN1, Tol'Solie: not offered: randomness used (1 draws: 1 on Game-0)`, then `CHECK
+    Undo offered after a token maker: FAIL`, the button `hidden, a random result`. "randomness used" lines: 2 (the
+    opening shuffle and the token).
+  - **After**: `two Soldiers made ... the button State[enabled=true, left=2, reason=null]; can undo true`, then
+    `CHECK Undo offered after a token maker: PASS`, with the gold "Undo (2)" (`undo_tk_1_soldiers.png`). One press:
+    the Soldiers are gone and Raise the Alarm is back on the stack (`CHECK one undo ...: PASS`). A second press undoes
+    the cast too (`CHECK two undos take the cast back too: PASS`). "randomness used" lines: 1 (the opening shuffle
+    only).
+  - The first after run's last check expected the wrong step (one undo goes back to the prompt with the spell on the
+    stack, as it should), so the probe now checks both steps.
+- Code: stock `forge-core/.../token/TokenDb.java` (`CORE_ENGINE_CHANGES.md` round 1112); mod
+  `forge/adventure/agent/UndoProbe.java` and `AgentActions.java` (agent bridge only); the test.
+
 ## Round 1110: the pickup fog line prints only real fog flips, not every rebuild (2026-11-30)
 
 Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-50 ("Do Logs"). In c199f1b7 `-114637` (1.31, Hard, day 806

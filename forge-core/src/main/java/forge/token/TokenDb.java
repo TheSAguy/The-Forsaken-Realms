@@ -11,9 +11,9 @@ import forge.card.CardEdition;
 import forge.card.CardRules;
 import forge.item.IPaperCard;
 import forge.item.PaperToken;
-import forge.util.Aggregates;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 public class TokenDb implements ITokenDatabase {
@@ -117,7 +117,7 @@ public class TokenDb implements ITokenDatabase {
                 if (restrictedTokenEntries.contains(edition.getCode() + "/" + tokenName)) continue;
                 String fullName = String.format("%s_%s", tokenName, edition.getCode().toLowerCase());
                 if (loadTokenFromSet(edition, tokenName)) {
-                    return Aggregates.random(allTokenByName.get(fullName));
+                    return randomArt(allTokenByName.get(fullName));
                 }
             }
             return null;
@@ -141,10 +141,19 @@ public class TokenDb implements ITokenDatabase {
                 }
             }
         } else {
-            pick = Aggregates.random(legal);
+            pick = randomArt(legal);
         }
         String fullName = String.format("%s_%s", tokenName, pick.getCode().toLowerCase());
-        return Aggregates.random(allTokenByName.get(fullName));
+        return randomArt(allTokenByName.get(fullName));
+    }
+
+    // TFR round 1112: which printing (or edition) a token wears is cosmetic, so it is picked off the game's random
+    // stream, as PaperToken.getImageKey already does. A pick on MyRandom counted as the duel's randomness and cleared
+    // undo whenever a token was made, or the AI only evaluated making one; it also moved seeded simulations.
+    private static <T> T randomArt(Collection<T> source) {
+        if (source == null || source.isEmpty()) return null;
+        int i = source.size() == 1 ? 0 : ThreadLocalRandom.current().nextInt(source.size());
+        return source instanceof List<T> list ? list.get(i) : Iterables.get(source, i);
     }
 
     protected PaperToken fallbackToken(String name, String hostEditionCode) {
@@ -183,7 +192,7 @@ public class TokenDb implements ITokenDatabase {
             Collection<PaperToken> collection = allTokenByName.get(fullName);
 
             if (artIndex < 1 || artIndex > collection.size()) {
-                return Aggregates.random(collection);
+                return randomArt(collection);
             }
 
             return Iterables.get(collection, artIndex - 1);

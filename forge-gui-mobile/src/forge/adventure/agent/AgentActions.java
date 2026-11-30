@@ -79,7 +79,7 @@ final class AgentActions {
                         "new game requested from the New Game screen's settings (race/gender set first when given)");
                 case "startingsets": return now(true, AgentSceneAccess.chooseStartingSets(a.getString("sets", ""))); // round 873
                 case "autobattle": bridge.autoBattle = a.getBoolean("on", true); return now(true, "autoBattle=" + bridge.autoBattle);
-                case "undoprobe": return now(true, UndoProbe.arm(a.getString("shots", ""), "1".equals(a.getString("lowmem", "")))); // rounds 1097, 1099
+                case "undoprobe": return now(true, UndoProbe.arm(a.getString("shots", ""), "1".equals(a.getString("lowmem", "")), "1".equals(a.getString("token", "")))); // rounds 1097, 1099, 1112
                 case "console": return now(true, ConsoleCommandInterpreter.getInstance().command(a.getString("text", "")));
                 case "yields": return yields(a.getString("do", "list")); // round 1105
 

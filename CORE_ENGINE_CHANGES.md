@@ -35,6 +35,19 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1112 - a token's random printing no longer counts as duel randomness (logs-1130 P3-52)
+- `forge-core/src/main/java/forge/token/TokenDb.java` (STOCK, first TFR edit): its four random picks of a token's look
+  (`getToken`'s printing within an edition, L186 in `tfr-v1.31`; `getTokenFromEditions`' first-match printing, its random
+  legal edition and that edition's printing) call a new private `randomArt(Collection)` on `ThreadLocalRandom` instead
+  of `Aggregates.random` on `MyRandom`; the unused `Aggregates` import is gone. The same uniform pick, made the way
+  upstream's own `PaperToken.getImageKey` already picks a token's image (#12753: "must not draw from MyRandom"). The
+  game's stream no longer moves when a token is made or the AI evaluates making one, so undo's "randomness used"
+  barrier no longer fires on a token, and a seeded game no longer depends on token art. **On a merge:** if upstream
+  edits these lines, keep every pick off `MyRandom` (a new `Aggregates.random` in `TokenDb` is the same bug back).
+  Upstreamable as is.
+- TFR files (not stock): `forge/adventure/agent/UndoProbe.java` + `AgentActions.java` (`cmd undoprobe token=1`), the new
+  test `forge-gui-desktop/src/test/java/forge/ai/TfrTokenArtUndoTest.java`.
+
 ### Round 1110 - the pickup fog line prints only real fog flips (logs-1130 P3-50)
 - `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): inside TFR's own nested
   class `ResourceSpawnActor` (round 376), a `fogChecked` flag; `draw()` records the first fog check silently and prints

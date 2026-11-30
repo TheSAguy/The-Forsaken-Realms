@@ -29,22 +29,32 @@ import java.util.List;
  * asks for the drop; the button hides at once, the game thread frees undo (baseline included) at your next prompt, the
  * next one has headroom again (a 4 GB desktop heap) and records anew; a third Shock (in hand only in this mode) at their
  * Bears shows the button back, and one press takes it back. A {@code [TFR-Memory] probe} line at each step gives undoKB and undoBaseKB.
+ *
+ * <p>Round 1112: {@code cmd undoprobe token=1}, a token maker (logs-1130 P3-52). Raise the Alarm and two Plains are
+ * added; it is cast, priority passed, and once its two Soldiers are made the probe checks that Undo is still offered
+ * (before round 1112 the token's random printing counted as the duel's randomness), then undoes twice: the Soldiers
+ * (Raise the Alarm back on the stack), then the cast.
  */
 final class UndoProbe {
     private static int phase = -1;
     private static long next, since, since4, firstSeen;
     private static String shots, start;
-    private static boolean lowmem;
+    private static boolean lowmem, token;
 
     private UndoProbe() {
     }
 
     static String arm(String shotDir, boolean lowMemory) {
+        return arm(shotDir, lowMemory, false);
+    }
+
+    static String arm(String shotDir, boolean lowMemory, boolean tokenMaker) {
         lowmem = lowMemory;
+        token = tokenMaker;
         shots = shotDir == null || shotDir.isBlank() ? null : shotDir;
         phase = 0;
         firstSeen = 0;
-        log("probe: armed" + (lowmem ? " (low memory)" : "") + "; the next duel's first main-phase prompt of yours gets the probe board");
+        log("probe: armed" + (lowmem ? " (low memory)" : "") + (token ? " (token maker)" : "") + "; the next duel's first main-phase prompt of yours gets the probe board");
         return "undo probe armed (auto-battle must be off: the player's real seat plays)";
     }
 
@@ -73,6 +83,14 @@ final class UndoProbe {
         return g.getPlayers().get(0) == you ? g.getPlayers().get(1) : g.getPlayers().get(0);
     }
 
+    private static int soldiers(Player p) {
+        int n = 0;
+        for (Card c : p.getCardsIn(ZoneType.Battlefield))
+            if (c.getName().equals("Soldier Token"))
+                n++;
+        return n;
+    }
+
     private static String board(Player p) {
         int shocks = 0, untapped = 0;
         for (Card c : p.getCardsIn(ZoneType.Hand))
@@ -82,7 +100,9 @@ final class UndoProbe {
             if (c.getName().equals("Mountain") && !c.isTapped())
                 untapped++;
         return "Shock in hand " + shocks + ", untapped Mountains " + untapped + ", Spectral Sailor on the battlefield "
-                + (find(p, ZoneType.Battlefield, "Spectral Sailor") != null) + ", the stack " + p.getGame().getStack().size();
+                + (find(p, ZoneType.Battlefield, "Spectral Sailor") != null) + ", the stack " + p.getGame().getStack().size()
+                + (token ? ", Raise the Alarm in hand " + (find(p, ZoneType.Hand, "Raise the Alarm") != null) + ", Soldiers "
+                + soldiers(p) : "");
     }
 
     private static void shot(String tag) {
@@ -96,9 +116,9 @@ final class UndoProbe {
         l.add("activeplayer=p" + me);
         l.add("activephase=MAIN1");
         l.add("p" + me + "life=20");
-        l.add("p" + me + "hand=Shock;Shock;Burst Lightning" + (lowmem ? ";Shock" : ""));   // round 1099: a third Shock, no kicker prompt
+        l.add("p" + me + "hand=Shock;Shock;Burst Lightning" + (lowmem ? ";Shock" : "") + (token ? ";Raise the Alarm" : ""));   // round 1099: a third Shock, no kicker prompt
         l.add("p" + me + "library=Island;Island;Island;Island;Island;Island;Island;Island");
-        l.add("p" + me + "battlefield=Mountain;Mountain;Mountain;Spectral Sailor");
+        l.add("p" + me + "battlefield=Mountain;Mountain;Mountain;Spectral Sailor" + (token ? ";Plains;Plains" : ""));
         l.add("p" + me + "graveyard=");
         l.add("p" + me + "exile=");
         l.add("p" + them + "life=20");
@@ -219,6 +239,11 @@ final class UndoProbe {
                 shot("1_start");
                 start = board(you);
                 log("probe: start: " + start);
+                if (token) {   // round 1112
+                    cast(pch, you, "Raise the Alarm");
+                    phase = 90;
+                    return;
+                }
                 cast(pch, you);
                 phase = 1;
                 return;
@@ -375,6 +400,62 @@ final class UndoProbe {
                 shot("lm_5_undone");
                 log("probe: CHECK the third Shock taken back: in hand " + (find(you, ZoneType.Hand, "Shock") != null)
                         + ", the stack " + stack + ": " + (find(you, ZoneType.Hand, "Shock") != null && stack == 0 ? "PASS" : "FAIL"));
+                log("probe: done");
+                phase = -1;
+                return;
+            // Round 1112: a token maker (cmd undoprobe token=1)
+            case 90:
+                if (stack == 1) {
+                    log("probe: Raise the Alarm on the stack; priority passed so it resolves");
+                    pch.getInputProxy().selectButtonOK();   // pass: the opponent passes too, the Soldiers are made
+                    phase = 91;
+                }
+                return;
+            case 91:
+                if (stack == 0 && soldiers(you) == 2) {
+                    phase = 92;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 92: {
+                shot("tk_1_soldiers");
+                boolean can = pch.canUndoLastAction();
+                log("probe: two Soldiers made: " + board(you) + "; the button " + DuelUndo.state() + "; can undo " + can
+                        + (can ? "" : ", why: " + g.getUndoManager().whyNot()));
+                log("probe: CHECK Undo offered after a token maker: " + (can && shown() ? "PASS" : "FAIL"));
+                if (!can) {
+                    log("probe: done");
+                    phase = -1;
+                    return;
+                }
+                pressUndo();
+                phase = 93;
+                since4 = now;
+                return;
+            }
+            case 93:
+                if (soldiers(you) == 0 || (now - since4) > 4_000_000_000L) {
+                    phase = 94;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 94:   // one step back is the prompt with Raise the Alarm on the stack (before priority was passed)
+                shot("tk_2_one_undone");
+                log("probe: CHECK one undo takes the Soldiers back, Raise the Alarm on the stack again: " + board(you) + ": "
+                        + (soldiers(you) == 0 && stack == 1 ? "PASS" : "FAIL"));
+                pressUndo();
+                phase = 95;
+                since4 = now;
+                return;
+            case 95:
+                if (stack == 0 || (now - since4) > 4_000_000_000L) {
+                    phase = 96;
+                    next = now + 1_500_000_000L;
+                }
+                return;
+            case 96:
+                shot("tk_3_two_undone");
+                log("probe: CHECK two undos take the cast back too: " + board(you) + ": " + (board(you).equals(start) ? "PASS" : "FAIL"));
                 log("probe: done");
                 phase = -1;
                 return;
