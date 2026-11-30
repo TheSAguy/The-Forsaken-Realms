@@ -35,6 +35,11 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1110 - the pickup fog line prints only real fog flips (logs-1130 P3-50)
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): inside TFR's own nested
+  class `ResourceSpawnActor` (round 376), a `fogChecked` flag; `draw()` records the first fog check silently and prints
+  `[TFR-PickupFog]` only on later changes. Log only; no stock method touched. **On a merge:** keep with the class.
+
 ### Round 1108 - the gold Undo's prompt-bar log line only when what is shown changes (logs-1129b P3-48)
 - `forge-gui-mobile/src/forge/screens/match/views/VPrompt.java` (STOCK, already TFR-edited in rounds 1097-1098):
   `setDuelUndo` asks `DuelUndo.promptLineIfChanged(s)` for the `[TFR-Undo] the prompt bar's Undo:` text instead of

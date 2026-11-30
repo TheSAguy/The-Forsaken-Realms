@@ -15,7 +15,8 @@ digests match). `origin/master` = `2adb1594d58` plus round 1107's docs follow-up
 line only when what is shown changes (logs-1129b P3-48, log only); round 1109, the three per-save rule rows in Settings
 say "Applies to your next new game; load a save to change it there" when no game runs (P3-49, wording only). Round 1111: a full
 heap drops duel undo only when the memory is held (the minute's low at 78%, or the last 8 s at 90%), not on garbage
-(logs-1130 P3-51, mobile `MemoryWatch` only). `modVersion` 1.31 / `modVersionDate` 11.29, Android
+(logs-1130 P3-51, mobile `MemoryWatch` only). Round 1110: `[TFR-PickupFog]` prints only real fog flips, not every
+rebuild of the lit pickups (logs-1130 P3-50, 57% of one 1.31 log; log only). `modVersion` 1.31 / `modVersionDate` 11.29, Android
 `tfr.version` 1.31 / versionCode 13100, GUIDE's What's New in 1.31, the Discord FAQ at v1.31 (`EDITED` {1, 20, 23}).
 1.31 holds rounds 1055-1106 on top of v1.30 (`tfr-v1.30` @ `369834d40fd`, published 2026-11-19): AI fixes and enemy
 deck swaps (1055, 1059, 1060, 1064, 1070, 1071, 1073), log lines (1061-1063, 1065, 1067, 1068), the AI regression gate

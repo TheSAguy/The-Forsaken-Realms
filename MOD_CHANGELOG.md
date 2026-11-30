@@ -14264,6 +14264,32 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1110: the pickup fog line prints only real fog flips, not every rebuild (2026-11-30)
+
+Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-50 ("Do Logs"). In c199f1b7 `-114637` (1.31, Hard, day 806
+to 1201) 23,872 of 41,517 lines (57.5%) were `[TFR-PickupFog] <type> at (x,y) shown (zone 3)`, with 0 `hidden`; across
+the 1.31 logs the line was 43.9% of all lines. Log only: players see no difference.
+
+- **Cause, wider than the review said:** round 376's `ResourceSpawnActor` starts with `shown = false` and printed every
+  change of its fog state, the first check included. `refreshResourceSpawnActors()` rebuilds every pickup actor whenever
+  the spawn list changes (pickup, expiry, refill, load, and in practice every day tick), so each rebuild printed `shown`
+  again for every pickup in the player's light. Owned land is lit (zone 3), so with many towns that is every pickup on
+  it, every day. The agent proof showed the same 5 pickups printing `shown` again on each of 10 days.
+- **Fix:** a per-actor `fogChecked` flag. The first check records the state without a line; after it, a change prints as
+  before (`shown` when the player's light reaches a pickup, `hidden` when it leaves). What is drawn does not change: the
+  `visible` test and the early return are untouched.
+- **Agent proof** (the user's slot 1 copied into agent slot 70, an Insane save with 10 towns; this round's `WorldStage`
+  classes ahead of the agent's 1109 jar; logs and shots in `C:\CLAUDE\PROJECTS\TFR1\notes\r1110\`): 6 `spawn resource`
+  next to the player, then `days skip 10`. **Before: 45 `[TFR-PickupFog]` lines, all `shown`** (each spawn re-printed the
+  ones before it, then the survivors once a day). **After: 0.** Fog flips after the fix (spawns on other ground, the
+  player teleported 50 tiles away and back): 7 lines, 2 `shown` and 5 `hidden` (e.g. `Wood at (336,159) hidden (zone 2)`,
+  then `shown (zone 3)` on the way back). No exceptions.
+- **Not changed (noted for the next review):** the same log's other per-day lines are real events, not this bug:
+  `[DungeonRotation] Cave has appeared` / `despawned until day N` (772 each, one per rotation), `[TFR-DungeonLooted] ...
+  its despawn is held (timer re-rolled)` (2,024), `[TFR-QuestSpawn] Pirate Captain ... for "Explore the Crystal Mines"`
+  (405: one quest's target spawned 405 times, 351 on a road), `[TFR-SpawnBudget]` wait/resume pairs (278 each).
+- Code: `stage/WorldStage.java` (`ResourceSpawnActor` only).
+
 ## Round 1111: a full heap drops undo only when the memory is held, not on garbage the collector will take (2026-11-30)
 
 Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-51 ("Do Logs"). One 1.31 phone (76f7ea0e `-004438`,

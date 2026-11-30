@@ -262,6 +262,10 @@ public class WorldStage extends GameStage implements SaveFileContent {
         private float twinkleTime;
         private final String label; // round 376: for the [TFR-PickupFog] line
         private boolean shown;      // round 376: logged when it flips
+        // Round 1110: the first visibility check only records the state. shown starts false, and
+        // refreshResourceSpawnActors() rebuilds every actor whenever the spawn list changes, so logging
+        // the first check printed "shown" for every lit pickup on each rebuild (57% of one 1.31 log).
+        private boolean fogChecked;
         ResourceSpawnActor(Sprite sprite, Animation<TextureRegion> sparkleAnimation, String label) {
             this.sprite = sprite;
             this.sparkleAnimation = sparkleAnimation;
@@ -291,7 +295,10 @@ public class WorldStage extends GameStage implements SaveFileContent {
                 int tx = (int) (getX() / tileSize);
                 int ty = (int) (getY() / tileSize);
                 boolean visible = world.isExploredWorld(tx, ty) && world.isCurrentlyVisible(tx, ty);
-                if (visible != shown) {
+                if (!fogChecked) {
+                    fogChecked = true;
+                    shown = visible;
+                } else if (visible != shown) {
                     shown = visible;
                     System.out.println("[TFR-PickupFog] " + label + " at (" + tx + "," + ty + ") " + (visible ? "shown" : "hidden")
                             + " (zone " + world.fogZone(tx, ty) + ")");
