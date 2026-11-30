@@ -12,12 +12,14 @@ import forge.game.zone.ZoneType;
 import forge.screens.match.MatchController;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
 
 /**
  * Round 898 (notes/logs-1031.md P1-1: two OutOfMemoryErrors on a phone, and no line saying what held the heap):
@@ -55,14 +57,28 @@ import java.util.concurrent.TimeUnit;
  * off until the heap has headroom. Only a flag is set here, nothing of the game's is touched. {@code undoBaseKB=} after
  * {@code undoKB=} is the baseline alone, so a crash log separates it from the deltas. Test only:
  * {@code -Dtfr.memoryWatch.fullAt=0.05} (or that property set at run time) lowers the full mark; never set by default.
+ *
+ * <p>Round 1111 (notes/logs-1130.md P3-51: a phone whose heap saws from ~250-340 MB to 488-511 MB between collections
+ * dropped undo 47 times in one session, the first at turn 0 with nothing held): a full heap drops undo only when the
+ * memory is really held ({@link #heldBy}): the last minute's low ({@code floor=}) at 78% or more (P2-7's OOM had 430 MB
+ * of 512 there), or the last {@link #PINNED_SAMPLES} samples (8 s) all at 90% or more, so a live set that climbs fast
+ * is not left waiting a minute for old low samples to age out. The test runs on every sample while the heap is at the
+ * full mark, not only at the crossing, so a crossing held back as garbage still drops once the low catches up. The
+ * {@code full} line itself is unchanged. When the test property lowers the full mark, both bars come down with it.
  */
 public final class MemoryWatch {
     private static final double HIGH = 0.78; // 400 MB of a phone's 512
     private static final double REARM = 0.60;
     private static final double FULL = 0.95; // 486 MB of a phone's 512
+    /** Round 1111: the bar for the last few samples, 461 MB of a phone's 512. */
+    private static final double PINNED = 0.90;
+    /** Round 1111: now and the 4 samples before it, 8 s. */
+    static final int PINNED_SAMPLES = 5;
     private static final long SAMPLE_MS = 2_000;
     private static final long MIN_GAP_MS = 60_000;
     private static final int TOP = 4;
+    /** Round 1111: what {@link #heldBy} returns. */
+    static final int GARBAGE = 0, HELD_MINUTE = 1, HELD_PINNED = 2;
 
     private static ScheduledExecutorService timer;
     private static boolean armed = true;
@@ -74,6 +90,8 @@ public final class MemoryWatch {
     private static int recentNext;
     /** MatchController and ImageCache are only touched after a duel loaded them on the GL thread, never first from here. */
     private static volatile boolean duelSeen;
+    /** Round 1111 test seam: what a held full heap calls, with {@link #heldBy}'s answer. */
+    static IntConsumer undoDropper = MemoryWatch::dropUndo;
 
     private MemoryWatch() {
     }
@@ -101,28 +119,75 @@ public final class MemoryWatch {
     private static void sample() {
         try {
             Runtime runtime = Runtime.getRuntime();
-            long used = runtime.totalMemory() - runtime.freeMemory();
-            long max = runtime.maxMemory();
+            sample(runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory(), System.currentTimeMillis());
+        } catch (Throwable t) { // a scheduled task that throws never runs again
+            armed = true;
+        }
+    }
+
+    /** One sample: the timer's, or a test's synthetic heap (round 1111). Never throws. */
+    static void sample(long used, long max, long now) {
+        try {
             recent[recentNext++ % recent.length] = used;
             double full = fullAt();
+            boolean atFull = used >= max * full, crossed = false;
             if (used < max * Math.min(HIGH, full)) {
                 fullArmed = true;
-            } else if (fullArmed && used >= max * full && System.currentTimeMillis() - lastFullAt >= MIN_GAP_MS) {
+            } else if (fullArmed && atFull && now - lastFullAt >= MIN_GAP_MS) {
                 fullArmed = false;
-                lastFullAt = System.currentTimeMillis();
+                lastFullAt = now;
+                crossed = true;
                 report("full");
-                dropUndo();
+            }
+            if (atFull) { // round 1111: every sample at the mark, so a held-back crossing still drops once the low catches up
+                int held = heldBy(used, max, full);
+                if (held != GARBAGE)
+                    undoDropper.accept(held);
+                else if (crossed)
+                    undoKept();
             }
             if (used < max * REARM) {
                 armed = true;
-            } else if (armed && used >= max * HIGH && System.currentTimeMillis() - lastLineAt >= MIN_GAP_MS) {
+            } else if (armed && used >= max * HIGH && now - lastLineAt >= MIN_GAP_MS) {
                 armed = false;
-                lastLineAt = System.currentTimeMillis();
+                lastLineAt = now;
                 report("high");
             }
         } catch (Throwable t) { // a scheduled task that throws never runs again
             armed = true;
         }
+    }
+
+    /**
+     * Round 1111: whether a full heap is memory really held, and by which test: the last minute's low at
+     * {@link #HIGH} or more, or the last {@link #PINNED_SAMPLES} samples all at {@link #PINNED} or more. Otherwise
+     * {@link #GARBAGE}: the collector would give it back. Both bars come down with a test-lowered full mark.
+     */
+    static int heldBy(long used, long max, double full) {
+        if (floorOf(used) >= max * Math.min(HIGH, full))
+            return HELD_MINUTE;
+        if (recentLow() >= max * Math.min(PINNED, full))
+            return HELD_PINNED;
+        return GARBAGE;
+    }
+
+    /** Round 1111: the lowest of the last {@link #PINNED_SAMPLES} samples, now included; 0 until there are that many. */
+    private static long recentLow() {
+        if (recentNext < PINNED_SAMPLES)
+            return 0;
+        long low = Long.MAX_VALUE;
+        for (int k = 1; k <= PINNED_SAMPLES; k++)
+            low = Math.min(low, recent[(recentNext - k) % recent.length]);
+        return low;
+    }
+
+    /** Round 1111 tests: a fresh watch (the ring, the marks and the drop). */
+    static synchronized void resetForTest() {
+        Arrays.fill(recent, 0);
+        recentNext = 0;
+        armed = fullArmed = true;
+        lastLineAt = lastFullAt = 0;
+        undoDropper = MemoryWatch::dropUndo;
     }
 
     /** The full mark: {@link #FULL}, or the test-only {@code tfr.memoryWatch.fullAt} property (a share, 0-1). */
@@ -138,20 +203,41 @@ public final class MemoryWatch {
         }
     }
 
-    /** Round 1099: the live duel's undo dropped at the game thread's next safe point (a flag; any thread). */
-    private static void dropUndo() {
+    /** The live duel's undo, or null: no duel yet, none live, or it is over. Any thread; may throw. */
+    private static UndoManager liveUndo() {
+        GameView view = duelSeen ? MatchController.instance.getGameView() : null;
+        Game game = view == null ? null : view.getGame();
+        return game == null || game.isGameOver() ? null : game.getUndoManager();
+    }
+
+    /**
+     * Round 1099: the live duel's undo dropped at the game thread's next safe point (a flag; any thread). Round 1111:
+     * called on every sample while a full heap is held, so it does nothing while undo is already off, and says which
+     * test found the memory held.
+     */
+    private static void dropUndo(int held) {
         try {
-            GameView view = duelSeen ? MatchController.instance.getGameView() : null;
-            Game game = view == null ? null : view.getGame();
-            if (game == null || game.isGameOver())
-                return;
-            UndoManager undo = game.getUndoManager();
-            if (undo.lowMemory())
-                return; // already dropped or pending
+            UndoManager undo = liveUndo();
+            if (undo == null || undo.lowMemory())
+                return; // no live duel, or already dropped or pending
             undo.requestLowMemoryDrop();
-            System.out.println("[TFR-Undo] low memory (heap full): undo dropped at the game's next safe point, baseline"
-                    + " included; back once the heap has headroom");
-        } catch (Throwable ignored) { // the heap is full; the next crossing tries again
+            System.out.println("[TFR-Undo] low memory (heap full, held: " + (held == HELD_MINUTE
+                    ? "the last minute's low " + (floorOf(Long.MAX_VALUE) >> 20) + " MB"
+                    : "the last 8 s all at " + (recentLow() >> 20) + " MB or more")
+                    + "): undo dropped at the game's next safe point, baseline included; back once the heap has headroom");
+        } catch (Throwable ignored) { // the heap is full; the next sample tries again
+        }
+    }
+
+    /** Round 1111: a full crossing during a live duel that drops nothing, because the collector would give it back. */
+    private static void undoKept() {
+        try {
+            UndoManager undo = liveUndo();
+            if (undo == null || undo.lowMemory())
+                return;
+            System.out.println("[TFR-Undo] heap full, but the last minute's low was " + (floorOf(Long.MAX_VALUE) >> 20)
+                    + " MB and the last 8 s' " + (recentLow() >> 20) + " MB (garbage, not held memory): undo kept");
+        } catch (Throwable ignored) { // the heap is full
         }
     }
 

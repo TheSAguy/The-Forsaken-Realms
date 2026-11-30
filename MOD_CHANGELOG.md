@@ -14264,6 +14264,46 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1111: a full heap drops undo only when the memory is held, not on garbage the collector will take (2026-11-30)
+
+Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-51 ("Do Logs"). One 1.31 phone (76f7ea0e `-004438`,
+Android 37, 512 MB heap) fired round 1099's undo drop on almost every `[TFR-Memory] full` line: 48 requests, 47 drops,
+45 recoveries, the first at turn 0 of the first duel with `undoKB=0`; Undo was off at 47 of 333 checkpoints. Its heap
+saws from 250-340 MB to 488-511 MB between collections (its `[heap]` lines: 13 of 285 at 95% or more, never two in a
+row), so `used` at 95% was garbage: the `full` lines in live duels had floors (the minute's low) of 252-342 MB, and
+undo came back seconds after each drop at 272-343 MB. The one real Android OOM (P2-7, `logs-1124`) had `floor=430MB` at
+its `full` line, and its heap lines sat at 443-511 MB for the four minutes before the crash.
+
+- **The gate** (`MemoryWatch.heldBy`): at the full mark (95%) undo drops only when the memory is held:
+  - **the last minute's low** (`floor=`) at 78% or more (400 MB of 512; P2-7's 430 MB passes, none of this phone's 48
+    did, nor its 1.30 high of 393 MB); or
+  - **the last 8 s** (now and the 4 samples before) **all at 90% or more** (461 MB): a live set that climbs fast is not
+    left waiting up to a minute for old low samples to age out of the floor. A churning heap passes this only if it
+    stays above 461 MB for 8 s straight; this phone's 30-second `[heap]` lines were at 90% or more 10% of the time,
+    two in a row 4 times in 284 (chance level), so not seen, but not provable from 30-second lines either.
+- **Checked on every sample at the full mark**, not only at the crossing: `full` fires once per crossing and re-arms
+  only under 78%, so a crossing held back as garbage would otherwise never drop on a heap that then stays high (P2-7's
+  sawed 443-511 MB). `dropUndo` does nothing while undo is already off. The `full` line itself is unchanged.
+- **Test mark**: `tfr.memoryWatch.fullAt` below 78% lowers both bars with it, so round 1099's agent probe
+  (`cmd undoprobe lowmem=1`, `fullAt=0.01`) still drops at once.
+- **Log**: the drop line names its test, `[TFR-Undo] low memory (heap full, held: the last minute's low N MB | the last
+  8 s all at N MB or more): undo dropped ...`; a full crossing in a live duel that drops nothing prints `[TFR-Undo] heap
+  full, but the last minute's low was N MB and the last 8 s' M MB (garbage, not held memory): undo kept`, so the next
+  review can count both.
+- **Cost if a gate holds back wrongly**: the worst case is a live set between 78% and 90% that climbed within the
+  minute, which drops up to a minute later than in 1.31 (and was never dropped before 1.31). Above 90% it drops within
+  8 s.
+- **Tests**: new `forge-gui-mobile/test/forge/adventure/util/MemoryWatchTest.java` (6) drives `sample(used, max, now)`
+  with synthetic 512 MB heaps: churn (lows 252-342 MB to 488-511 MB at 10, 20 and 40 MB/s, ten minutes each) drops
+  nothing; P2-7's shape drops on the first full sample (by the minute); a fast climb after two minutes of churn drops on
+  the 5th sample at 90% (by the 8 s); a held-back crossing on a heap sawing 430-511 MB drops within a minute without a
+  new crossing; `fullAt=0.05` drops at once; both bars on their edges. The mobile util tests (`-pl forge-gui-mobile -am test -Dtest=forge.adventure.util.*Test`): 273 of 273, Maven exit 0
+  (`C:\CLAUDE\PROJECTS\TFR1\notes\r1111\r1111-mvn-test.log`). No agent duel: a desktop heap does not churn like this phone, and the
+  probe path is covered by the `fullAt` test.
+- Seam: `sample(used, max, now)` (the timer passes the real heap and clock), `heldBy`, `undoDropper` and
+  `resetForTest`, package-private. Mobile only; desktop Forge has no MemoryWatch.
+- Code: mod `util/MemoryWatch` only (no stock file).
+
 ## Round 1109: Settings' rule rows say when they reach only the next new game (2026-11-29)
 
 Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1129b.md` P3-49 (the user: "Yes, reword it"). A 1.31 player ticked
