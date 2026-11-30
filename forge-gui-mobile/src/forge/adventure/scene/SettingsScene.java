@@ -151,6 +151,7 @@ public class SettingsScene extends UIScene {
     private void fillSettings() {
         Localizer localizer = Forge.getLocalizer();
         settingGroup.clear();
+        ruleLabels.clear(); // round 1109: rebuilt below
         // 2026-08-29 fix (user report: a crash traced back to the wrong plane's assets loading
         // for a whole session): the 3-arg newComboBox persists+saves via its own internal
         // ChangeListener on every selection, UNCONDITIONALLY - firing BEFORE this widget's own
@@ -287,7 +288,7 @@ public class SettingsScene extends UIScene {
             settingGroup.add(difficultyEdit).align(Align.right).pad(2);
         }
         // Round 493: Ascendance (the player's level) on or off - see util/Ascendance.switchedOffInSettings().
-        ascendanceBox = addSettingField(localizer.getMessage("lblAscendanceLeveling"), !Config.instance().getSettingData().ascendanceDisabled, new ChangeListener() {
+        ascendanceBox = addRuleField(localizer.getMessage("lblAscendanceLeveling"), !Config.instance().getSettingData().ascendanceDisabled, new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 boolean off = !((CheckBox) actor).isChecked();
@@ -303,7 +304,7 @@ public class SettingsScene extends UIScene {
         forge.adventure.data.TuningData notorietyTuning = Config.instance().getTuningData();
         if (notorietyTuning != null && notorietyTuning.notorietyWinsPerLevel > 0 && notorietyTuning.notorietyWallsPlain != null
                 && notorietyTuning.notorietyWallsPlain.length > 0) {
-            notorietyBox = addSettingField(localizer.getMessageorUseDefault("lblDisableNotoriety",
+            notorietyBox = addRuleField(localizer.getMessageorUseDefault("lblDisableNotoriety",
                     "Disable Notoriety: no Walls or stronger foes from your wins"),
                     Config.instance().getSettingData().notorietyDisabled, new ChangeListener() {
                 @Override
@@ -314,15 +315,18 @@ public class SettingsScene extends UIScene {
                     setSaveRule("notorietyDisabled", disabled); // round 825: first, so an older save seeds from the profile as it was
                     Config.instance().getSettingData().notorietyDisabled = disabled; // the next new game's seed
                     Config.instance().saveSettings();
+                    // round 1109: with no game running only the next new game gets it (the [TFR-Custom] line above)
                     System.out.println("[TFR-Notoriety] Settings: Notoriety " + (disabled ? "disabled" : "enabled")
-                            + " - from the next duel" + (disabled ? "; the score still counts" : ""));
+                            + (forge.adventure.util.CustomDifficulty.gameRunning() ? " - from the next duel"
+                            : " for the next new game (no game running; a save keeps its own)")
+                            + (disabled ? "; the score still counts" : ""));
                 }
             });
         }
         // Round 796: "I won't cheat by loading after a loss" - checked by default; unchecked switches the reload feature
         // off (ReloadJab.optedOut). Only on a plane that has it (reloadJabEnabled).
         if (forge.adventure.util.ReloadJab.isEnabled()) {
-            reloadBox = addSettingField(localizer.getMessageorUseDefault("lblNoReloadCheating", "I won't cheat by loading after a loss"),
+            reloadBox = addRuleField(localizer.getMessageorUseDefault("lblNoReloadCheating", "I won't cheat by loading after a loss"),
                     !Config.instance().getSettingData().reloadJabOptOut, new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
@@ -705,6 +709,28 @@ public class SettingsScene extends UIScene {
 
     /** Round 825: the three rule rows - Ascendance leveling, Disable Notoriety, the reload promise (null when hidden). */
     private CheckBox ascendanceBox, notorietyBox, reloadBox;
+    /** Round 1109: the rule rows' labels and their own text, so enter() can add the no-game note under each. */
+    private final java.util.LinkedHashMap<TextraLabel, String> ruleLabels = new java.util.LinkedHashMap<>();
+
+    /** Round 1109: a rule row (setSaveRule) - an addSettingField whose label enter() keeps current. */
+    private CheckBox addRuleField(String name, boolean value, ChangeListener change) {
+        CheckBox box = Controls.newCheckBox("");
+        box.setChecked(value);
+        box.addListener(change);
+        ruleLabels.put(addLabel(name).getActor(), name);
+        settingGroup.add(box).align(Align.right);
+        return box;
+    }
+
+    /** Round 1109: with no game running a rule row sets only the profile (setSaveRule), so each says so in gray;
+     *  with a game running the rows read as before. */
+    private void refreshRuleLabels() {
+        boolean running = forge.adventure.util.CustomDifficulty.gameRunning();
+        String note = Forge.getLocalizer().getMessageorUseDefault("lblRuleNoGameNote",
+                "Applies to your next new game; load a save to change it there");
+        for (java.util.Map.Entry<TextraLabel, String> e : ruleLabels.entrySet())
+            e.getKey().setText(running ? e.getValue() : e.getValue() + "\n[%80][LIGHT_GRAY]" + note);
+    }
     private boolean refreshingRules;
     /** Round 826: the Difficulty row (null on a plane without custom difficulty). */
     private TextraLabel difficultyLabel;
@@ -777,6 +803,7 @@ public class SettingsScene extends UIScene {
             refreshingRules = false;
         }
         refreshDifficultyRow();
+        refreshRuleLabels(); // round 1109
         super.enter();
     }
 

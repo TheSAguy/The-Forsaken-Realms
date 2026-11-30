@@ -14264,6 +14264,36 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1109: Settings' rule rows say when they reach only the next new game (2026-11-29)
+
+Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1129b.md` P3-49 (the user: "Yes, reword it"). A 1.31 player ticked
+Disable Notoriety at the start screen (no game running), then loaded a Notoriety-on save, and every duel still had the
+two flying 3/6 Walls. That is round 825's design: with no game running, `SettingsScene.setSaveRule` sets only the
+profile, which seeds the next new game; a save keeps its own rules. But the row read as if it applied at once, and the
+log said `[TFR-Notoriety] Settings: Notoriety disabled - from the next duel`. The rule stays; the words change.
+
+- **With no game running, each rule row carries a gray second line**: "Applies to your next new game; load a save to
+  change it there" (the Difficulty row's `[%80][LIGHT_GRAY]` style just above). All three rows that go through
+  `setSaveRule` get it, since they share the behavior: Leveling (Ascendance), Disable Notoriety, and "I won't cheat by
+  loading after a loss". `SettingsScene.addRuleField` keeps each label with its own text; `refreshRuleLabels` (from
+  `enter()`) adds or drops the line, so the same screen reads right from the start screen and from a running game.
+  Text: `lblRuleNoGameNote` through `getMessageorUseDefault`, as TFR's other Settings strings (no properties edit).
+- **With no game running, the `[TFR-Notoriety] Settings:` line** now reads `Notoriety disabled for the next new game
+  (no game running; a save keeps its own); the score still counts`, matching the `[TFR-Custom] Settings (no game
+  running): profile ... - the next new game starts with it` line before it. With a game running it still says
+  `- from the next duel`.
+- **Unchanged:** which save or profile the switch writes; the in-game rows and lines (no gray line in a running game).
+  The `[TFR-ReloadJab] Settings:` line was left as it is: it describes the reload counts, not when the switch applies.
+- **Agent proof** (round jar ahead of the agent's 1.31 jar; shots in `C:\CLAUDE\PROJECTS\TFR1\notes\r1109\`):
+  `02-rule-rows-no-game.png` (start screen, the three rows with the gray line), `03-notoriety-ticked-no-game.png`
+  (ticked; log `[TFR-Custom] Settings (no game running): profile notorietyDisabled = true - the next new game starts
+  with it` then the new `[TFR-Notoriety]` line above); then slot 1 loaded with `notoriety=on`, `custom list` =
+  `Normal: no overrides / Next new game: notorietyOff=true` (the save's rule unchanged, as designed);
+  `04-rule-rows-in-game.png` (in game: the rows as before, Disable Notoriety unticked for that save). Ticking it in game
+  logged `[TFR-Custom] changed notorietyOff false -> true on day 1 (Settings)` and `... - from the next duel`; ticked
+  back, so the agent profile and save are as they were. No exceptions in the log.
+- Code: mod `scene/SettingsScene` only.
+
 ## Round 1108: the gold Undo's prompt-bar log line prints only when what is shown changes (2026-11-29)
 
 Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1129b.md` P3-48 (a CLEAR fix from "Do Logs"): in the first real 1.31 log
