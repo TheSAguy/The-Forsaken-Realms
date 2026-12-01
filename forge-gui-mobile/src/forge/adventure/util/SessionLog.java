@@ -108,7 +108,9 @@ public final class SessionLog {
     /**
      * Round 1118 (logs-1201b P3-54): what a frozen desktop session's log could not say. launcher= exe (javaw.exe: the
      * .exe launcher, the only shipped javaw start), cmd (java.exe under cmd.exe: the .cmd launcher, with a console),
-     * java (java.exe from anything else), agent (the agent game), or the binary's name off Windows; then jvm= bits,
+     * java (java.exe from anything else), agent (the agent game), or the binary's name off Windows. Round 1119:
+     * TFR's own .cmd starts javaw.exe and names itself in TFR_LAUNCHER (cmd, or cmdjava when no javaw is on PATH and the
+     * game runs in the console), since its cmd.exe has exited before this line is written. Then jvm= bits,
      * maxHeap= MB and excludedSets= / excludedEditions=. Each field reads "?" when it cannot be read. The parent skips a
      * java.exe stub ({@link #launchingParent}).
      */
@@ -117,7 +119,8 @@ public final class SessionLog {
         try {
             String self = ProcessHandle.current().info().command().map(c -> new File(c).getName()).orElse("?")
                     .toLowerCase(Locale.ROOT);
-            launcher = launcherKind(self, launchingParent(), System.getenv("TFR_AGENT_PORT") != null);
+            launcher = launcherKind(self, launchingParent(), System.getenv("TFR_AGENT_PORT") != null,
+                    System.getenv("TFR_LAUNCHER"));
         } catch (Throwable ignored) {
         }
         String excluded = "?", editions = "?";
@@ -149,9 +152,11 @@ public final class SessionLog {
     }
 
     /** launchFields' launcher= from the process's and its launching parent's binary names (lower case). */
-    static String launcherKind(String self, String parent, boolean agent) {
+    static String launcherKind(String self, String parent, boolean agent, String declared) {
         if (agent)
             return "agent";
+        if (declared != null && declared.matches("[a-z]{1,12}"))
+            return declared;
         if (self.equals("javaw.exe"))
             return "exe";
         if (self.equals("java.exe"))

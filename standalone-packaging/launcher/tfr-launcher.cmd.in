@@ -1,0 +1,41 @@
+@echo off
+rem The Forsaken Realms - Windows launcher (TFR round 1119).
+rem build_standalone.py writes this file from standalone-packaging\launcher\tfr-launcher.cmd.in and fills in the
+rem JVM options and the jar name from stock Forge's forge-adventure.cmd launch line.
+rem The game runs under javaw.exe with no console: this window closes as soon as the game starts, so a click in it
+rem cannot pause the game's log writes (QuickEdit) and closing it cannot kill the game.
+rem The game's own log is %APPDATA%\ForsakenRealms\forge.log.
+setlocal
+pushd "%~dp0"
+
+java -version 1>nul 2>nul || (
+   echo no java installed
+   echo The Forsaken Realms needs Java 17 or newer.
+   popd
+   pause
+   exit /b 2
+)
+set "jver=0"
+for /f tokens^=2^ delims^=.-_^+^" %%j in ('java -fullversion 2^>^&1') do set "jver=%%j"
+
+if %jver% LEQ 16 (
+   echo unsupported java
+   echo The Forsaken Realms needs Java 17 or newer.
+   popd
+   pause
+   exit /b 2
+)
+
+rem The game's [TFR-Session] start line reads this as launcher=.
+set "TFR_LAUNCHER=cmd"
+where /q javaw && (
+  start "" javaw @JVM_ARGS@ -jar "@JAR@"
+  popd
+  exit /b 0
+)
+
+rem No javaw on PATH (some setups): run java in this console, as stock Forge does. Keep this window open.
+set "TFR_LAUNCHER=cmdjava"
+java @JVM_ARGS@ -jar "@JAR@"
+popd
+exit /b 0

@@ -14264,6 +14264,55 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1119: the .cmd launcher starts the game with javaw, and its console closes (2026-12-01)
+
+The user, on round 1118's finding (`C:\CLAUDE\PROJECTS\TFR1\notes\r1118\launcher-cmd-finding.md`): "Yes, change it".
+The shipped `The Forsaken Realms.cmd` was stock's `forge-adventure.cmd`, copied as it was. It ran `java.exe` in the
+foreground of its console, and every log line went to that console first. In a classic console a click starts a
+QuickEdit selection that blocks every write, so the game froze on its next log line (logs-1201b P2-8, hypothesis 2).
+Closing the console also killed the game with no trace.
+
+- **TFR's own `.cmd`.** New `standalone-packaging/launcher/tfr-launcher.cmd.in`, written by `build_standalone.py`
+  (`tfr_cmd_launcher`) with CRLF line endings. It no longer copies stock's file.
+  - It keeps stock's `java -version` and Java 17 checks and their messages ("no java installed", "unsupported java").
+    Each now adds "The Forsaken Realms needs Java 17 or newer." and a `pause`, so a double-clicked console stays
+    open long enough to read it. It exits with code 2, as stock did.
+  - It runs `start "" javaw <stock's JVM options> -jar "<jar>"` and exits; the console closes within a second.
+  - `pushd "%~dp0"` (quoted now) keeps the game folder as the working directory, and `start` passes it on.
+  - When no `javaw` is on PATH but `java` is, it runs `java` in the console, as stock does.
+- **Engine-merge guard.** Only the JVM options and the jar name come from stock, taken from its one
+  `java <options> -jar <jar>` line. New stock options still ship, and an engine merge or a new BASE_INSTALL cannot
+  restore the console launcher. The package fails, before the folder is touched, if:
+  - that line is missing or appears more than once;
+  - the jar it names is not the package's jar;
+  - the filled file is not the `start "" javaw` launcher, or a placeholder is left.
+
+  The macOS `.command` and Linux `.sh` are still stock's, copied as they are. The `--zip` release zip packs the same
+  folder, so it ships the same `.cmd`.
+- **`launcher=` still reads `cmd`.** With `javaw`, round 1118's detection would have said `exe`. Its parent
+  `cmd.exe` has also exited by the time the start line is written. The `.cmd` now sets `TFR_LAUNCHER=cmd`, or
+  `cmdjava` for the `java` fallback, and `SessionLog.launcherKind` takes it after `agent` (lower-case letters only,
+  1-12 of them). Old `.cmd` files still read `cmd` by the parent rule. `StallWatchTest.launcherKind` gains 4 cases;
+  12 of 12 pass.
+- **Proof** (test copy `C:\CLAUDE\PROJECTS\TFR1\agent-r1119`, its own copied profile; logs and a shot in
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1119`). Each launch used ShellExecute, the same path a double-click takes:
+  - `.cmd`: the console closed **0.68 s** after start, with exit 0. The game ran under Oracle's
+    `javapath\javaw.exe` stub, then `jdk-22\bin\javaw.exe`, with its window up for 149 s. The start line read
+    `launcher=cmd ... maxHeap=4096`, so the JVM options arrived. `Read cards: 34512 archived files` means `res\`
+    was found from the working directory.
+  - `.cmd` with the bridge on: save slot 10 loaded (`[TFR-Perf] load slot=10 took 1218 ms`), and the world map was
+    drawn.
+  - `.exe`: `launcher=exe`, unchanged. Its working directory comes from the caller (launch4j has no `chdir`), as before
+    this round.
+  - Without `java` on PATH: "no java installed", the new line, "Press any key to continue", exit code 2.
+  - With `java` on PATH but no `javaw`: the console stays and `java.exe` runs in it, with `launcher=cmdjava`.
+- **Cost.** A player who ran the `.cmd` to watch the console sees nothing there now; forge.log has the same text.
+  A `javaw` that fails after starting shows no console error; the Java checks still catch "no Java".
+- Files: `standalone-packaging/build_standalone.py`, `standalone-packaging/launcher/tfr-launcher.cmd.in` (new),
+  `forge-gui-mobile/src/forge/adventure/util/SessionLog.java`,
+  `forge-gui-mobile/test/forge/adventure/util/StallWatchTest.java`, `docs/tfr/build-and-deploy.md`. No stock engine
+  file changes (the packaged `.cmd` is not a repo file).
+
 ## Round 1118: a desktop freeze logs where the render thread was stuck ([TFR-Stall]), and the start line names the launcher (2026-12-01)
 
 logs-1201b P2-8 and P3-54 (the user, passing on gnomedoom's "crashed after a match ... a java issue" report: "Do Logs

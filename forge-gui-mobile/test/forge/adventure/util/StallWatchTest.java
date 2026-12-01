@@ -168,10 +168,15 @@ public class StallWatchTest {
 
     @Test
     public void launcherKind() {
-        AssertJUnit.assertEquals("exe", SessionLog.launcherKind("javaw.exe", "-", false));
-        AssertJUnit.assertEquals("cmd", SessionLog.launcherKind("java.exe", "cmd.exe", false));
-        AssertJUnit.assertEquals("java", SessionLog.launcherKind("java.exe", "powershell.exe", false));
-        AssertJUnit.assertEquals("agent", SessionLog.launcherKind("javaw.exe", "-", true));
-        AssertJUnit.assertEquals("java", SessionLog.launcherKind("java", "bash", false));
+        AssertJUnit.assertEquals("exe", SessionLog.launcherKind("javaw.exe", "-", false, null));
+        AssertJUnit.assertEquals("cmd", SessionLog.launcherKind("java.exe", "cmd.exe", false, null));
+        AssertJUnit.assertEquals("java", SessionLog.launcherKind("java.exe", "powershell.exe", false, null));
+        AssertJUnit.assertEquals("agent", SessionLog.launcherKind("javaw.exe", "-", true, null));
+        AssertJUnit.assertEquals("java", SessionLog.launcherKind("java", "bash", false, null));
+        // round 1119: TFR's .cmd starts javaw and declares itself; its cmd.exe is gone by the start line
+        AssertJUnit.assertEquals("cmd", SessionLog.launcherKind("javaw.exe", "-", false, "cmd"));
+        AssertJUnit.assertEquals("cmdjava", SessionLog.launcherKind("java.exe", "cmd.exe", false, "cmdjava"));
+        AssertJUnit.assertEquals("agent", SessionLog.launcherKind("javaw.exe", "-", true, "cmd"));
+        AssertJUnit.assertEquals("exe", SessionLog.launcherKind("javaw.exe", "-", false, "x y"));
     }
 }

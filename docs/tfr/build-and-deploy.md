@@ -127,5 +127,19 @@ Two guards the script enforces - know them before debugging a refusal:
   game is open. It aborts *before* removing `PACKAGE_OK.txt`, so a refusal leaves the folder exactly
   as it was and still playable - just close the game and re-run.
 
+The Windows `.cmd` launcher is TFR's own (round 1119). The packager writes `The Forsaken Realms.cmd` from
+`standalone-packaging/launcher/tfr-launcher.cmd.in`, never by copying stock's `forge-adventure.cmd`. It runs the
+game with `start "" javaw`, so the console closes once the game starts: a click in a classic console window pauses
+every log write and froze the game (QuickEdit), and closing that window killed it. The rest of the launcher:
+- the `java -version` and Java 17 checks, which print the error and `pause`;
+- `java` in the console when no `javaw` is on PATH;
+- `TFR_LAUNCHER=cmd` (or `cmdjava`), so the `[TFR-Session] start` line reads `launcher=cmd`.
+
+Only the JVM options and the jar name come from stock's one `java ... -jar <jar>` line. New stock options still ship,
+and an engine merge or a new BASE_INSTALL cannot bring the console launcher back. The package fails when that line is
+missing, appears more than once, names another jar, or the result is not the `javaw` launcher. When it fails, read
+what stock changed and update the template. The macOS `.command` and Linux `.sh` are still stock's, copied as they
+are.
+
 Release order is unchanged and still applies on top of this: build + update the live folder, **user
 tests it**, and only after their explicit pass does anything get pushed or published.

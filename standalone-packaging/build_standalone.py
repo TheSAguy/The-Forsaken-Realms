@@ -19,8 +19,9 @@ OUT_DIR/<GAME_NAME>-<version>.zip.
 What it does, in order:
   1. Verify the built jar's version matches BASE_INSTALL's jar version.
   2. Copy the include-listed root files + launcher shells from BASE_INSTALL
-     (.exe/.cmd for Windows, .command for macOS double-click, .sh for a plain
-     shell), renaming each to the game's name.
+     (.command for macOS double-click, .sh for a plain shell), renaming each
+     to the game's name. The .exe is our launch4j build; the .cmd is written
+     from launcher/tfr-launcher.cmd.in (round 1119: javaw, no console).
   3. Copy BASE_INSTALL/res EXCEPT res/adventure - SKIPPED on a fast-path run
      (see below), since this is by far the biggest, slowest step and its
      content is static between TFR-only rounds. Round 946: never the
@@ -367,6 +368,28 @@ def rmtree_with_retry(path, attempts=40, delay=1.0):
             time.sleep(delay)
 
 
+TFR_CMD_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launcher", "tfr-launcher.cmd.in")
+
+
+def tfr_cmd_launcher(jar_name):
+    """Round 1119: TFR's Windows .cmd, from launcher/tfr-launcher.cmd.in. Stock's forge-adventure.cmd gives only its
+    launch line's JVM options and jar name. Fails the package when stock's launch line is not found, names another
+    jar, or the result is not the javaw launcher - so a stock rewrite is noticed, never silently shipped."""
+    stock = open(os.path.join(BASE_INSTALL, "forge-adventure.cmd"), encoding="utf-8", errors="ignore").read()
+    lines = re.findall(r"^[ \t]*java[ \t]+(-\S.*?)[ \t]+-jar[ \t]+\"?([^\"\r\n]+?)\"?[ \t]*$", stock, re.M)
+    if len(lines) != 1:
+        fail(f"stock forge-adventure.cmd: expected one 'java <options> -jar <jar>' launch line, found {len(lines)} - "
+             "check what stock changed and update standalone-packaging/launcher/tfr-launcher.cmd.in")
+    jvm_args, stock_jar = lines[0]
+    if stock_jar != jar_name:
+        fail(f"stock forge-adventure.cmd launches {stock_jar}, the package ships {jar_name}")
+    text = open(TFR_CMD_TEMPLATE, encoding="utf-8").read()
+    text = text.replace("@JVM_ARGS@", jvm_args).replace("@JAR@", jar_name)
+    if "@" in text.replace("@echo off", "") or f'start "" javaw {jvm_args} -jar "{jar_name}"' not in text:
+        fail("tfr-launcher.cmd.in did not fill in to a 'start \"\" javaw' launcher")
+    return text
+
+
 def main():
     global OUT_DIR
     ap = argparse.ArgumentParser()
@@ -413,6 +436,7 @@ def main():
     for f in ["forge-adventure.cmd", "forge-adventure.command", "forge-adventure.sh"] + ROOT_INCLUDE:
         if not os.path.exists(os.path.join(BASE_INSTALL, f)):
             fail(f"{f} missing from BASE_INSTALL - refusing before touching the live folder")
+    cmd_text = tfr_cmd_launcher(jar_name)  # round 1119: refuse a changed stock launch line before touching the folder
     built_jar_dir = os.path.join(REPO, "forge-gui-mobile-dev", "target")
     if not os.path.isdir(built_jar_dir):
         fail("repo not built - run: mvn -pl forge-gui-mobile-dev -am package -DskipTests")
@@ -497,10 +521,13 @@ def main():
     if not os.path.exists(repo_exe):
         fail("forge-adventure.exe missing from target/ - run the package (not just compile) goal")
     shutil.copy2(repo_exe, os.path.join(game_dir, f"{GAME_NAME}.exe"))
-    cmd = open(os.path.join(BASE_INSTALL, "forge-adventure.cmd"), encoding="utf-8",
-               errors="ignore").read()
+    # Round 1119: the .cmd is TFR's own (launcher/tfr-launcher.cmd.in), not a copy of stock's
+    # forge-adventure.cmd - it starts the game with `start "" javaw` so the console closes at once
+    # (a click in a classic console blocks every log write and freezes the game; closing it killed
+    # the game). Only stock's JVM options and jar name are taken, from its one launch line, so new
+    # stock options still ship; an engine merge or a new BASE_INSTALL cannot bring the old file back.
     open(os.path.join(game_dir, f"{GAME_NAME}.cmd"), "w", encoding="utf-8",
-         newline="\r\n").write(cmd)
+         newline="\r\n").write(cmd_text)
     # macOS/Linux launchers (2026-08-22 fix - a macOS user reported the .cmd "isn't booting,"
     # correctly: .cmd is a Windows batch file and can never run there. BASE_INSTALL already ships
     # working cross-platform launchers (forge-adventure.command for macOS double-click,
