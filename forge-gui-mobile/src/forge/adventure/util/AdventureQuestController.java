@@ -87,6 +87,10 @@ public class AdventureQuestController implements Serializable {
         {
             for (AdventureQuestStage c : q.stages) {
                 if (c.getStatus().equals(ACTIVE) && c.objective.equals(ObjectiveTypes.Defeat)) {
+                    if (isTfrPlane() && !worldMapSpawnCanCount(c)) {
+                        logWorldMapSpawnSkipped(q, c);
+                        continue;
+                    }
                     if (c.getTargetEnemyData() != null) {
                         extraSpawns.add(c.getTargetEnemyData());
                         continue;
@@ -132,6 +136,34 @@ public class AdventureQuestController implements Serializable {
             }
         }
         return extraSpawns;
+    }
+
+    /** Round 1117 (logs-1201 P3-53): the world-map extra spawn places a stage's creature on the open land, and a kill
+     *  there counts only when the stage takes world-map kills - AdventureQuestStage.checkIfTargetLocation() answers
+     *  worldMapOK whenever the player is not inside a map. Quest 45's "Defeat the mine captain" (Captain-tagged, in the
+     *  Cidryl Shard Mines only) sent about 1,700 Pirate Captains onto one player's land over 1,100 days, six beaten,
+     *  none counted. This is broader than AdventureQuestStage.isPlaceBoundEnemyTarget() on purpose: any Defeat stage
+     *  that cannot count a world-map kill gets no world-map spawn, whatever picks its enemy. */
+    public static boolean worldMapSpawnCanCount(AdventureQuestStage stage) {
+        return stage.worldMapOK;
+    }
+
+    /** Round 1117: the TFR plane only (Shandalar and the other stock planes keep their spawns as they were). */
+    private static boolean isTfrPlane() {
+        try {
+            return "The Forsaken Realms".equalsIgnoreCase(Config.instance().getPlane());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Quest name + stage id already logged this run - the spawn roll fires about once an in-game day per quest. */
+    private static final Set<String> loggedWorldMapSkips = new HashSet<>();
+
+    private static void logWorldMapSpawnSkipped(AdventureQuestData q, AdventureQuestStage c) {
+        if (loggedWorldMapSkips.add(q.getName() + "#" + c.id))
+            System.out.println("[TFR-QuestSpawn] skip \"" + q.getName() + "\" stage \"" + c.name
+                    + "\": its kill counts only inside a place (worldMapOK false), so no world-map spawn");
     }
 
     /** Shared sanity filter for quest-driven spawn pools (2026-08-27 playtest fix). Applies the

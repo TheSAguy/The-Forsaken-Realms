@@ -14264,6 +14264,42 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1117: a quest stage that counts no world-map kill sends no creature onto the world map (2026-12-01)
+
+logs-1201 P3-53 ("do logs", a clear fix round): c199f1b7's Hard game carried "Explore the Crystal Mines" at "Defeat
+the mine captain" from day 76 to day 1201 and got about 1,700 `[TFR-QuestSpawn] Pirate Captain` lines; the player beat
+six of them on the world map and none counted.
+
+- **Why.** `WorldStage.spawnQuestExtraOnly` (round 383) rolls an active Defeat stage's creature onto the land at 80% of
+  every world-map spawn roll, through `AdventureQuestController.getExtraQuestSpawns(q, ...)`. Quest 45's stage
+  (`enemyTags ["Captain"]`, `POITags ["Quest_ShardMines"]`, no `worldMapOK`) counts a kill only inside the Cidryl Shard
+  Mines: `AdventureQuestStage.checkIfTargetLocation` answers `worldMapOK` whenever the player is not in a map. So every
+  world-map Captain was a fight the quest could not use.
+- **The fix.** `getExtraQuestSpawns` skips an active Defeat stage whose `worldMapOK` is false
+  (`worldMapSpawnCanCount`), on the TFR plane only. The condition is `!worldMapOK`, broader than the review's
+  `isPlaceBoundEnemyTarget()` (round 322) on purpose: the true rule is "this stage cannot count a world-map kill",
+  whatever picks its enemy. The two differ only for color / attack-mage stages (already skipped by the loop, and all
+  `worldMapOK` in quests.json) and for a Defeat stage with no tags and no fixed target (none today). One line per quest
+  and stage per run: `[TFR-QuestSpawn] skip "Explore the Crystal Mines" stage "Defeat the mine captain": its kill counts
+  only inside a place (worldMapOK false), so no world-map spawn`.
+- **Which stages change:** of the plane's 51 Defeat stages, only quest 45's "Defeat the mine captain"; the other 50 are
+  `worldMapOK` and keep their spawns. The stock planes (Shandalar, Amonkhet and the rest also have such stages) are
+  unchanged.
+- **Callers** (graphify, 3): `pickExtraQuestSpawn` (-> `WorldStage.spawnQuestExtraOnly`), stock
+  `BiomeData.getExtraSpawnEnemy` (no caller left) and the all-quests `getExtraQuestSpawns`.
+- **Saves:** nothing to convert. Captains already on the map stay until beaten or their roamer lifetime runs out
+  (`WorldStage`'s ordinary despawn); no new ones come. The mines' own Captain is untouched (round 323).
+- **Tests:** `QuestWorldMapSpawnTest` (2): reads the plane's quests.json and pins the one skipped stage; `worldMapOK`
+  decides it. Maven exit 0, 2 of 2.
+- **Seen** in the agent game (Normal, day 1, quest 45 given, Travel stage done by entering the mines, saved to slot 71;
+  every duel at 50x): the same world-map walk from slot 71 on the old build logged 5
+  `[TFR-QuestSpawn] Pirate Captain (tier=Common, shown="Pirate Captain (Apprentice)") on land for "Explore the Crystal
+  Mines" (1 of 1 quest(s))` beside 5 ordinary `[TFR-Spawn]`; on this round's class, 0 Captains, 5 ordinary
+  `[TFR-Spawn]` and the one skip line. In the mines `[TFR-QuestTarget] ... always loads as the map authored it`, then
+  `[TFR-Duel] won enemy="Pirate Captain (Master)" ... where="Cidryl Shard Mines"`, and walking out finished the quest
+  (`[TFR-Ascend] +17 Power - quest: Explore the Crystal Mines`). Logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1117`.
+- **Could break:** nothing that counted. A player who farmed these Captains for Power or loot loses that source.
+
 ## Round 1115: Iron-man mode, round C - mid-duel quit, run end, marks (2026-11-30)
 
 Round C of the Iron-man design (`C:\CLAUDE\PROJECTS\TFR1\notes\design-ironman.md`, rules 5-7 and picks B, F, G).

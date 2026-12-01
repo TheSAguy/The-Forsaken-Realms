@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1117 - a quest stage that counts no world-map kill gets no world-map spawn (logs-1201 P3-53)
+- `forge-gui-mobile/src/forge/adventure/util/AdventureQuestController.java` (STOCK, already TFR-edited): the per-quest
+  `getExtraQuestSpawns(q, ...)` (TFR's round-358 split) skips an ACTIVE Defeat stage with `worldMapOK` false on the
+  TFR plane (`worldMapSpawnCanCount`, `isTfrPlane`, a once-per-quest-and-stage `[TFR-QuestSpawn] skip` line). Both
+  callers (`pickExtraQuestSpawn` for `WorldStage.spawnQuestExtraOnly`, and stock `BiomeData.getExtraSpawnEnemy`, which
+  nothing calls) get it. Stock planes unchanged. Merge note: if upstream reworks the extra-spawn loop, keep the skip at
+  the top of the Defeat branch.
+
 ### Round 1115 - Iron-man mode, round C: mid-duel quit, run end, marks
 - `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): `triggerGameLost` and
   `triggerGameWon` start with `Ironman.onRunLost()` / `Ironman.onRunWon()` (every caller: the Capitol, the last free town,
