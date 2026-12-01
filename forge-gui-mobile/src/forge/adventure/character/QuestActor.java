@@ -1,13 +1,11 @@
 package forge.adventure.character;
 
-import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import forge.adventure.pointofintrest.PointOfInterestChanges;
 import forge.adventure.stage.MapStage;
 import forge.adventure.util.AdventureQuestController;
 import forge.adventure.util.MapDialog;
-import forge.adventure.util.RubbleOverlay;
 import forge.adventure.util.TownRestoration;
 
 /**
@@ -39,11 +37,20 @@ public class QuestActor extends DialogActor {
         return TownRestoration.isWastelandTown() && !TownRestoration.isTownRestored(stage);
     }
 
+    // Round 1116: MapStage adds the Job Board with setVisible(false), so a draw() here never ran - the RubbleOverlay it
+    // drew was never seen. The ruined town hall is its own visible actor beside the board (HallRuinActor), added on the
+    // board's first act(), once the board is placed and in the sprite group. act() runs for invisible actors too.
+    private boolean hallRuinChecked;
+
     @Override
-    public void draw(Batch batch, float alpha) {
-        super.draw(batch, alpha);
-        if (isDestroyed())
-            RubbleOverlay.draw(batch, getX(), getY(), getWidth(), getHeight(), alpha);
+    public void act(float delta) {
+        super.act(delta);
+        if (!hallRuinChecked && getParent() != null) {
+            hallRuinChecked = true;
+            HallRuinActor ruin = HallRuinActor.create(this, stage, objectId);
+            if (ruin != null)
+                getParent().addActor(ruin);
+        }
     }
 
     @Override

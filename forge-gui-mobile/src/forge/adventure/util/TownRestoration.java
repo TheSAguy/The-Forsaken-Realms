@@ -756,6 +756,26 @@ public class TownRestoration {
         return pickRuin(innRuinSprites, objectId, "Inn");
     }
 
+    // Round 1116 (the user's eight ruined town halls, "Yes, all eight"): the town hall above a ruin's Job Board, drawn by
+    // HallRuinActor in place of the hall baked into the ruin layouts. Same pick as the Inn: one per town and slot.
+    private static final String HALL_RUIN_ATLAS = "maps/tileset/hall_broken.atlas";
+    private static Array<Sprite> hallRuinSprites;
+
+    /** Round 1116: the town hall's ruin while the current town is a ruin, else null (also null with no art). */
+    public static TextureRegion getHallRuinSprite(int objectId) {
+        if (!isCurrentTownRuined())
+            return null;
+        if (hallRuinSprites == null) {
+            try {
+                hallRuinSprites = Config.instance().getAtlas(HALL_RUIN_ATLAS).createSprites("HallBroken");
+            } catch (RuntimeException e) {
+                System.out.println("[TFR-Rubble] " + HALL_RUIN_ATLAS + " did not load (" + e + ") - the rubble wash stands in");
+                hallRuinSprites = new Array<>();
+            }
+        }
+        return pickRuin(hallRuinSprites, objectId, "Town hall");
+    }
+
     /** Round 398: a ruined Armory's picture - ShopActor asks only when the Armory is ruined. */
     public static TextureRegion getArmoryRuinSprite(int objectId) {
         if (armoryRuinSprites == null)

@@ -1,0 +1,37 @@
+hall_broken.png
+size: 128,64
+format: RGBA8888
+filter: Nearest,Nearest
+repeat: none
+HallBroken
+  xy: 0, 0
+  size: 32, 32
+  index: 0
+HallBroken
+  xy: 32, 0
+  size: 32, 32
+  index: 1
+HallBroken
+  xy: 64, 0
+  size: 32, 32
+  index: 2
+HallBroken
+  xy: 96, 0
+  size: 32, 32
+  index: 3
+HallBroken
+  xy: 0, 32
+  size: 32, 32
+  index: 4
+HallBroken
+  xy: 32, 32
+  size: 32, 32
+  index: 5
+HallBroken
+  xy: 64, 32
+  size: 32, 32
+  index: 6
+HallBroken
+  xy: 96, 32
+  size: 32, 32
+  index: 7

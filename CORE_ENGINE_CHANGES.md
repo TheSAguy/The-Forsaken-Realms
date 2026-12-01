@@ -35,6 +35,16 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1116 - a ruined town's town hall is drawn as a ruin (Art thread)
+- `forge-gui-mobile/src/forge/adventure/character/QuestActor.java` (STOCK, already TFR-edited): TFR's `draw()` override
+  (the `RubbleOverlay` wash, never seen: `MapStage` adds the Job Board invisible) is replaced by an `act()` override that,
+  on the first frame with a parent, adds a `HallRuinActor` beside the board; the `Batch` and `RubbleOverlay` imports
+  went with it. The stock collision and restore code is unchanged. **On a merge:** keep the `act()` block; if upstream
+  overrides `act()` itself, call the TFR block after `super.act`.
+- TFR files (not stock): new `forge/adventure/character/HallRuinActor.java`; `util/TownRestoration.java`
+  (`getHallRuinSprite`); `util/RubbleOverlay.java` (doc comment only); `maps/tileset/hall_broken.png/.atlas`;
+  `dev-tools/art-import/round1116/install_hall_ruins.py`.
+
 ### Round 1112 - a token's random printing no longer counts as duel randomness (logs-1130 P3-52)
 - `forge-core/src/main/java/forge/token/TokenDb.java` (STOCK, first TFR edit): its four random picks of a token's look
   (`getToken`'s printing within an edition, L186 in `tfr-v1.31`; `getTokenFromEditions`' first-match printing, its random

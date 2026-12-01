@@ -12,6 +12,10 @@ import java.util.Random;
  * chunks, drawn on top of a building's normal sprite. Stand-in until real ruined-building art is
  * sourced (see MOD_SCOPE.md #11 Map Polish). Same technique as TimeOfDayActor: a small texture
  * generated once from a Pixmap, no new art files needed.
+ *
+ * Round 1116: the ruined town hall has real art now (HallRuinActor, maps/tileset/hall_broken.atlas); this wash is its
+ * fallback when that art is missing, logged as [TFR-Rubble]. OnCollide still draws it for a shut or destroyed building
+ * that has no ruin art of its own, a case no current layout reaches.
  */
 public class RubbleOverlay {
     private static final int SIZE = 16;

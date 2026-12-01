@@ -14264,6 +14264,43 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1116: a ruined town's town hall is drawn as a ruin (2026-11-30)
+
+The Art thread's last TFR 1 stand-in: the ruined-building overlay. The user picked all eight of their ChatGPT ruined
+town halls ("Yes, all eight"; sheet `Eight Pixel-Art Ruined Buildings.png` in the Art inbox folder `TFR1 Rubble
+Overlay`, converted with the generator's `pixelate/as_drawn.py --width 32`, uniform grid).
+
+- **What the stand-in really was.** The four ruin layouts (`wasteland_ruin`, `wasteland_town`, `orazca`,
+  `player_town`) bake an intact red town hall into their tiles (Walls cells 10-11 and the Overlay cells above them,
+  32x32 at map pixel 160,176), right over the Job Board's quest object (id 63, 34x16). `QuestActor.draw()` drew the
+  `RubbleOverlay` wash there while the town was a ruin, but `MapStage` adds the Job Board with `setVisible(false)` (it is
+  only the collision box), so that draw never ran: every ruined town showed the intact hall. The two `OnCollide` uses of
+  the wash (an Inn shut by ruin, a destroyed gated building outside the Capitol) are not reached by any current layout:
+  the Inn draws its round-398 ruin first, and no ruin layout has an Arena, Spellsmith or Shard Trader.
+- **The art**: `maps/tileset/hall_broken.png/.atlas`, eight `HallBroken` regions (32x32 cells, each ruin bottom-centered,
+  Nearest), written by `dev-tools/art-import/round1116/install_hall_ruins.py` from the converted PNGs.
+- **The draw**: new `character/HallRuinActor`, a plain visible actor beside the Job Board in the y-sorted sprite group,
+  added by `QuestActor.act()` on its first frame (act runs for invisible actors). It finds the hall from the board's box
+  (the column left of its center, the board's own gdx row; it needs both Walls cells there, else one `[TFR-Rubble] ...
+  no baked town hall` line and nothing). While `TownRestoration.isCurrentTownRuined()` it hides the hall's Walls and
+  Overlay cells (up to 4 per layer, here 4 in all) and draws `TownRestoration.getHallRuinSprite(id)`: the Inn's
+  `pickRuin`, so each town keeps one ruin across visits. Once the town is restored, even with the map open, the cells
+  come back and nothing is drawn. Collision is read from the cells at map load, so hiding them never opens a wall. It
+  is not in `MapStage`'s actor list, so it removes itself when its Job Board leaves the stage (each visit loads its
+  TiledMap fresh, so nothing carries over). `MapStage` itself is untouched (the Iron-man rounds held it).
+- **Fallback**: with no `hall_broken` art (atlas missing or empty), the hall stays and the old `RubbleOverlay` wash is
+  drawn over its lower half, now actually visible. `RubbleOverlay` is otherwise unchanged.
+- **Log** (once per town and event): `[TFR-RuinArt] <town>: Town hall (object 63) shows ruin N of 8`, `[TFR-Rubble]
+  <town>: town hall drawn as a ruin (32x32 at 160,272), 4 baked hall cells hidden`, `[TFR-Rubble] <town>: the town is
+  restored - the intact town hall is shown again`, and the fallback's `[TFR-Rubble] ... no HallBroken art - the rubble
+  wash over the intact hall (fallback)` / `... did not load (...)`.
+- **Checked in the agent game** (classes ahead of the 2.0.17 jar, the atlas copied into the agent folder): ruined Orazca
+  shows ruin 3 of 8 in place of the hall; `set mapflag townRestored 1` brings the intact hall back live; re-entered,
+  restored Orazca loads its restored layout with the intact hall. Shots:
+  `C:\CLAUDE\PROJECTS\ART\notes\tfr1_rubble_overlay\shots\r1116_orazca_ruined_hall.png`,
+  `r1116_orazca_restored_live.png`, `r1116_orazca_restored_reentry.png`. Maven compile with checkstyle passed.
+- Art Library: `Projects/The Forsaken Realms/Game Art/Town Hall Ruins`.
+
 ## Round 1112: a token's random printing no longer counts as duel randomness, so a token maker keeps Undo (2026-11-30)
 
 Log review `C:\CLAUDE\PROJECTS\TFR1\notes\logs-1130.md` P3-52. Of the 843 "randomness used" Undo refusals in the 1.31
