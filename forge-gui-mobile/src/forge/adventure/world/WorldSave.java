@@ -734,7 +734,8 @@ public class WorldSave {
     }
 
     public boolean autoSave() {
-        return save("auto save" + SaveLoadScene.instance().getSaveFileSuffix(), AUTO_SAVE_SLOT);
+        int slot = forge.adventure.util.Ironman.autoSaveSlot(AUTO_SAVE_SLOT); // TFR round 1113: an Iron-man run's own slot
+        return save(forge.adventure.util.Ironman.autoSaveName("auto save") + SaveLoadScene.instance().getSaveFileSuffix(), slot);
     }
 
     public boolean quickSave() {

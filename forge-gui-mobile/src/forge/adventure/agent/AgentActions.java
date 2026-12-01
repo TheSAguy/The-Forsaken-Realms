@@ -675,6 +675,8 @@ final class AgentActions {
 
     private CompletableFuture<Map<String, Object>> save(int slot, String name) {
         if (!needGame()) return now(false, "no game loaded");
+        if (forge.adventure.util.Ironman.refused("the agent bridge's save (slot " + slot + ")")) // round 1113
+            return now(false, forge.adventure.util.Ironman.REFUSAL);
         // Round 364: on the world map the player's saved position is only written by storePos() (a scene leave, or
         // the F5 quicksave, which calls it first) - a bridge save used to record wherever the player last LEFT from.
         if (!forge.adventure.scene.TileMapScene.instance().currentMap().isInMap())

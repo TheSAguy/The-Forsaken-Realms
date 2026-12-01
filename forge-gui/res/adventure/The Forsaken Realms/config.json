@@ -292,6 +292,7 @@
     "treasureHuntEnabled": true,
     "tfrAchievementsEnabled": true,
     "reloadJabEnabled": true,
+    "ironmanEnabled": true,
     "pillageEnabled": true,
     // Round 760: town specialties (new games and New Game+ only; an older save never sees them).
     "townSpecialtiesEnabled": true,

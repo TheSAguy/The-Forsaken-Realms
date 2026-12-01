@@ -169,7 +169,8 @@ public final class SessionLog {
                 .append(" notoriety=").append(AdventurePlayer.notorietyDisabled() ? "off" : "on")
                 .append(" specialties=").append(p.hasTownSpecialties() ? "on" : "off")
                 .append(" milestones=").append(p.getRealmMilestones() != null ? "on" : "off")
-                .append(" research=").append(p.isResearchV2() ? "v2" : "classic");
+                .append(" research=").append(p.isResearchV2() ? "v2" : "classic")
+                .append(" ironman=").append(Ironman.state()); // round 1113
         if (loaded)
             sb.append(" towns=").append(TownRestoration.countPlayerTowns())
                     .append(" gold=").append(p.getGold()).append(" shards=").append(p.getShards());
@@ -210,6 +211,7 @@ public final class SessionLog {
                     + " rules=" + (CustomDifficulty.rules(AdventurePlayer.current()).isEmpty() ? "-"
                     : CustomDifficulty.rules(AdventurePlayer.current())) // round 825
                     + (CustomDifficulty.changesThisLaunch() > 0 ? " customChanges=" + CustomDifficulty.changesThisLaunch() : "")
+                    + " ironman=" + Ironman.state() // round 1113
                     + " lastScene=" + lastScene());
         } catch (Exception e) {
             System.out.println("[TFR-Session] end line failed: " + e);

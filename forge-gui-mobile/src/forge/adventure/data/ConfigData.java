@@ -86,6 +86,8 @@ public class ConfigData {
     public boolean tfrAchievementsEnabled = false;
     /** Round 726: the Notices log teases a player who keeps reloading after lost duels (util/ReloadJab). */
     public boolean reloadJabEnabled = false;
+    /** Round 1113: Iron-man runs (util/Ironman) - a New Game / New Game+ choice; the run owns one slot and only the game saves it. */
+    public boolean ironmanEnabled = false;
     /** Round 484: towns being pillaged by raiders from nearby dungeons (util/TownPillage). */
     public boolean pillageEnabled = false;
     /** Round 760: town specialties (util/TownSpecialties) - games started, or taken into New Game+, on round 760 or later. */

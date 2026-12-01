@@ -35,6 +35,34 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1113 - Iron-man mode, round A: the mode and the slot (notes/design-ironman.md, the user: "Yes, all three")
+All rules are in the new TFR class `forge/adventure/util/Ironman.java`; each stock file calls it in one place. Off on any
+plane without `ConfigData.ironmanEnabled` (on only in The Forsaken Realms' `config.json`).
+- `forge-gui-mobile/src/forge/adventure/world/WorldSave.java` (STOCK, already TFR-edited): `autoSave()` saves into
+  `Ironman.autoSaveSlot(AUTO_SAVE_SLOT)` under `Ironman.autoSaveName("auto save")` - an Iron-man run's own slot and its
+  hero's name; a normal game is unchanged. **On a merge:** keep the two calls in `autoSave()`.
+- `forge-gui-mobile/src/forge/adventure/world/World.java` (STOCK, already TFR-edited): three lines beside Mirror Gear's
+  keys - `load()` calls `Ironman.read(saveFileData)`, `save()` calls `Ironman.store(data)` (the keys only for a run),
+  `generateNew()` calls `Ironman.onNewWorld()` (the New Game / New Game+ choice). No new field.
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): `enter()` ends with
+  `Ironman.claimSlotIfNew()` - a new run's first save, into its slot.
+- `forge-gui-mobile/src/forge/adventure/scene/SaveLoadScene.java` (STOCK, already TFR-edited): the slot button's tag gets
+  `Ironman.slotTag`, the preview's place line `Ironman.previewNote`; Save refuses through `Ironman.saveRefusal` (in a run,
+  or into an Iron-man run's slot from any game); `getSaveFileSuffix()` writes a fourth header-name segment
+  (`Ironman.headerSegment()`, plus a " " third segment when the difficulty words are missing, because `TextUtil.split`
+  skips empty segments); the New Game+ dialog has an Iron-man box on the items row (`Ironman.newBox`), passed on as
+  `Ironman.setPendingNewGame` before `startNewGamePlus`.
+- `forge-gui-mobile/src/forge/adventure/scene/StartScene.java` (STOCK, already TFR-edited): `Save()` refuses in a run.
+- `forge-gui-mobile/src/forge/adventure/scene/NewGameScene.java` (STOCK, already TFR-edited): `addIronmanBox()` /
+  `placeIronmanBox()` (above Back in landscape, above the Back/Start row in portrait); `start()` checks the slot is still
+  free and passes the choice beside Mirror Gear's.
+- `forge-gui-mobile/src/forge/adventure/stage/GameStage.java` (STOCK, already TFR-edited): the F5 and F8 conditions add
+  `&& !Ironman.refusedWithNotice(...)`. **On a merge:** keep them on the `keycode` lines.
+- `forge-gui-mobile/src/forge/adventure/data/ConfigData.java` (STOCK, already TFR-edited): `ironmanEnabled` (default false).
+- TFR files (not stock): `util/Ironman.java` (new), `util/SessionLog.java` (`ironman=` in the game and footer lines),
+  `agent/AgentActions.java` (the bridge's save is refused in a run), `dev-tools/save-editing/DumpSave.java` (an IRONMAN line),
+  the plane's `config.json` and `config tables/tips.json` (`newGame.ironman`).
+
 ### Round 1116 - a ruined town's town hall is drawn as a ruin (Art thread)
 - `forge-gui-mobile/src/forge/adventure/character/QuestActor.java` (STOCK, already TFR-edited): TFR's `draw()` override
   (the `RubbleOverlay` wash, never seen: `MapStage` adds the Job Board invisible) is replaced by an `act()` override that,

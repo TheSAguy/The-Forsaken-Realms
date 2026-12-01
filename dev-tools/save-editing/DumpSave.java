@@ -35,6 +35,15 @@ public class DumpSave {
             SaveFileData main = (SaveFileData) ois.readObject();
             System.out.println("\nTOP-LEVEL KEYS: " + new TreeSet<>(main.keySet()));
 
+            // Round 1113: an Iron-man run's keys (World.save writes them only for a run; absent = a normal game)
+            SaveFileData w = main.readSubData("world");
+            if (w != null)
+                System.out.println("IRONMAN: ironman=" + (w.containsKey("ironman") ? w.readBool("ironman") : "-")
+                        + " ironmanSlot=" + (w.containsKey("ironmanSlot") ? w.readInt("ironmanSlot") : "-")
+                        + " ironmanEnded=" + (w.containsKey("ironmanEnded") ? w.readInt("ironmanEnded") : "-")
+                        + " ironmanWon=" + (w.containsKey("ironmanWon") ? w.readInt("ironmanWon") : "-")
+                        + " ironmanMark=" + (w.containsKey("ironmanMark") ? w.readString("ironmanMark") : "-"));
+
             SaveFileData p = main.readSubData("player");
             if (p == null) {
                 System.out.println("!! no player subdata");

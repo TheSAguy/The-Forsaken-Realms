@@ -121,7 +121,9 @@ public class StartScene extends UIScene {
     }
 
     public boolean Save() {
-        if (TileMapScene.instance().currentMap().isInMap()) {
+        if (forge.adventure.util.Ironman.refused("Save")) { // TFR round 1113
+            showDialog(createGenericDialog("", forge.adventure.util.Ironman.REFUSAL, Forge.getLocalizer().getMessage("lblOK"), null, null, null));
+        } else if (TileMapScene.instance().currentMap().isInMap()) {
             Dialog noSave = createGenericDialog("", Forge.getLocalizer().getMessage("lblGameNotSaved"), Forge.getLocalizer().getMessage("lblOK"),null, null, null);
             showDialog(noSave);
         } else {

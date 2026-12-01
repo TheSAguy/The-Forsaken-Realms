@@ -218,6 +218,7 @@ public class SaveLoadScene extends UIScene {
                     tag = "   [%85]" + dotColor(presetOf(words)) + "• " + words;
                 if (recovered.contains(i))
                     tag += "  [%85][ORANGE](recovered)"; // round 861: the .old's game; the preview says why
+                tag += forge.adventure.util.Ironman.slotTag(header.name); // round 1113: the Iron-man marker
             }
         }
         slotNames.put(i, displayName);
@@ -259,7 +260,8 @@ public class SaveLoadScene extends UIScene {
                     date += "\n[%80][ORANGE]Last save was cut off";
                 previewDate.setText(date);
                 //getLocation
-                playerLocation.setText(getSplitHeaderName(worldSaveHeader, true));
+                playerLocation.setText(getSplitHeaderName(worldSaveHeader, true)
+                        + forge.adventure.util.Ironman.previewNote(worldSaveHeader.name)); // round 1113
             }
         } else {
             if (previewImage != null)
@@ -284,6 +286,13 @@ public class SaveLoadScene extends UIScene {
                     //Otherwise location based events for quests can be skipped by saving and then loading outside the map
                     Dialog noSave = createGenericDialog("", Forge.getLocalizer().getMessage("lblGameNotSaved"), Forge.getLocalizer().getMessage("lblOK"), null, null, null);
                     showDialog(noSave);
+                    return;
+                }
+                String ironman = forge.adventure.util.Ironman.saveRefusal(currentSlot, previews.containsKey(currentSlot)
+                        && previews.get(currentSlot) != null ? previews.get(currentSlot).name : null); // round 1113
+                if (ironman != null) {
+                    showDialog(createGenericDialog("", ironman, Forge.getLocalizer().getMessage("lblOK"), null, null, null));
+                    loaded = false;
                     return;
                 }
                 if (currentSlot > 0) {
@@ -396,12 +405,15 @@ public class SaveLoadScene extends UIScene {
         // Round 839: the settings Advanced... edits for the new run (null = the save's own, as round 837 carries them)
         @SuppressWarnings("unchecked")
         final java.util.Map<String, String>[] edited = new java.util.Map[]{null};
+        final com.badlogic.gdx.scenes.scene2d.ui.CheckBox[] ironmanHeld = {null}; // round 1113: added below the buttons' wiring
         Dialog dialog = createGenericDialog("New Game+", "What comes with you into the new run?", Forge.getLocalizer().getMessage("lblStart"),
                 Forge.getLocalizer().getMessage("lblCancel"), () -> {
                     int choice = cardsOnly.isChecked() ? CARRY_CARDS_ONLY : invested.isChecked() ? CARRY_INVESTED : CARRY_CURRENT;
                     boolean items = keepItems.isChecked();
                     int i = pick.getSelectedIndex() - offset;
+                    int ironmanSlot = forge.adventure.util.Ironman.chosenSlot(ironmanHeld[0]); // round 1113
                     removeDialog();
+                    forge.adventure.util.Ironman.setPendingNewGame(ironmanSlot > 0, ironmanSlot, "New Game+"); // round 1113
                     startNewGamePlus(choice, items, i < 0 ? null : presets[i], edited[0]);
                 }, () -> {
                     loaded = false;
@@ -417,7 +429,20 @@ public class SaveLoadScene extends UIScene {
                 + "Invested: what your towns, buildings and the Capitol cost to build.\n"
                 + "Research and blueprints start over.");
         content.add(note).left().padLeft(10).padBottom(4).row();
-        content.add(keepItems).left().padLeft(10).row();
+        // Round 1113: Iron-man for the new run - chosen here or at New Game only, never carried from the save; on the items
+        // row, so the dialog grows no taller
+        final com.badlogic.gdx.scenes.scene2d.ui.CheckBox ironmanBox = forge.adventure.util.Ironman.newBox(this, "New Game+", () -> {
+            dialog.pack();
+            dialog.setPosition(Math.round((stage.getWidth() - dialog.getWidth()) / 2), Math.round((stage.getHeight() - dialog.getHeight()) / 2));
+        });
+        ironmanHeld[0] = ironmanBox;
+        com.badlogic.gdx.scenes.scene2d.ui.Table itemsRow = new com.badlogic.gdx.scenes.scene2d.ui.Table();
+        itemsRow.add(keepItems).left();
+        if (ironmanBox != null) {
+            ironmanBox.setName("ngPlusIronman");
+            itemsRow.add(ironmanBox).left().padLeft(16);
+        }
+        content.add(itemsRow).left().padLeft(10).row();
         com.badlogic.gdx.scenes.scene2d.ui.Table difficultyRow = new com.badlogic.gdx.scenes.scene2d.ui.Table();
         difficultyRow.add(Controls.newLabel("Difficulty:")).padRight(6);
         difficultyRow.add(pick).padRight(6);
@@ -858,7 +883,9 @@ public class SaveLoadScene extends UIScene {
         // Round 838: a third segment, the difficulty in CustomDifficulty.displayName's words ("Insane", "Custom (Hard)"),
         // for the slot buttons and New Game+ (slotDifficulty). A build before 838 reads only the first two.
         String words = forge.adventure.util.CustomDifficulty.slotName(AdventurePlayer.current()); // round 939: "Normal (from Hard)"
+        boolean noWords = "?".equals(words) || words.indexOf(ASCII_179) >= 0;
         return ASCII_179 + difficulty + GameScene.instance().getAdventurePlayerLocation(true, true)
-                + ("?".equals(words) || words.indexOf(ASCII_179) >= 0 ? "" : ASCII_179 + words);
+                + (noWords ? forge.adventure.util.Ironman.needsThirdSegment() ? ASCII_179 + " " : "" : ASCII_179 + words)
+                + forge.adventure.util.Ironman.headerSegment(); // round 1113: a 4th segment, the Iron-man marker
     }
 }

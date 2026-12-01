@@ -3341,6 +3341,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
         background.loadChunk(pos.x, pos.y);
         if (!enterSpawnPOI && !Forge.advFreezePlayerControls)
             forge.adventure.util.LevelPlaces.check("overworld entered"); // round 668: a level just reached, or a load
+        forge.adventure.util.Ironman.claimSlotIfNew(); // round 1113: a new Iron-man run's first save, into its slot
         super.enter();
     }
 

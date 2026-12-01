@@ -323,6 +323,34 @@ public class NewGameScene extends MenuScene {
         }
         addTooltipsButton(); // TFR round 993
         addMirrorGearBox(); // TFR round 1030
+        addIronmanBox(); // TFR round 1113
+    }
+
+    // ---- round 1113: Iron-man (util/Ironman) --------------------------------------------------------------------------
+
+    /** The "Iron-man" box, unchecked by default: above Back in landscape, above the Back/Start row in portrait. */
+    private com.badlogic.gdx.scenes.scene2d.ui.CheckBox ironmanBox;
+
+    private void addIronmanBox() {
+        ironmanBox = forge.adventure.util.Ironman.newBox(this, "New Game", this::placeIronmanBox);
+        if (ironmanBox == null)
+            return;
+        ironmanBox.setName("ironman");
+        ui.addActor(ironmanBox);
+        placeIronmanBox();
+        TfrTips.region(this, ironmanBox, "newGame.ironman");
+    }
+
+    private void placeIronmanBox() {
+        Actor back = ui.findActor("back");
+        ironmanBox.pack();
+        float w = ironmanBox.getWidth();
+        if (Forge.isLandscapeMode()) // the free art above Back, centered on it
+            ironmanBox.setBounds(back.getX() + (back.getWidth() - w) / 2f, back.getY() + back.getHeight() + 8, w, 22);
+        else { // the empty parchment above the Back/Start row, centered, in the parchment labels' black
+            ironmanBox.getLabel().setColor(com.badlogic.gdx.graphics.Color.BLACK);
+            ironmanBox.setBounds((stage.getWidth() - w) / 2f, back.getY() + back.getHeight() + 10, w, 20);
+        }
     }
 
     // ---- round 1030: Mirror Gear ----------------------------------------------------------------------------------
@@ -912,8 +940,14 @@ public class NewGameScene extends MenuScene {
         }
         takeStartingSets(); // round 873
         final boolean mirrorGear = mirrorGearChosen(); // round 1030
+        if (!forge.adventure.util.Ironman.stillFree(this, ironmanBox)) { // round 1113: another run took the slot
+            started = false;
+            return true;
+        }
+        final int ironmanSlot = forge.adventure.util.Ironman.chosenSlot(ironmanBox); // round 1113: 0 = not Iron-man
         Runnable runnable = () -> {
             MirrorGear.setPendingNewGame(mirrorGear);
+            forge.adventure.util.Ironman.setPendingNewGame(ironmanSlot > 0, ironmanSlot, "New Game"); // round 1113
             System.out.println("[TFR-MirrorGear] New Game: Mirror Gear " + (mirrorGear ? "on" : "off") + " ("
                     + shownDifficultyName() + (MirrorGear.availableOn(shownDifficultyName()) ? "" : ", not available") + ")");
             started = false;

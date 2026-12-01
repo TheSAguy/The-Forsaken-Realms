@@ -836,7 +836,7 @@ public abstract class GameStage extends Stage {
         if (KeyBinding.Down.isPressed(keycode)) {
             keyboardInput.y = -1;
         }
-        if (keycode == Input.Keys.F5)//todo config
+        if (keycode == Input.Keys.F5 && !forge.adventure.util.Ironman.refusedWithNotice("F5 (quick save)"))//todo config; TFR round 1113
         {
             if (TileMapScene.instance().currentMap().isInMap()) {
                 DialogData noQuicksave = new DialogData();
@@ -853,7 +853,7 @@ public abstract class GameStage extends Stage {
                 WorldSave.getCurrentSave().quickSave();
             }
         }
-        if (keycode == Input.Keys.F8)//todo config
+        if (keycode == Input.Keys.F8 && !forge.adventure.util.Ironman.refusedWithNotice("F8 (quick load)"))//todo config; TFR round 1113
         {
             if (!TileMapScene.instance().currentMap().isInMap()) {
                 // Round 183 (code review E4): a failed quick load is rolled back (or blocks saving) - say so

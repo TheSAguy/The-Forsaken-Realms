@@ -14264,6 +14264,64 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1113: Iron-man mode, round A - the mode and the slot (2026-11-30)
+
+The user: "What about adding in an Iron-man mode?", then "Yes, design pass", then "Yes, all three" (the design is
+`C:\CLAUDE\PROJECTS\TFR1\notes\design-ironman.md`, picks A-H; rounds 1113-1115 build its rounds A, B and C and ship
+together). This round is the mode and the slot. No new save points yet (round 1114), no run end or console mark yet
+(round 1115).
+
+- **Choosing it.** An "Iron-man" box on the New Game screen (unchecked by default; above Back in landscape, on the
+  parchment above Back/Start in portrait, black like the field labels) and on the New Game+ dialog (on the "Keep items
+  and equipment" row, so the dialog grows no taller and its title stays on screen). Never on an existing save, never
+  switched off. Tip `newGame.ironman`.
+- **The slot.** Checking the box takes the first empty numbered slot (1-10) and says so in its label ("Iron-man (slot
+  4)"). With every slot in use it lists the slots that are not an Iron-man run's (name and date, in a scroll list) and
+  the player picks one to replace; Cancel unchecks the box; every slot an Iron-man run's says so. At Start the slot is
+  checked again (`stillFree`): a slot another run took since unchecks the box with a message.
+- **The keys.** `ironman` (true) and `ironmanSlot`, written by `World.save` only for a run (`Ironman.store`), read by
+  `World.load` (`Ironman.read`); absent = a normal game, so every old save loads unchanged and an older build plays an
+  Iron-man save as a normal game. Round 1115 adds `ironmanEnded`/`ironmanWon` (the day) and `ironmanMark`. The game in
+  memory's state is held in `Ironman` (no new field in a save-bound class, no `serialVersionUID` change); `World.generateNew`
+  sets it from the New Game (or New Game+) choice (`Ironman.onNewWorld`), and nothing else does.
+- **Only the game writes it.** `WorldSave.autoSave()` writes the run's slot under the hero's name; `auto_save.sav` is
+  never written while a run is loaded. Every existing auto-save point (doors, duel start, waking after a death, the
+  in-dungeon save, the restart save) follows. The run's first save is made at once (`WorldStage.enter` ->
+  `Ironman.claimSlotIfNew`): a new game starts inside the spawn town, so it is round 1095's in-map save, written once the
+  town is on screen (after the intro dialog), with the entrance as the world spot. The notice: "Iron-man run: slot 4.
+  Only the game saves it."
+- **Refused in a run**, each with `[TFR-Ironman] refused ...`: the menu's Save (a dialog: "An Iron-man run saves
+  itself."), F5 and F8 (the same line as a notice), the agent bridge's save. The Save screen never writes into an
+  Iron-man run's slot from any game ("Slot 4 holds an Iron-man run. Only that run writes it."). Load is not refused: the
+  slot is always the run's newest state, so loading it is not a reload (the design's rule 3).
+- **The marker**: a fourth header-name segment, `Iron-man` (round 1115 adds " (console)", " - fell on day N", " - won").
+  The slot button shows it after the difficulty in silver (`[#C8C8D0]`; gray when fallen, gold when won, round 1115), and
+  the preview's place line adds "Only the game saves this run." No new glyph. Older builds read only the first three
+  segments. Because `TextUtil.split` skips empty segments, a run whose difficulty words are missing writes " " as the
+  third, so the marker is always the fourth.
+- **Log**: `[TFR-Ironman]` lines for the box (checked/unchecked, the picked slot), the choice at New Game / New Game+, the
+  first save, every refusal, a loaded run; `ironman=off|on` (later `ended|won`) in `[TFR-Session] game ...` and the
+  session footer. `DumpSave` prints an `IRONMAN:` line with the five keys.
+
+Judgment calls (not design choices): the keys go through `World` like Mirror Gear's, but the state lives in `Ironman`, per
+the brief's "no new class fields"; the first save is made at once so the slot is the run's from the start (a second
+Iron-man New Game cannot pick the same empty slot, and Continue opens the run); the box positions came from the screen
+shots (the first try covered the Tooltips button; the New Game+ row pushed that dialog's title off screen).
+
+Found for round 1114: the stock asynchronous save (`WorldSave.autoSaveAsync`, `World.snapshotForAsyncSave`) captures only
+the stock world keys (biome, terrain, ids, seed), none of TFR's ~100, so it cannot be used for a TFR save as it is.
+
+**Tested in the agent game** (evidence `C:\CLAUDE\PROJECTS\TFR1\notes\r1113\`, the logs `a-run1..4-forge.log`, shots
+`a1..a16`): with every slot full the box listed the nine normal slots, Cancel unchecked it; with slot 4 empty the box read
+"Iron-man (slot 4)"; the run's first save wrote `4_save_slot.sav` (549 ms) after the intro, `auto_save.sav` unchanged; a
+door wrote slot 4 again (621 ms, with its `.old`), `auto_save.sav` still unchanged; F5, F8, the menu's Save and the
+bridge's save were refused (`quick_save.sav` unchanged); the Load screen showed "Odaren", the Normal dot and "Iron-man" and the note;
+a second New Game with the box still on slot 4 was stopped by `stillFree`; a normal New Game then autosaved to
+`auto_save.sav` and slot 4's md5 did not change; from that normal game the Save screen refused slot 4; loading slot 4
+logged `loaded an Iron-man run: slot 4, on` and F5 was refused there; an old save (slot 1, 2026-11-07) loaded with its
+inventory (7 items, 90 cards, 2 decks) and its F5 quick-saved as before; the footer read `ironman=off` for it. Portrait
+checked (540x960): both boxes in place.
+
 ## Round 1116: a ruined town's town hall is drawn as a ruin (2026-11-30)
 
 The Art thread's last TFR 1 stand-in: the ruined-building overlay. The user picked all eight of their ChatGPT ruined

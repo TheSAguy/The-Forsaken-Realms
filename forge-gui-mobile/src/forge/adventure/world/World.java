@@ -1347,6 +1347,7 @@ public class World implements Disposable, SaveFileContent {
                 && saveFileData.readBool(forge.adventure.util.MirrorGear.KEY); // round 1030: an older save is off
         mirrorGearNoticeShown = saveFileData.containsKey(forge.adventure.util.MirrorGear.NOTICE_KEY)
                 && saveFileData.readBool(forge.adventure.util.MirrorGear.NOTICE_KEY);
+        forge.adventure.util.Ironman.read(saveFileData); // round 1113: an Iron-man run's keys, absent = a normal game
 
         colorTerritoryRadius.clear();
         if (saveFileData.containsKey("colorTerritoryRadius")) {
@@ -1731,6 +1732,7 @@ public class World implements Disposable, SaveFileContent {
         forge.adventure.util.WarIntro.store(data, warIntroShown); // round 1005; round 1041 adds WarIntro.RETRIED_KEY
         data.store(forge.adventure.util.MirrorGear.KEY, mirrorGear); // round 1030
         data.store(forge.adventure.util.MirrorGear.NOTICE_KEY, mirrorGearNoticeShown);
+        forge.adventure.util.Ironman.store(data); // round 1113: only an Iron-man run writes its keys
         if (history != null) { // round 626
             try {
                 byte[] blob = history.toBytes();
@@ -3026,6 +3028,7 @@ public class World implements Disposable, SaveFileContent {
             // the New Game screen's default on a changed one; MirrorGear.newGamePlus).
             mirrorGear = forge.adventure.util.MirrorGear.takePendingNewGame(mirrorGear);
             mirrorGearNoticeShown = false;
+            forge.adventure.util.Ironman.onNewWorld(); // round 1113: the New Game (or New Game+) screen's Iron-man choice
             colorTerritoryRadius.clear();
             defeatedColors.clear();
             forcedPlayerTargetPending.clear();
