@@ -80,7 +80,12 @@ final class AgentActions {
                 case "startingsets": return now(true, AgentSceneAccess.chooseStartingSets(a.getString("sets", ""))); // round 873
                 case "autobattle": bridge.autoBattle = a.getBoolean("on", true); return now(true, "autoBattle=" + bridge.autoBattle);
                 case "undoprobe": return now(true, UndoProbe.arm(a.getString("shots", ""), "1".equals(a.getString("lowmem", "")), "1".equals(a.getString("token", "")))); // rounds 1097, 1099, 1112
-                case "console": return now(true, ConsoleCommandInterpreter.getInstance().command(a.getString("text", "")));
+                case "console": { // round 1115: the bridge types into the console as a player would - it marks an Iron-man run
+                    String typed = a.getString("text", "");
+                    String response = ConsoleCommandInterpreter.getInstance().command(typed);
+                    forge.adventure.util.Ironman.onConsole(typed, response);
+                    return now(true, response);
+                }
                 case "yields": return yields(a.getString("do", "list")); // round 1105
 
                 case "": return now(false, "no cmd given");

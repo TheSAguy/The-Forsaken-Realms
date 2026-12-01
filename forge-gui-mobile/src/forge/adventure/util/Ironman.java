@@ -92,6 +92,7 @@ public final class Ironman {
         mark = run && data.containsKey(MARK_KEY) ? data.readString(MARK_KEY) : null;
         claimPending = false;
         dueAfter = null; // round 1114: a due save belongs to the game that was running
+        deathPending = false; // round 1115
         if (run)
             System.out.println("[TFR-Ironman] loaded an Iron-man run: slot " + slot + ", " + state()
                     + (mark != null ? ", marked (" + mark + ")" : "") + (isEnabled() ? "" : " - this plane has it off"));
@@ -128,6 +129,7 @@ public final class Ironman {
         mark = null;
         claimPending = run;
         dueAfter = null; // round 1114
+        deathPending = false; // round 1115
         if (run)
             System.out.println("[TFR-Ironman] chosen at " + (pendingFrom == null ? "a new game" : pendingFrom) + ": slot "
                     + slot + (slotFile(slot).exists() ? " (its old save is replaced at the first save)" : " (empty)"));
@@ -160,7 +162,7 @@ public final class Ironman {
      * inside the spawn town, so it is round 1095's in-map save (InMapAutoSave), written once the town is on screen with
      * the entrance as the world spot; on the world map it is written here. Then the one notice.
      */
-    public static void claimSlotIfNew() {
+    private static void claimSlotIfNew() {
         if (!claimPending)
             return;
         claimPending = false;
@@ -465,6 +467,12 @@ public final class Ironman {
     public static void tickWorldMap(boolean noMob) {
         if (dueAfter == null || !noMob || !isRun() || Forge.getCurrentScene() != forge.adventure.scene.GameScene.instance())
             return;
+        if (deathPending) { // round 1115: the left duel's loss killed the player - home first; the waking save saves it
+            deathPending = false;
+            System.out.println("[TFR-Ironman] the left duel's loss took the last life - the player wakes at home");
+            forge.adventure.stage.WorldStage.getInstance().resetPlayerLocation();
+            return;
+        }
         try {
             forge.adventure.stage.WorldStage.getInstance().getPlayerSprite().storePos();
         } catch (RuntimeException e) {
@@ -617,7 +625,9 @@ public final class Ironman {
                 if (failed == null) {
                     Config.instance().getSettingData().lastActiveSave = file;
                     Config.instance().saveSettings();
-                    SessionLog.onSaved(savingSlot, gameThreadMs + backgroundMs);
+                    System.out.println("[TFR-Perf] save slot=" + savingSlot + " took " + (gameThreadMs + backgroundMs) + " ms ("
+                            + new File(WorldSave.getSaveFile(savingSlot)).length() / 1024 + " KB)");
+                    recordWrite(savingSlot, header.saveDate); // round 1115: the date written, not the live header's
                 } else {
                     try {
                         GameHUD.getInstance().addNotification("[RED]The Iron-man save failed - see forge.log.", true);
@@ -630,11 +640,169 @@ public final class Ironman {
         return true;
     }
 
-    /** ReloadJab.onLoaded (every load): the run's .sav was cut off and its .old was loaded - one save step back. */
-    public static void onLoaded(boolean rescued) {
-        if (rescued && isRun())
+    /**
+     * ReloadJab.onLoaded (every load). Round 1114: the run's .sav was cut off and its .old was loaded - one save step back,
+     * logged. Round 1115 (pick F): a run's save older than this profile's record of the run's last write (a restore from
+     * Data or Settings > Files, or a copied file) marks the run "Iron-man (console)". The game's own .old rescue never
+     * marks.
+     */
+    public static void onLoaded(java.util.Date saveDate, boolean rescued) {
+        if (!isRun())
+            return;
+        if (rescued) {
             System.out.println("[TFR-Ironman] the run's save (slot " + slot + ") was cut off - loaded its .old, the save before"
                     + " it (the game's own backup; the player cannot pick it)");
+            return;
+        }
+        long last = lastWrite();
+        long saved = saveDate == null ? 0L : saveDate.getTime();
+        if (last > 0 && saved > 0 && saved < last - 1000L) {
+            String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date(saved));
+            String lastWhen = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date(last));
+            markRun("older save", "a save of the run from " + when + " was loaded; the run last saved at " + lastWhen);
+        }
+    }
+
+    // ---- round 1115: the marks, a left duel, the run's end ------------------------------------------------------------
+
+    /** A loss applied on load killed the player: home on the first idle world-map frame ({@link #tickWorldMap}). */
+    private static boolean deathPending;
+    /** The profile's record of each run's last write, outside the adventure folder that Data > Restore and the version
+     *  backups rewind, and outside the profile folder that Settings > Files restores: the cache folder. */
+    private static final String RECORD_FILE = forge.localinstance.properties.ForgeConstants.CACHE_DIR + "tfr_ironman.properties";
+
+    private static long seed() {
+        WorldSave save = WorldSave.getCurrentSave();
+        return save == null || save.getWorld() == null ? 0L : save.getWorld().getSeed();
+    }
+
+    private static java.util.Properties readRecord() {
+        java.util.Properties p = new java.util.Properties();
+        File f = new File(RECORD_FILE);
+        if (f.isFile()) {
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                p.load(in);
+            } catch (java.io.IOException e) {
+                System.out.println("[TFR-Ironman] could not read " + RECORD_FILE + ": " + e);
+            }
+        }
+        return p;
+    }
+
+    private static long lastWrite() {
+        try {
+            return Long.parseLong(readRecord().getProperty("lastSave." + seed(), "0"));
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
+    }
+
+    /** Every write of the run's slot (WorldSave's on the game thread through SessionLog.onSaved, or the background one). */
+    static void recordWrite(int savedSlot, java.util.Date saved) {
+        if (!isRun() || savedSlot != slot || saved == null)
+            return;
+        java.util.Properties p = readRecord();
+        p.setProperty("lastSave." + seed(), String.valueOf(saved.getTime()));
+        File f = new File(RECORD_FILE);
+        f.getParentFile().mkdirs();
+        try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+            p.store(out, "TFR round 1115: each Iron-man run's last save, per world seed (an older load marks the run)");
+        } catch (java.io.IOException e) {
+            System.out.println("[TFR-Ironman] could not write " + RECORD_FILE + ": " + e);
+        }
+    }
+
+    /** SessionLog.onSaved: a save written on the game thread. */
+    static void onSaved(int savedSlot) {
+        WorldSave save = WorldSave.getCurrentSave();
+        recordWrite(savedSlot, save == null || save.header == null ? null : save.header.saveDate);
+    }
+
+    /**
+     * The agent bridge's console and the player's (Console.command): a typed command that ran marks the run "Iron-man
+     * (console)" (pick F). A place's own scripted command (a dialog's runCommand, an item's rune) is play, not a mark.
+     */
+    public static void onConsole(String text, String response) {
+        if (!isRun() || text == null || text.trim().isEmpty() || text.trim().equalsIgnoreCase("exit"))
+            return;
+        if (response != null && response.startsWith("Command not found"))
+            return;
+        markRun("console", "a console command: \"" + text.trim() + "\"");
+    }
+
+    private static void markRun(String why, String detail) {
+        if (mark != null) {
+            System.out.println("[TFR-Ironman] already marked (" + mark + "); also " + detail);
+            return;
+        }
+        mark = why;
+        if (dueAfter == null) // saved on the next idle world-map frame, so the mark is on disk at once
+            dueAfter = "the mark (" + why + ")";
+        System.out.println("[TFR-Ironman] the run is marked \"Iron-man (console)\" (" + why + "): " + detail
+                + " - saved with the next save");
+    }
+
+    /**
+     * ReloadJab.onLoaded in a run (pick G: the mid-duel-quit judge runs, its penalties do not): a duel left mid-fight that
+     * round 735 counts, or a lost duel the loaded save is older than, is lost now - the defeat's cost (gold and life,
+     * AdventurePlayer.defeated) once, the notice, and the save. Home after it if it took the last life.
+     */
+    public static void applyLostDuel(String enemy, String how) {
+        if (!isRun() || Current.player() == null)
+            return;
+        String foe = enemy == null || enemy.isEmpty() ? "your foe" : enemy;
+        int goldBefore = Current.player().getGold(), lifeBefore = Current.player().getLife();
+        boolean dead = Current.player().defeated();
+        System.out.println("[TFR-Ironman] " + how + " (" + foe + ") - counted as a lost duel: gold " + goldBefore + " -> "
+                + Current.player().getGold() + ", life " + lifeBefore + " -> " + Current.player().getLife()
+                + (dead ? " (the last life - the player wakes at home)" : ""));
+        try {
+            GameHUD.getInstance().addNotification("[BLACK]You left the duel with " + foe + " - it counts as lost.", true);
+        } catch (RuntimeException e) {
+            System.out.println("[TFR-Ironman] the left-duel notice could not be shown: " + e);
+        }
+        deathPending = dead;
+        dueAfter = "the left duel with " + foe + " (lost)";
+    }
+
+    /** WorldStage.triggerGameLost (every caller - the Capitol, the last free town, the Star, the console): the run is over. */
+    public static void onRunLost() {
+        if (!isRun() || endedDay > 0)
+            return;
+        endedDay = Math.max(1, Current.world() == null ? 1 : Current.world().getCurrentDay());
+        System.out.println("[TFR-Ironman] run over: the realm fell on day " + endedDay + " (slot " + slot + " kept, never deleted)");
+        saveRunEnd("the realm fell");
+    }
+
+    /** WorldStage.triggerGameWon: the run is won; play goes on. */
+    public static void onRunWon() {
+        if (!isRun() || wonDay > 0)
+            return;
+        wonDay = Math.max(1, Current.world() == null ? 1 : Current.world().getCurrentDay());
+        System.out.println("[TFR-Ironman] run won on day " + wonDay + " (slot " + slot + ")");
+        saveRunEnd("the run was won");
+    }
+
+    private static void saveRunEnd(String why) {
+        if (forge.adventure.stage.MapStage.getInstance().isInMap()) {
+            InMapAutoSave.request("Iron-man: " + why);
+            return;
+        }
+        WorldSave.requestPreview(true);
+        forcedSave(why);
+    }
+
+    /**
+     * WorldStage.enter: a new run's first save ({@link #claimSlotIfNew}); and a run whose realm fell shows only the defeat
+     * dialog again (History and Return to Main Menu) - an ended run is never played on.
+     */
+    public static void onWorldEntered() {
+        claimSlotIfNew();
+        if (!isRun() || endedDay <= 0)
+            return;
+        System.out.println("[TFR-Ironman] an ended run was loaded (fell on day " + endedDay + ") - only the defeat dialog");
+        forge.adventure.stage.WorldStage.getInstance().triggerGameLost("[RED]This Iron-man run is over.[]\nYour realm fell on day "
+                + endedDay + ".");
     }
 
     // ---- the log ----------------------------------------------------------------------------------------------------

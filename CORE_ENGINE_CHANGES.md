@@ -35,6 +35,19 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1115 - Iron-man mode, round C: mid-duel quit, run end, marks
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): `triggerGameLost` and
+  `triggerGameWon` start with `Ironman.onRunLost()` / `Ironman.onRunWon()` (every caller: the Capitol, the last free town,
+  the Star, the Ring, the console); `enter()`'s round-1113 line now calls `Ironman.onWorldEntered()` (the first save, and
+  an ended run's defeat dialog).
+- `forge-gui-mobile/src/forge/adventure/stage/Console.java` (STOCK, first TFR edit): `command()` calls
+  `Ironman.onConsole(text, responseText)` after the interpreter - a typed command marks a run. Not in
+  `ConsoleCommandInterpreter.command`, which a dialog's `runCommand` also reaches.
+- TFR files (not stock): `util/Ironman.java`; `util/ReloadJab.java` (a run's load: `onLoadedIronman`; round 735's verdict
+  shared as `quitVerdict`; a run's duel watched and its loss marked whatever the Settings option; no enemy life bonus in
+  a run); `util/SessionLog.java` (`onSaved` -> `Ironman.onSaved`); `agent/AgentActions.java` (the bridge's console marks
+  too).
+
 ### Round 1114 - Iron-man mode, round B: the save points
 - `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, already TFR-edited): in `afterGameEnd`'s
   `endRunnable`, right after the `setDrawn` / `setWinner` hand-off, `Ironman.onDuelResult(result, enemyName, last)` -

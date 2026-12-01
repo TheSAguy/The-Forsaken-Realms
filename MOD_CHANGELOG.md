@@ -14264,6 +14264,69 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1115: Iron-man mode, round C - mid-duel quit, run end, marks (2026-11-30)
+
+Round C of the Iron-man design (`C:\CLAUDE\PROJECTS\TFR1\notes\design-ironman.md`, rules 5-7 and picks B, F, G).
+Rounds 1113-1115 ship together.
+
+- **A mid-duel quit is a loss** (pick G). ReloadJab's mid-duel judge runs as it does for any game (rounds 735/783/816:
+  the duel live - the game changed under `DuelHeartbeat.STALL_MS` 20 s before the quit, the AI not stuck, no LoopBreaker,
+  no error; a decided loss always counts). Its verdict is now one helper (`quitVerdict`) shared by `judgeMidDuelQuit`
+  (unchanged behavior) and a run's load (`onLoadedIronman`). In a run a counted quit is the duel lost on the load:
+  `AdventurePlayer.defeated()` once (gold and life), the notice "You left the duel with X - it counts as lost." (in the
+  Notices log too), then the save; a loss that took the last life sends the player home on the first idle world-map frame
+  (`resetPlayerLocation`, whose waking save saves it). Every ReloadJab penalty and credit is off in a run - no reload
+  count, enemy life bonus, Notoriety charge, forgiveness, reload credit or Notices jab - logged once a load as
+  `[TFR-ReloadJab] off - Iron-man run: ...`. The win-ratio record (round 902) still runs.
+- **Judgment calls inside G** (not design changes): a run's duels are watched even when the player unchecked "I won't
+  cheat by loading after a loss" (else the judge would not run at all); an Arena or Inn duel left mid-fight counts too
+  (pick H: "that event's loss"); a run's load that is older than a pending lost duel (the game closed in the second
+  between the result and round 1114's post-duel save) applies that loss the same way - ReloadJab now keeps the pending
+  loss's enemy name (`pendingEnemy`); the game's own `.old` rescue applies nothing (round 862).
+- **The realm falls: the run is over** (pick B, rule 6). `WorldStage.triggerGameLost` - every caller: the Capitol, the
+  last free town, the Star, the console's `endscreen lost` - calls `Ironman.onRunLost`: `ironmanEnded` = the day, saved
+  at once (inside a place through the in-map save), the slot never deleted. Loading an ended run shows only the defeat
+  dialog again ("This Iron-man run is over. Your realm fell on day N.", History and Return to Main Menu;
+  `Ironman.onWorldEntered`). New Game+ from it is allowed and asks Iron-man again. The slot reads `Iron-man - fell on day
+  N` in gray.
+- **A won run** (rule 7): `triggerGameWon` -> `Ironman.onRunWon`: `ironmanWon` = the day, saved at once; play goes on. The
+  slot reads `Iron-man - won` in gold.
+- **The marks** (pick F): `ironmanMark` = `console` or `older save`; the slot reads `Iron-man (console)` for both, and the
+  mark is saved on the next idle world-map frame (a due save). A typed console command that ran marks the run: the
+  player's console (`Console.command`, after the interpreter, so "Command not found" does not mark) and the agent
+  bridge's `console` verb - not `ConsoleCommandInterpreter.command` itself, which a place's dialog `runCommand` also
+  reaches, and that is play. A load of the run's save older than the profile's record of the run's last write marks it
+  `older save`.
+- **Where that record lives** (the note's third "could not verify", closed): Settings > Files > Restore unzips the whole
+  profile folder (`ForgeProfileProperties.getUserDir()`), and Data > Restore and the version backups unzip the
+  `adventure` folder, which holds `tfr_reload_jab.properties` - both rewind the ReloadJab store, so a record there would
+  be rewound with the save it should catch. It lives in the cache folder instead
+  (`ForgeConstants.CACHE_DIR/tfr_ironman.properties`, `lastSave.<world seed>`), which neither restore touches; written
+  after every save of the run's slot (the background save records the date it wrote, not the live header's). Honor
+  badge, not anti-tamper: copying the cache folder too defeats it, and a cleared cache only loses the record.
+- **The console on release builds** (the note's fourth "could not verify", closed): reachable - F9 or F10 on desktop, a
+  long-press on the avatar on Android (`GameHUD`), no gate.
+- Log: `[TFR-Ironman] left mid-duel: ... - counted as a lost duel: gold A -> B, life C -> D`, `run over: the realm fell
+  on day N`, `run won on day N`, `the run is marked "Iron-man (console)" (console|older save): ...`, `an ended run was
+  loaded`; the footer and game lines read `ironman=on|ended|won`.
+
+**Tested in the agent game** (evidence `C:\CLAUDE\PROJECTS\TFR1\notes\r1115\`, `c-run1..5-forge.log`, shots `c1..c8`,
+the two test runs' saves in `evidence-saves`; duels at 50x): a duel with a Brittle Archer killed with the stop script
+(manual seat, a few seconds in), Continue: "left mid-duel: Brittle Archer, last change 0 s before the quit ... gold 285 ->
+271, life 20 -> 16", the notice in the Notices log, no Notoriety line, the save after it (496 + 297 ms); a conceded duel
+killed 3 s later, before the result was written, judged the same (271 -> 258, 16 -> 12). A copy of the run's save from
+20:41 put back with the game closed: "marked (older save): a save of the run from 2026-11-30 20:41:51 was loaded; the
+run last saved at 20:51:35", the slot then read "Iron-man (console)". `endscreen lost`: "run over: the realm fell on day
+1", saved, the slot read "Iron-man (console) - fell on day 1" in gray, and loading it showed only the defeat dialog. New
+Game+ from that ended run with Iron-man checked: every slot in use, slot 1 picked from the list, the new run's first save
+went to slot 1 (`auto_save.sav` untouched); the console's `plates` marked it and saved at once; `endscreen won`: "run won
+on day 1", saved, the slot read "Iron-man (console) - won" in gold; the footer `ironman=won`. Not tested: the pending-loss
+path (a kill inside the second between a result and its save) - it shares the apply code with the mid-duel quit.
+
+**Open (for the user):** the judge's 20 s stall rule lets a player who waits more than 20 s on their own decision, then
+kills the game, escape the loss ("stalled - not counted"): ReloadJab chose leniency for games that hang, and the design
+reused it as is. A run could count any quit while the game waits on the player, whatever the clock.
+
 ## Round 1114: Iron-man mode, round B - the save points (2026-11-30)
 
 Round B of the Iron-man design (`C:\CLAUDE\PROJECTS\TFR1\notes\design-ironman.md`, rule 4; round 1113 has the mode and

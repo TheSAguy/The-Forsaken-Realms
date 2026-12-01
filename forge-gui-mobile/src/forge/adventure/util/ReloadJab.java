@@ -108,6 +108,7 @@ public final class ReloadJab {
         p.remove("pendingSeed");
         p.remove("pendingLossAt");
         p.remove("pendingNotoriety");
+        p.remove("pendingEnemy"); // round 1115
     }
 
     /** Round 796: the forge.log line where an event is skipped because the player unchecked the option. */
@@ -175,7 +176,9 @@ public final class ReloadJab {
     public static void onDuelLost(String enemyName, boolean counts, boolean notoriety) {
         if (!isEnabled())
             return;
-        if (!counts)
+        if (Ironman.isRun()) // round 1115: a run's loss is always watched (Arena too, the option ignored) - only to apply it
+            markPendingLoss(enemyName, false);
+        else if (!counts)
             System.out.println("[TFR-ReloadJab] lost to " + enemyName + " in the Arena - not counted (round 796)");
         else if (optedOut())
             logOff("the loss to " + enemyName + " is not watched");
@@ -192,6 +195,7 @@ public final class ReloadJab {
             p.setProperty("pendingSeed", String.valueOf(seed));
             p.setProperty("pendingLossAt", String.valueOf(now));
             p.setProperty("pendingNotoriety", String.valueOf(notoriety));
+            p.setProperty("pendingEnemy", enemyName == null ? "?" : enemyName); // round 1115: a run applies it by name
             write(p);
             System.out.println("[TFR-ReloadJab] lost to " + enemyName + " - a load of a save older than now counts (world "
                     + seed + ", " + count(p, seed) + " so far" + (notoriety ? ", the loss's Notoriety with it)"
@@ -201,6 +205,10 @@ public final class ReloadJab {
 
     /** DuelScene.initDuels: another duel starts - the player moved on from the last loss, an honest one (round 735). */
     public static void onDuelStarted() {
+        if (Ironman.isRun()) { // round 1115: the run moved on; no honest-loss credit or forgiveness in a run
+            clearPendingQuietly("a new duel started");
+            return;
+        }
         if (!active()) // round 796: nothing is pending while the player has it off
             return;
         String line;
@@ -221,6 +229,10 @@ public final class ReloadJab {
 
     /** Round 735, WorldStage's day tick: a day passed since the last loss with no reload - an honest loss. */
     public static void onDayPassed(int day) {
+        if (Ironman.isRun()) { // round 1115: the save written since holds the loss; nothing to credit in a run
+            clearPendingQuietly("day " + day + " came");
+            return;
+        }
         if (!active())
             return;
         String line;
@@ -240,10 +252,15 @@ public final class ReloadJab {
     /** WorldSave.load, after a load succeeded: the save's own date says whether it undid the pending loss. Round 862:
      *  {@code rescued} - the slot's .sav was cut off and WorldSave loaded its .old (round 858); never counted. */
     public static void onLoaded(Date saveDate, boolean rescued) {
-        Ironman.onLoaded(rescued); // round 1114: the run's .old rescue, logged
+        Ironman.onLoaded(saveDate, rescued); // round 1114: the run's .old rescue, logged; round 1115: an older save marks it
         if (!isEnabled())
             return;
         restoreRecentDuels(); // round 902: first, DifficultyHints' watch below reads the record
+        if (Ironman.isRun()) { // round 1115: the judge runs, every penalty and credit is off
+            onLoadedIronman(saveDate, rescued);
+            DifficultyHints.watch("a load");
+            return;
+        }
         if (optedOut()) { // round 796: a record from before the flip is dropped, not judged
             synchronized (LOCK) {
                 Properties p = read();
@@ -321,6 +338,109 @@ public final class ReloadJab {
     }
 
     /**
+     * Round 1115 (Iron-man, notes/design-ironman.md picks B and G): a run's load. Round 735's verdict on a duel left
+     * mid-fight runs as for any game; a counted quit is the duel lost now (Ironman.applyLostDuel: the defeat's gold and
+     * life once, the notice, the save) - no reload count, enemy life step, Notoriety charge, forgiveness or credit. A
+     * save from before a pending loss (the game closed before the post-duel save, round 1114) is the same: the loss is
+     * applied. The game's own .old rescue (round 862) is judged as it is there: nothing applied.
+     */
+    private static void onLoadedIronman(Date saveDate, boolean rescued) {
+        String quitEnemy = null, quitFacts = null, lossEnemy = null;
+        synchronized (LOCK) {
+            Properties p = read();
+            long seed = currentSeed();
+            String world = String.valueOf(seed);
+            if (world.equals(p.getProperty("duel.seed"))) {
+                QuitVerdict v = quitVerdict(p);
+                clearDuel(p);
+                if (rescued)
+                    System.out.println("[TFR-ReloadJab] Iron-man: a mid-duel record with a rescued save - dropped (" + v.facts + ")");
+                else if (v.counted) {
+                    quitEnemy = v.enemy;
+                    quitFacts = v.facts;
+                } else
+                    System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit judged " + v.why + " (" + v.facts + ") - not counted");
+            }
+            String lossAt = p.getProperty("pendingLossAt");
+            if (lossAt != null && world.equals(p.getProperty("pendingSeed"))) {
+                String enemy = p.getProperty("pendingEnemy", "?");
+                clearPending(p);
+                long saved = saveDate == null ? 0L : saveDate.getTime();
+                if (rescued)
+                    System.out.println("[TFR-ReloadJab] Iron-man: a pending loss with a rescued save - dropped");
+                else if (saved < Long.parseLong(lossAt) && quitEnemy == null)
+                    lossEnemy = enemy;
+                else
+                    System.out.println("[TFR-ReloadJab] Iron-man: loaded a save from after the loss to " + enemy + " - it holds it");
+            }
+            write(p);
+        }
+        System.out.println("[TFR-ReloadJab] off - Iron-man run: no reload count, enemy life bonus, Notoriety charge,"
+                + " forgiveness, credits or Notices lines (the mid-duel quit judge and the win-ratio record run)");
+        if (quitEnemy != null)
+            Ironman.applyLostDuel(quitEnemy, "left mid-duel: " + quitFacts);
+        else if (lossEnemy != null)
+            Ironman.applyLostDuel(lossEnemy, "the save is from before the lost duel - the game closed before the loss was saved");
+    }
+
+    /** Round 1115: a run's pending loss is settled without credits (a new duel, a new day). */
+    private static void clearPendingQuietly(String why) {
+        synchronized (LOCK) {
+            Properties p = read();
+            if (p.getProperty("pendingLossAt") == null)
+                return;
+            clearPending(p);
+            write(p);
+        }
+        System.out.println("[TFR-ReloadJab] Iron-man: " + why + " - the last loss stands (no credit in a run)");
+    }
+
+    /** Round 1115: round 735's verdict on a duel record (the record itself is left; the caller clears it). */
+    private static final class QuitVerdict {
+        String enemy;
+        String facts;
+        String why;
+        boolean counted;
+        boolean notoriety;
+        String error;
+        long errorAt;
+        long alive;
+    }
+
+    private static QuitVerdict quitVerdict(Properties p) {
+        QuitVerdict v = new QuitVerdict();
+        v.enemy = p.getProperty("duel.enemy", "?");
+        // Round 783: a duel the player left (the app paused - Android's background, a minimized window) is judged at
+        // that moment, however long the app then sat before it closed.
+        long pausedAt = longProp(p, "duel.pausedAt");
+        long alive = pausedAt > 0 ? pausedAt : longProp(p, "duel.aliveAt");
+        long idle = Math.max(0, alive - longProp(p, "duel.lastChangeAt"));
+        long aiSince = longProp(p, "duel.aiSince");
+        long thinking = aiSince > 0 ? Math.max(0, alive - aiSince) : 0;
+        boolean loop = "true".equals(p.getProperty("duel.loopBreak"));
+        v.notoriety = "true".equals(p.getProperty("duel.notoriety")); // round 795: absent (an older build's) = none
+        String decided = p.getProperty("duel.decided");
+        v.error = p.getProperty("duel.error"); // round 816: absent (an older build's, or no error) = none
+        v.errorAt = longProp(p, "duel.errorAt");
+        v.alive = alive;
+        v.facts = v.enemy + ", last change " + idle / 1000 + " s before the quit, waiting on "
+                + p.getProperty("duel.waitingOn", "?") + (thinking > 0 ? ", the AI thinking " + thinking / 1000 + " s" : "")
+                + (loop ? ", the LoopBreaker fired" : "") + (decided != null ? ", the match already " + decided : "")
+                + (pausedAt > 0 ? ", judged when the app was left" : "");
+        if (v.error != null) {
+            v.why = "after an error";
+            v.counted = false;
+        } else if (decided != null) {
+            v.counted = decided.equals("lost");
+            v.why = "after a " + decided;
+        } else {
+            v.counted = idle < DuelHeartbeat.STALL_MS && thinking < DuelHeartbeat.STALL_MS && !loop;
+            v.why = "stalled";
+        }
+        return v;
+    }
+
+    /**
      * Round 862 (the user: "Yes, exempt it"): the load was a cut-off save's .old (round 858), which the player did not
      * choose - judged like round 816's quit after an error. This world's pending loss and mid-duel record are dropped
      * unjudged: no reload count or enemy life step, no Notoriety charge (rounds 795/801), no honest-loss reset or credit,
@@ -386,7 +506,7 @@ public final class ReloadJab {
     static boolean onDuelInProgress(String enemyName, boolean notoriety) {
         if (!isEnabled())
             return false;
-        if (optedOut()) { // round 796
+        if (optedOut() && !Ironman.isRun()) { // round 796; round 1115: a run is always watched
             logOff("the duel with " + enemyName + " is not watched for a mid-duel quit");
             return false;
         }
@@ -517,38 +637,18 @@ public final class ReloadJab {
             System.out.println("[TFR-ReloadJab] a mid-duel quit in world " + duelSeed + " waits for that world");
             return null;
         }
-        String enemy = p.getProperty("duel.enemy", "?");
-        // Round 783: a duel the player left (the app paused - Android's background, a minimized window) is judged at
-        // that moment, however long the app then sat before it closed.
-        long pausedAt = longProp(p, "duel.pausedAt");
-        long alive = pausedAt > 0 ? pausedAt : longProp(p, "duel.aliveAt");
-        long idle = Math.max(0, alive - longProp(p, "duel.lastChangeAt"));
-        long aiSince = longProp(p, "duel.aiSince");
-        long thinking = aiSince > 0 ? Math.max(0, alive - aiSince) : 0;
-        boolean loop = "true".equals(p.getProperty("duel.loopBreak"));
-        boolean notoriety = "true".equals(p.getProperty("duel.notoriety")); // round 795: absent (an older build's) = none
-        String decided = p.getProperty("duel.decided");
-        String error = p.getProperty("duel.error"); // round 816: absent (an older build's, or no error) = none
-        long errorAt = longProp(p, "duel.errorAt");
-        String facts = enemy + ", last change " + idle / 1000 + " s before the quit, waiting on "
-                + p.getProperty("duel.waitingOn", "?") + (thinking > 0 ? ", the AI thinking " + thinking / 1000 + " s" : "")
-                + (loop ? ", the LoopBreaker fired" : "") + (decided != null ? ", the match already " + decided : "")
-                + (pausedAt > 0 ? ", judged when the app was left" : "");
+        QuitVerdict v = quitVerdict(p); // round 1115: the verdict is shared with a run's load (onLoadedIronman)
+        String facts = v.facts;
+        boolean notoriety = v.notoriety;
         clearDuel(p);
-        if (error != null) { // round 816: our crash, not the player's dodge - no count, no Notoriety, no honest reset
-            System.out.println("[TFR-ReloadJab] mid-duel quit judged after an error (" + facts + "; " + error
-                    + (errorAt > 0 && alive >= errorAt ? ", " + (alive - errorAt) / 1000 + " s before the quit" : "")
+        if (v.error != null) { // round 816: our crash, not the player's dodge - no count, no Notoriety, no honest reset
+            System.out.println("[TFR-ReloadJab] mid-duel quit judged after an error (" + facts + "; " + v.error
+                    + (v.errorAt > 0 && v.alive >= v.errorAt ? ", " + (v.alive - v.errorAt) / 1000 + " s before the quit" : "")
                     + ") - not counted");
             return null;
         }
-        boolean counted;
-        if (decided != null)
-            counted = decided.equals("lost");
-        else
-            counted = idle < DuelHeartbeat.STALL_MS && thinking < DuelHeartbeat.STALL_MS && !loop;
-        if (!counted) {
-            System.out.println("[TFR-ReloadJab] mid-duel quit judged " + (decided != null ? "after a " + decided : "stalled")
-                    + " (" + facts + ") - not counted");
+        if (!v.counted) {
+            System.out.println("[TFR-ReloadJab] mid-duel quit judged " + v.why + " (" + facts + ") - not counted");
             return null;
         }
         if (spendCredit(p, seed, "left mid-duel: " + facts)) // round 834: not counted, no Notoriety, no honest reset
@@ -711,7 +811,7 @@ public final class ReloadJab {
 
     /** The extra life every enemy starts with: this world's reloads less those forgiven, on Hard and Insane, else 0. */
     public static int enemyLifeBonus() {
-        if (!active() || !hardOrInsane()) // round 796: and not while the player has it off
+        if (!active() || !hardOrInsane() || Ironman.isRun()) // round 796: and not while the player has it off; round 1115: nor in a run
             return 0;
         long seed = currentSeed();
         if (seed != cachedSeed) {

@@ -154,6 +154,7 @@ public class Console extends Window {
         last = text; // Preserve last command.
 
         String responseText = ConsoleCommandInterpreter.getInstance().command(text);
+        forge.adventure.util.Ironman.onConsole(text, responseText); // TFR round 1115: a typed command marks an Iron-man run
         Label systemLabel = new Label(responseText, Controls.getSkin());
         systemLabel.setColor(0.6f, 0.6f, 0.6f, 1);
         content.add(systemLabel).growX().align(Align.left | Align.bottom).row();

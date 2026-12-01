@@ -1617,6 +1617,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
      *  (TerritoryControl.onMageArrived()'s post-capture check) can end the run through the exact
      *  same mechanism with its own explanation. Public: TerritoryControl lives in another package. */
     public void triggerGameLost(String message) {
+        forge.adventure.util.Ironman.onRunLost(); // round 1115: an Iron-man run is over - marked and saved at once
         // Every loss path shares this exit, so the Bronze Coin ransom's defeat-gold suppression is
         // cleared HERE for all of them (2026-09-02 research re-verification: round 78 cleared it on
         // the Capitol-defense path only; the "no towns left" path did not). Deliberately before the
@@ -1674,6 +1675,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
     // toll below, single Leave button - there's nothing to pay here, ordinary towns bar outright.
     /** Round 100 (user spec 2026-09-03): the run is won - all five Ring Cities held and all five capitals taken. */
     public void triggerGameWon(String message) {
+        forge.adventure.util.Ironman.onRunWon(); // round 1115: an Iron-man run is won - marked and saved at once
         if (forge.adventure.stage.MapStage.getInstance().isInMap()) { // round 105: the last castle falls INSIDE its map - show the win on the world map
             pendingVictoryMessage = message;
             System.out.println("[TFR-Victory] inside a map - the victory dialog is deferred to the world map");
@@ -3342,7 +3344,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
         background.loadChunk(pos.x, pos.y);
         if (!enterSpawnPOI && !Forge.advFreezePlayerControls)
             forge.adventure.util.LevelPlaces.check("overworld entered"); // round 668: a level just reached, or a load
-        forge.adventure.util.Ironman.claimSlotIfNew(); // round 1113: a new Iron-man run's first save, into its slot
+        forge.adventure.util.Ironman.onWorldEntered(); // round 1113: a new run's first save; round 1115: an ended run's dialog
         super.enter();
     }
 

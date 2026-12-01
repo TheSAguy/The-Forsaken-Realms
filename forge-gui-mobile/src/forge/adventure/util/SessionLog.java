@@ -133,6 +133,7 @@ public final class SessionLog {
     public static void onSaved(int slot, long ms) {
         System.out.println("[TFR-Perf] save slot=" + slotName(slot) + " took " + ms + " ms ("
                 + new File(WorldSave.getSaveFile(slot)).length() / 1024 + " KB)");
+        Ironman.onSaved(slot); // round 1115: the profile's record of an Iron-man run's last write
     }
 
     private static String slotName(int slot) {
