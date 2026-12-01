@@ -162,6 +162,7 @@ public class WorldSave {
     private String saveFailure;
 
     static public boolean load(int currentSlot) {
+        forge.adventure.util.Ironman.awaitWrite("a load"); // TFR round 1114: never read a slot mid-write
         JSONStringLoader.clearCache();
         CardUtil.clearPriceCache();
         Forge.getLocalizer().loadAdventureBundle(Config.instance().getPlanePath(Config.instance().getSettingData().plane) + "languages/");
@@ -1082,6 +1083,7 @@ public class WorldSave {
                     + " load a save or start a new game first");
             return false;
         }
+        forge.adventure.util.Ironman.beforeWrite(currentSlot); // TFR round 1114: a background write first; the due save
         header.name = text;
         long saveStarted = System.currentTimeMillis(); // round 777: [TFR-Perf] save
 
@@ -1117,6 +1119,9 @@ public class WorldSave {
             }
 
             header.saveDate = new Date();
+            if (forge.adventure.util.Ironman.writeInBackground(currentSlot, saveStarted, header::snapshotForAsyncSave,
+                    h -> writeSaveSnapshot(text, currentSlot, h, mainData))) // TFR round 1114: the post-duel save's file work
+                return true;
             writeSaveSnapshot(text, currentSlot, header, mainData);
         } catch (IOException e) {
             System.err.println("[TFR-Save] writing slot " + currentSlot + " failed: " + e + " - the save on disk is unchanged");

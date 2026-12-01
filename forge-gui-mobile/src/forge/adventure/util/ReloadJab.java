@@ -240,6 +240,7 @@ public final class ReloadJab {
     /** WorldSave.load, after a load succeeded: the save's own date says whether it undid the pending loss. Round 862:
      *  {@code rescued} - the slot's .sav was cut off and WorldSave loaded its .old (round 858); never counted. */
     public static void onLoaded(Date saveDate, boolean rescued) {
+        Ironman.onLoaded(rescued); // round 1114: the run's .old rescue, logged
         if (!isEnabled())
             return;
         restoreRecentDuels(); // round 902: first, DifficultyHints' watch below reads the record

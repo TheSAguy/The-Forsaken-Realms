@@ -14264,6 +14264,60 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1114: Iron-man mode, round B - the save points (2026-11-30)
+
+Round B of the Iron-man design (`C:\CLAUDE\PROJECTS\TFR1\notes\design-ironman.md`, rule 4; round 1113 has the mode and
+the slot). A TFR game saves at fixed points (doors and places, duel start, waking after a death, round 1095's in-dungeon
+save after a win, the restart save), and a world-map loss that does not kill the player wrote nothing - so Exit and
+Continue went back to the save before the lost duel. An Iron-man run now also saves:
+
+- **After every duel result.** Every result - world map, town or dungeon, Arena, Inn - passes one place: `DuelScene`'s end
+  runnable, right after it hands the result to the scene the duel came from (`setWinner` / `setDrawn`). That is the hook
+  (`Ironman.onDuelResult`), which closes the design note's first "could not verify" item. The save is written when the
+  result has played out: on the world map by `WorldStage.onActing` (`Ironman.tickWorldMap`, past its guard: no result
+  animation, no dialog, controls not frozen, no foe in hand, the world map on screen - so after the reward screen of a
+  win); inside a town or dungeon by round 1095's in-map save (`InMapAutoSave`), and when the loss throws the player out
+  of the place, that request is dropped ("the player left the map first") and the world-map save writes it; in the Arena
+  or an Inn event at once (their scene holds the screen until the event ends). A loss that kills the player is saved by
+  the existing waking save; any save of the run's slot counts as the due one (`Ironman.beforeWrite`).
+- **When the menu opens from the game** (the world map or a place; `SessionLog.onScene` -> `Ironman.onScene`). Exit is
+  only on the menu, so Exit leaves nothing unsaved; it is not saved again. Not while a result is still playing out.
+- **When the app pauses** (`Forge.pause()` -> `Ironman.onAppPause`: Android's background, a minimized or closing
+  window), on the world map, in a place or on the menu with a save still due - never mid-duel (a duel left there is
+  round 1115's mid-duel quit) and never while a result plays out.
+- **The `.old` rescue** (round 858: a cut-off `.sav` loads the slot's `.old`) gets its own line for a run:
+  `[TFR-Ironman] the run's save (slot 4) was cut off - loaded its .old ...`.
+
+**Off the game thread (the brief: "where possible").** The stock asynchronous save (`WorldSave.autoSaveAsync`) cannot be
+used: `World.snapshotForAsyncSave` keeps only the stock world keys, none of TFR's. Serializing has to stay on the game
+thread (it reads the live game), so the post-duel save builds the save there as every save does, then hands the file work
+- deflate, write, fsync, the read-back check, the `.old` copy and the atomic move, the stock `writeSaveSnapshot` - to
+Ironman's own thread with a detached header (`WorldSaveHeader.snapshotForAsyncSave`). Every later save or load waits for
+it first (`Ironman.awaitWrite`), so no slot is read or written mid-write. Measured on PC: 296-483 ms on the game thread,
+190-216 ms in the background (the whole save was 486-696 ms; a door save on the game thread alone 547-649 ms). The menu
+and pause saves stay on the game thread: the process may end right after them.
+
+**Android pause** (the note's second "could not verify"): not tested on a device. An Android test drive needs a release
+APK built in a separate clone (the Android build breaks the desktop build's `target/`) and LDPlayer; not practical in
+this round. The pause save is synchronous on purpose: libGDX's Android `pause()` waits for the render thread up to 4 s
+and then kills the process, and a TFR save took about 0.9 s on a phone (round 858); the save file is written to a temp
+file and moved over the `.sav`, so a kill mid-save leaves the last whole save. Worth one LDPlayer pause-and-kill before
+the 1.32 RC.
+
+Log: `[TFR-Ironman] save due after the duel with X (lost) - ...`, `[TFR-Ironman] forced save (what, slot N) done: N ms
+on the game thread (written in the background)`, `[TFR-Perf] Iron-man save slot=N: N ms on the game thread (building it),
+N ms in the background (writing it)`, and the menu, pause and rescue lines.
+
+**Tested in the agent game** (evidence `C:\CLAUDE\PROJECTS\TFR1\notes\r1114\`, `b-run1..4-forge.log`; every duel at 50x):
+a world-map loss (conceded to a Stinky Skunk: gold 250 -> 238, life 20 -> 16), then the game killed with the stop script
+and Continue: gold 238, life 16 - the loss stood (`save due after the duel with Stinky Skunk (lost)`, `296 ms on the game
+thread ... 190 ms in the background`). A dungeon loss in Hollow Rift (gold 238 -> 227, life 16 -> 12, thrown out): the
+in-map save was dropped, the world-map save wrote it (322 + 192 ms); killed, Continue: 227 and 12. A won world-map duel
+saved after its reward screen (483 + 216 ms); the menu opened in Shiv saved (478 ms); Exit's pause logged "the menu's save
+stands" and the footer `ironman=on`. A cut-off copy of the run's save loaded its `.old` with the rescue line. **Not
+tested:** an Inn or Arena duel (Arenas stand only in the color capitals; an Inn event is a draft or sealed tournament
+whose Forge pickers the agent bridge cannot click) - their path is the immediate save in `onDuelResult`.
+
 ## Round 1113: Iron-man mode, round A - the mode and the slot (2026-11-30)
 
 The user: "What about adding in an Iron-man mode?", then "Yes, design pass", then "Yes, all three" (the design is

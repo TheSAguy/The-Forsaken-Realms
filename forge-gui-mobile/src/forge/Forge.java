@@ -1147,6 +1147,7 @@ public class Forge implements ApplicationListener {
     @Override
     public void pause() {
         lifecycleClosing = true;
+        forge.adventure.util.Ironman.onAppPause(); // TFR round 1114: an Iron-man run is saved (not mid-duel)
         forge.adventure.util.SupportPrompt.flush("pause or exit"); // round 756: Android may never come back
         forge.adventure.util.SessionLog.end("pause"); // round 777: the session footer, when something changed
         forge.adventure.util.DuelHeartbeat.onPause(); // round 783: a mid-duel quit is judged as of leaving the app

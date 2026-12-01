@@ -35,6 +35,23 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1114 - Iron-man mode, round B: the save points
+- `forge-gui-mobile/src/forge/adventure/scene/DuelScene.java` (STOCK, already TFR-edited): in `afterGameEnd`'s
+  `endRunnable`, right after the `setDrawn` / `setWinner` hand-off, `Ironman.onDuelResult(result, enemyName, last)` -
+  the one place every duel result passes (world map, town or dungeon, Arena, Inn). **On a merge:** keep it after the
+  `IAfterMatch` calls.
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK, already TFR-edited): `onActing`, past its
+  pause/dialog/frozen guard, calls `Ironman.tickWorldMap(currentMob == null)` (the due post-duel save on the world map).
+- `forge-gui-mobile/src/forge/adventure/world/WorldSave.java` (STOCK, already TFR-edited): `load()` starts with
+  `Ironman.awaitWrite("a load")`; `writeSave()` calls `Ironman.beforeWrite(currentSlot)` after the save-blocked check, and
+  hands the built save to `Ironman.writeInBackground(...)` (header detached with the stock `snapshotForAsyncSave`, then
+  the stock `writeSaveSnapshot` on Ironman's own thread) before the ordinary `writeSaveSnapshot` call - only for an
+  Iron-man run's post-duel save; every other save is unchanged. **On a merge:** keep the three calls; upstream's own
+  `autoSaveAsync` is not used (its `World.snapshotForAsyncSave` holds only the stock world keys).
+- `forge-gui-mobile/src/forge/Forge.java` (STOCK, already TFR-edited): `pause()` calls `Ironman.onAppPause()` first.
+- TFR files (not stock): `util/Ironman.java`, `util/SessionLog.java` (`onScene` -> `Ironman.onScene`, the menu save),
+  `util/ReloadJab.java` (`onLoaded` -> `Ironman.onLoaded`, the `.old` rescue line).
+
 ### Round 1113 - Iron-man mode, round A: the mode and the slot (notes/design-ironman.md, the user: "Yes, all three")
 All rules are in the new TFR class `forge/adventure/util/Ironman.java`; each stock file calls it in one place. Off on any
 plane without `ConfigData.ironmanEnabled` (on only in The Forsaken Realms' `config.json`).

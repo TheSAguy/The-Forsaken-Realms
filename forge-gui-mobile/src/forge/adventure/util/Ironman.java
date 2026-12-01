@@ -91,6 +91,7 @@ public final class Ironman {
         wonDay = run && data.containsKey(WON_KEY) ? data.readInt(WON_KEY) : 0;
         mark = run && data.containsKey(MARK_KEY) ? data.readString(MARK_KEY) : null;
         claimPending = false;
+        dueAfter = null; // round 1114: a due save belongs to the game that was running
         if (run)
             System.out.println("[TFR-Ironman] loaded an Iron-man run: slot " + slot + ", " + state()
                     + (mark != null ? ", marked (" + mark + ")" : "") + (isEnabled() ? "" : " - this plane has it off"));
@@ -126,6 +127,7 @@ public final class Ironman {
         wonDay = 0;
         mark = null;
         claimPending = run;
+        dueAfter = null; // round 1114
         if (run)
             System.out.println("[TFR-Ironman] chosen at " + (pendingFrom == null ? "a new game" : pendingFrom) + ": slot "
                     + slot + (slotFile(slot).exists() ? " (its old save is replaced at the first save)" : " (empty)"));
@@ -410,6 +412,229 @@ public final class Ironman {
         scene.showDialog(scene.createGenericDialog(WORD, "Slot " + s + " now holds an Iron-man run.\nCheck Iron-man again to"
                 + " pick a slot.", Forge.getLocalizer().getMessage("lblOK"), null, scene::removeDialog, null));
         return false;
+    }
+
+    // ---- round 1114: the save points ---------------------------------------------------------------------------------
+    //
+    // A TFR game saves at fixed points (doors and places, duel start, waking after a death, the in-dungeon save after a
+    // win); a world-map loss that does not kill the player wrote nothing, so Exit and Continue went back to before it. A
+    // run also saves after every duel result (DuelScene's end, the one place every result - world map, town or dungeon,
+    // Arena, Inn - passes), when the menu opens from the game (Exit is only on the menu) and when the app is paused
+    // (Android's background, a minimized or closed window).
+
+    /** What the post-duel save is due for ("the duel with Badger (lost)"), or null when none is. */
+    private static String dueAfter;
+    /** The previous scene, for the menu save (Forge's own scene stack is not public). */
+    private static Object previousScene, currentScene;
+    /** Set by {@link #forcedSave} for the one save that may be written in the background. */
+    private static boolean backgroundNext;
+    private static final java.util.concurrent.ExecutorService WRITER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "TFR-Ironman-Save");
+        t.setDaemon(true);
+        return t;
+    });
+    private static volatile java.util.concurrent.Future<?> pendingWrite;
+
+    /**
+     * DuelScene's end, once the scene the duel came from has the result (setWinner / setDrawn): the run's save is due.
+     * Arena and Inn (the scene is ArenaScene or EventScene) save at once - their scene keeps the screen until the event
+     * ends. Inside a town or dungeon it is round 1095's in-map save, written once the result has played out; on the
+     * world map {@link #tickWorldMap} writes it once the result animation, the reward screen and any dialog are done.
+     */
+    public static void onDuelResult(String result, String enemy, Object resultScene) {
+        if (!isRun())
+            return;
+        dueAfter = "the duel with " + (enemy == null ? "?" : enemy) + " (" + result + ")";
+        String where = resultScene == null ? "?" : resultScene.getClass().getSimpleName();
+        if (resultScene instanceof forge.adventure.scene.ArenaScene || resultScene instanceof forge.adventure.scene.EventScene) {
+            forcedSave(dueAfter + " in the " + (resultScene instanceof forge.adventure.scene.ArenaScene ? "Arena" : "Inn event"));
+        } else if (forge.adventure.stage.MapStage.getInstance().isInMap()) {
+            InMapAutoSave.request("Iron-man: " + dueAfter);
+            System.out.println("[TFR-Ironman] save due after " + dueAfter + " - the in-map save writes it once the result has"
+                    + " played out (" + where + ")");
+        } else {
+            System.out.println("[TFR-Ironman] save due after " + dueAfter + " - written once the world map is idle (" + where + ")");
+        }
+    }
+
+    /**
+     * WorldStage.onActing, past its guard (no result animation, no dialog, controls not frozen): the due post-duel save,
+     * once the world map is on screen with no duel's foe in hand ({@code noMob}). A loss that killed the player has
+     * already saved on waking (the waking save clears what is due, {@link #beforeWrite}).
+     */
+    public static void tickWorldMap(boolean noMob) {
+        if (dueAfter == null || !noMob || !isRun() || Forge.getCurrentScene() != forge.adventure.scene.GameScene.instance())
+            return;
+        try {
+            forge.adventure.stage.WorldStage.getInstance().getPlayerSprite().storePos();
+        } catch (RuntimeException e) {
+            System.out.println("[TFR-Ironman] the post-duel save keeps the last stored spot: " + e);
+        }
+        WorldSave.requestPreview(true);
+        forcedSave(dueAfter);
+    }
+
+    /**
+     * SessionLog.onScene, every scene change: the menu opened from the game (the world map or a place) saves the run - so
+     * Exit, which is only on the menu, leaves nothing unsaved. Not while a duel's result is still playing out there.
+     */
+    public static void onScene(Object scene) {
+        previousScene = currentScene;
+        currentScene = scene;
+        if (!(scene instanceof forge.adventure.scene.StartScene) || !isRun())
+            return;
+        if (!(previousScene instanceof forge.adventure.scene.GameScene) && !(previousScene instanceof forge.adventure.scene.TileMapScene))
+            return;
+        String busy = resultInFlight();
+        if (busy != null) {
+            System.out.println("[TFR-Ironman] the menu opened while " + busy + " - not saved here (the result saves when it"
+                    + " has played out)");
+            return;
+        }
+        forcedSave("the menu opened");
+    }
+
+    /** Forge.pause (Android's background, a minimized or closing window): the run is saved, unless a duel is on. */
+    public static void onAppPause() {
+        if (!isRun())
+            return;
+        Object scene = Forge.getCurrentScene();
+        if (!(scene instanceof forge.adventure.scene.GameScene) && !(scene instanceof forge.adventure.scene.TileMapScene)
+                && !(scene instanceof forge.adventure.scene.StartScene)) {
+            System.out.println("[TFR-Ironman] the app paused in " + (scene == null ? "no scene" : scene.getClass().getSimpleName())
+                    + " - not saved (a duel left now is judged on the next load; elsewhere the last save stands)");
+            return;
+        }
+        String busy = resultInFlight();
+        if (busy != null) {
+            System.out.println("[TFR-Ironman] the app paused while " + busy + " - not saved");
+            return;
+        }
+        if (scene instanceof forge.adventure.scene.StartScene && dueAfter == null) {
+            System.out.println("[TFR-Ironman] the app paused on the menu - the menu's save stands");
+            return;
+        }
+        forcedSave("the app paused");
+    }
+
+    /** A duel's result still playing out on the world map or in a place, or null. */
+    private static String resultInFlight() {
+        if (forge.adventure.stage.WorldStage.getInstance().isPaused())
+            return "a result plays out on the world map";
+        if (forge.adventure.stage.MapStage.getInstance().isInMap() && forge.adventure.stage.MapStage.getInstance().isPaused())
+            return "a result plays out in a place";
+        return null;
+    }
+
+    /** One forced save of the run's slot, timed and logged. The post-duel save is written in the background. */
+    private static void forcedSave(String why) {
+        if (WorldSave.isSaveBlocked()) {
+            System.out.println("[TFR-Ironman] forced save (" + why + ") skipped: saves are blocked (" + WorldSave.getSaveBlockReason() + ")");
+            return;
+        }
+        boolean postDuel = why.equals(dueAfter) || (dueAfter != null && why.startsWith(dueAfter));
+        dueAfter = null;
+        backgroundNext = postDuel;
+        long started = System.currentTimeMillis();
+        boolean saved;
+        try {
+            saved = WorldSave.getCurrentSave().autoSave();
+        } finally {
+            backgroundNext = false;
+        }
+        System.out.println("[TFR-Ironman] forced save (" + why + ", slot " + slot + ") " + (saved ? "done" : "FAILED") + ": "
+                + (System.currentTimeMillis() - started) + " ms on the game thread" + (postDuel ? " (written in the background)" : ""));
+    }
+
+    /** WorldSave.writeSave, first: a background write still running finishes first; a save of the run's slot is the due one. */
+    public static void beforeWrite(int savingSlot) {
+        awaitWrite("a save");
+        if (dueAfter != null && isRun() && savingSlot == slot) {
+            System.out.println("[TFR-Ironman] the save due after " + dueAfter + " is made by this one");
+            dueAfter = null;
+        }
+    }
+
+    /** WorldSave.load and writeSave: never read or write a slot while the background save may still be writing it. */
+    public static void awaitWrite(String before) {
+        java.util.concurrent.Future<?> f = pendingWrite;
+        if (f == null || f.isDone())
+            return;
+        long started = System.currentTimeMillis();
+        try {
+            f.get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            System.out.println("[TFR-Ironman] the background save did not finish before " + before + ": " + e);
+        }
+        System.out.println("[TFR-Ironman] waited " + (System.currentTimeMillis() - started) + " ms for the background save"
+                + " before " + before);
+    }
+
+    /** Write the save file. */
+    public interface SaveWrite {
+        void write(WorldSaveHeader header) throws java.io.IOException;
+    }
+
+    /** Detach the header (its preview) from the game thread. */
+    public interface HeaderSnapshot {
+        WorldSaveHeader take() throws java.io.IOException;
+    }
+
+    /**
+     * WorldSave.writeSave, the save built in memory (the serializing stays on the game thread, it reads the live game):
+     * the post-duel save's file work - deflate, write, fsync, the read-back check, the .old copy and the move - runs on
+     * this class's own thread. True when it was handed over; false writes it on the game thread as before. A later save
+     * or load of any slot waits for it ({@link #awaitWrite}).
+     */
+    public static boolean writeInBackground(int savingSlot, long started, HeaderSnapshot snapshot, SaveWrite write) {
+        if (!backgroundNext || !isRun() || savingSlot != slot)
+            return false;
+        backgroundNext = false;
+        final WorldSaveHeader header;
+        try {
+            header = snapshot.take();
+        } catch (Exception e) {
+            System.out.println("[TFR-Ironman] the header would not detach - written on the game thread: " + e);
+            return false;
+        }
+        final long gameThreadMs = System.currentTimeMillis() - started;
+        final String file = WorldSave.filename(savingSlot);
+        pendingWrite = WRITER.submit(() -> {
+            long t0 = System.currentTimeMillis();
+            String error = null;
+            try {
+                write.write(header);
+            } catch (Exception e) {
+                error = e.toString();
+                e.printStackTrace();
+            }
+            long backgroundMs = System.currentTimeMillis() - t0;
+            final String failed = error;
+            System.out.println("[TFR-Perf] Iron-man save slot=" + savingSlot + ": " + gameThreadMs + " ms on the game thread"
+                    + " (building it), " + backgroundMs + " ms in the background (writing it)"
+                    + (failed == null ? "" : " - FAILED, the save on disk is unchanged: " + failed));
+            post(() -> {
+                if (failed == null) {
+                    Config.instance().getSettingData().lastActiveSave = file;
+                    Config.instance().saveSettings();
+                    SessionLog.onSaved(savingSlot, gameThreadMs + backgroundMs);
+                } else {
+                    try {
+                        GameHUD.getInstance().addNotification("[RED]The Iron-man save failed - see forge.log.", true);
+                    } catch (RuntimeException e) {
+                        System.out.println("[TFR-Ironman] the save-failed notice could not be shown: " + e);
+                    }
+                }
+            });
+        });
+        return true;
+    }
+
+    /** ReloadJab.onLoaded (every load): the run's .sav was cut off and its .old was loaded - one save step back. */
+    public static void onLoaded(boolean rescued) {
+        if (rescued && isRun())
+            System.out.println("[TFR-Ironman] the run's save (slot " + slot + ") was cut off - loaded its .old, the save before"
+                    + " it (the game's own backup; the player cannot pick it)");
     }
 
     // ---- the log ----------------------------------------------------------------------------------------------------

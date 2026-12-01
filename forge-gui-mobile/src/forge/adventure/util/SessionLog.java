@@ -490,6 +490,7 @@ public final class SessionLog {
 
     /** Forge.switchScene / switchToLast: one step of the trail; a duel's clock starts here. */
     public static void onScene(Object scene) {
+        Ironman.onScene(scene); // round 1114: the menu opened from the game saves an Iron-man run
         if (scene instanceof DuelScene) {
             duelStartedAt = System.currentTimeMillis();
             MemoryWatch.onDuel(); // round 898

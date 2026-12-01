@@ -734,6 +734,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
         // waits for dialogs to close) never came, overwritten on day 304 by an Apprentice's.
         if (isPaused() || isDialogOnlyInput() || MapStage.getInstance().isDialogOnlyInput() || Forge.advFreezePlayerControls)
             return;
+        forge.adventure.util.Ironman.tickWorldMap(currentMob == null); // round 1114: an Iron-man run's post-duel save
         forge.adventure.util.WrathHunt.keep(this); // round 814: the Wrath's sprite follows the World's state
         // Round 422: a new world's AI opening wave, the first time the world map runs (one saved flag read per frame).
         World openingWorld = WorldSave.getCurrentSave().getWorld();

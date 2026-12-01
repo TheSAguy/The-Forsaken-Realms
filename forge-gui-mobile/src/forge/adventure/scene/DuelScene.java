@@ -593,6 +593,7 @@ public class DuelScene extends ForgeScene {
             } else if (last instanceof IAfterMatch) {
                 ((IAfterMatch) last).setWinner(winner, isArena);
             }
+            forge.adventure.util.Ironman.onDuelResult(drawn ? "draw" : winner ? "won" : "lost", enemyName, last); // TFR round 1114
             if (!lost.isEmpty()) {
                 Array<Reward> rewards = new Array<>();
                 for (PaperCard card : lost)
