@@ -109,16 +109,15 @@ public final class SessionLog {
      * Round 1118 (logs-1201b P3-54): what a frozen desktop session's log could not say. launcher= exe (javaw.exe: the
      * .exe launcher, the only shipped javaw start), cmd (java.exe under cmd.exe: the .cmd launcher, with a console),
      * java (java.exe from anything else), agent (the agent game), or the binary's name off Windows; then jvm= bits,
-     * maxHeap= MB and excludedSets= / excludedEditions=. Each field reads "?" when it cannot be read.
+     * maxHeap= MB and excludedSets= / excludedEditions=. Each field reads "?" when it cannot be read. The parent skips a
+     * java.exe stub ({@link #launchingParent}).
      */
     static String launchFields() {
         String launcher = "?";
         try {
             String self = ProcessHandle.current().info().command().map(c -> new File(c).getName()).orElse("?")
                     .toLowerCase(Locale.ROOT);
-            String parent = ProcessHandle.current().parent().flatMap(h -> h.info().command())
-                    .map(c -> new File(c).getName()).orElse("-").toLowerCase(Locale.ROOT);
-            launcher = launcherKind(self, parent, System.getenv("TFR_AGENT_PORT") != null);
+            launcher = launcherKind(self, launchingParent(), System.getenv("TFR_AGENT_PORT") != null);
         } catch (Throwable ignored) {
         }
         String excluded = "?", editions = "?";
@@ -133,7 +132,23 @@ public final class SessionLog {
                 + editions;
     }
 
-    /** launchFields' launcher= from the process's and its parent's binary names (lower case). */
+    /**
+     * The first ancestor that is not a java.exe / javaw.exe, by binary name in lower case ("-" when gone): Oracle's
+     * {@code Common Files\Oracle\Java\javapath\java.exe} on PATH is a stub that starts the real java.exe as its child,
+     * so the .cmd's game process has a java.exe parent and cmd.exe above it (seen in round 1118's .cmd test).
+     */
+    private static String launchingParent() {
+        java.util.Optional<ProcessHandle> h = ProcessHandle.current().parent();
+        for (int up = 0; up < 4 && h.isPresent(); up++) {
+            String name = h.get().info().command().map(c -> new File(c).getName()).orElse("?").toLowerCase(Locale.ROOT);
+            if (!name.equals("java.exe") && !name.equals("javaw.exe"))
+                return name;
+            h = h.get().parent();
+        }
+        return "-";
+    }
+
+    /** launchFields' launcher= from the process's and its launching parent's binary names (lower case). */
     static String launcherKind(String self, String parent, boolean agent) {
         if (agent)
             return "agent";

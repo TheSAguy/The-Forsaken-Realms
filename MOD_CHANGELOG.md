@@ -14301,6 +14301,12 @@ guess at a fix for the freeze itself.
   jvm: `sun.arch.data.model`. maxHeap: `Runtime.maxMemory()` in MB. excludedSets: the `UI_EXCLUDED_SETS` entries
   (codes and tags); excludedEditions: `FModel.getExcludedEditionCodes().size()`. Seen: `launcher=agent jvm=64
   maxHeap=4096 excludedSets=0 excludedEditions=0`.
+- **Round 1118 (follow-up): the `.cmd` read `launcher=java`.** Started through the agent copy's own launchers (agent
+  profile, no bridge): the `.exe` logged `launcher=exe` (`run5-exe-launcher.log`; launch4j's exe had already exited, as
+  expected), but the `.cmd` logged `launcher=java` (`run6-cmd-launcher.log`). `java` on PATH was Oracle's
+  `Common Files` `javapath` stub, which starts the real `java.exe` as its child, so the game's parent was a
+  `java.exe` and `cmd.exe` sat above it. `SessionLog.launchingParent` now skips `java.exe` / `javaw.exe` ancestors (up
+  to 4 levels). After the fix the `.cmd` logs `launcher=cmd` (`run7-cmd-launcher-fixed.log`, from the live package).
 - **The `.cmd` finding (no launcher change this round):** the `.cmd` (stock `forge-adventure.cmd`, copied as-is by the
   packager) runs `java.exe` in the foreground of its console, and stdout goes to that console before forge.log. In the
   classic console host, a click in the window starts a QuickEdit selection that blocks every console write until
