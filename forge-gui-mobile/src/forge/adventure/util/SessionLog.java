@@ -59,6 +59,9 @@ import java.util.Set;
  * then a count per duel, in place of up to half the log.</li>
  * <li>{@code [TFR-Memory]} round 898: {@link MemoryWatch}, what the heap holds when it runs high.</li>
  * <li>{@code [TFR-LastExit]} round 948: {@link LastExit}, desktop only, how the last session ended.</li>
+ * <li>{@code [TFR-Stall]} round 1118: {@link StallWatch}, desktop only, the render thread's stack when a frame runs
+ * past 10 s. The start line ends with launcher= (exe, cmd, java, javaw, agent), jvm= (32 or 64 bit), maxHeap= (MB) and
+ * excludedSets= (the Excluded Sets entries; excludedEditions= the editions they hide).</li>
  * </ul>
  * No character name, user name or path: save slots, world town names and game numbers only. Console: {@code session},
  * {@code session error}.
@@ -89,16 +92,56 @@ public final class SessionLog {
         QuietStream.install(); // round 878
         MemoryWatch.start(); // round 898
         LastExit.onStart(); // round 948: how the last desktop session ended
+        StallWatch.start(); // round 1118: [TFR-Stall], desktop only
         try {
             String os = GuiBase.isAndroid() ? "Android " + GuiBase.getAndroidAPILevel() : System.getProperty("os.name", "?");
             String version = Config.instance().getConfigData().modVersion;
             System.out.println("[TFR-Session] start tfr=" + (version == null ? "?" : version) + " os=\"" + os + "\" java="
                     + System.getProperty("java.version", "?") + " screen=" + Gdx.graphics.getWidth() + "x"
                     + Gdx.graphics.getHeight() + " fullscreen=" + Gdx.graphics.isFullscreen() + " videomode="
-                    + Config.instance().getSettingData().videomode);
+                    + Config.instance().getSettingData().videomode + launchFields());
         } catch (Exception e) {
             System.out.println("[TFR-Session] start line failed: " + e);
         }
+    }
+
+    /**
+     * Round 1118 (logs-1201b P3-54): what a frozen desktop session's log could not say. launcher= exe (javaw.exe: the
+     * .exe launcher, the only shipped javaw start), cmd (java.exe under cmd.exe: the .cmd launcher, with a console),
+     * java (java.exe from anything else), agent (the agent game), or the binary's name off Windows; then jvm= bits,
+     * maxHeap= MB and excludedSets= / excludedEditions=. Each field reads "?" when it cannot be read.
+     */
+    static String launchFields() {
+        String launcher = "?";
+        try {
+            String self = ProcessHandle.current().info().command().map(c -> new File(c).getName()).orElse("?")
+                    .toLowerCase(Locale.ROOT);
+            String parent = ProcessHandle.current().parent().flatMap(h -> h.info().command())
+                    .map(c -> new File(c).getName()).orElse("-").toLowerCase(Locale.ROOT);
+            launcher = launcherKind(self, parent, System.getenv("TFR_AGENT_PORT") != null);
+        } catch (Throwable ignored) {
+        }
+        String excluded = "?", editions = "?";
+        try {
+            excluded = String.valueOf(forge.model.FModel.getPreferences()
+                    .getPrefSet(forge.localinstance.properties.ForgePreferences.FPref.UI_EXCLUDED_SETS).size());
+            editions = String.valueOf(forge.model.FModel.getExcludedEditionCodes().size());
+        } catch (Throwable ignored) {
+        }
+        return " launcher=" + launcher + " jvm=" + System.getProperty("sun.arch.data.model", "?") + " maxHeap="
+                + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " excludedSets=" + excluded + " excludedEditions="
+                + editions;
+    }
+
+    /** launchFields' launcher= from the process's and its parent's binary names (lower case). */
+    static String launcherKind(String self, String parent, boolean agent) {
+        if (agent)
+            return "agent";
+        if (self.equals("javaw.exe"))
+            return "exe";
+        if (self.equals("java.exe"))
+            return parent.equals("cmd.exe") ? "cmd" : "java";
+        return self.isEmpty() ? "?" : self;
     }
 
     /** WorldSave.load, after a load that worked. */
@@ -186,6 +229,8 @@ public final class SessionLog {
 
     /** Forge.pause() ("pause", printed only when something changed since the last footer) and Forge.dispose() ("exit"). */
     public static void end(String why) {
+        if ("pause".equals(why) || "exit".equals(why))
+            StallWatch.onPause(); // round 1118: no stall watch while paused or exiting; the next frame re-arms it
         if ("exit".equals(why))
             LastExit.onCleanExit(); // round 948
         QuietStream.flush("exit".equals(why) ? "at exit" : "since the last duel"); // round 878

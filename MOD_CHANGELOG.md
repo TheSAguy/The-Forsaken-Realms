@@ -14264,6 +14264,78 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1118: a desktop freeze logs where the render thread was stuck ([TFR-Stall]), and the start line names the launcher (2026-12-01)
+
+logs-1201b P2-8 and P3-54 (the user, passing on gnomedoom's "crashed after a match ... a java issue" report: "Do Logs
+also"): a desktop 1.31 game froze while building loot after a world-map win (last line `[TFR-DeckLoot] ... paying 300
+gold instead`), lived 24 s more and was closed, and the log could not say where it was stuck. Diagnostics only; no
+guess at a fix for the freeze itself.
+
+- **`[TFR-Stall]`, a freeze watchdog (desktop only; it logs, it never acts).** New `forge/adventure/util/StallWatch`.
+  `Forge.render` stamps each frame's start (one stock line). A daemon thread (`TFR-StallWatch`, started by
+  `SessionLog.onStart` beside `LastExit`) looks once a second. When no frame has begun for 10 s it prints one block:
+  how long, the frame's wall-clock start, heap used/max, the render thread's state and stack (trimmed at the libGDX
+  loop), the lock it waits on and that lock owner's stack, `ThreadMXBean.findDeadlockedThreads`, and the other busy
+  threads' top 3 frames. A short block (state and top 12 frames) at 30 s and 60 s; then `stall over after N s` when a
+  frame begins again.
+- **Written past a blocked console.** The block goes straight into forge.log's own file stream
+  (`ExceptionHandler.logFileStream`, read once by reflection; `System.out` if that fails). Every log line goes to the
+  console first (`MultiplexOutputStream`), so if the console is what blocks (the `.cmd` launcher, P2-8's hypothesis 2)
+  the stuck thread holds `System.out`'s lock and a `println` from the watchdog would block too.
+- **No false alarms.** Not armed while paused (`SessionLog.end("pause"/"exit")`, i.e. minimized, alt-tab out of
+  fullscreen, exiting); the next frame re-arms it. No report while the render thread is idle in GLFW's event pump or the
+  loop's sleep (a title-bar drag runs Windows' modal loop inside `glfwPollEvents`). A watcher tick 5 s late means the
+  whole process was stopped (the PC slept): the clock starts over. Known long loads get 120 s: today only world
+  generation (`WorldSave.generateNewWorld` joins its biome workers on the render thread).
+- **The threshold, from measurement.** The agent game at a 1 s threshold (`-Dtfr.stall.ms=1000`): a save load
+  (`[TFR-Perf] load` 1171 ms), a 50x world-map duel won, its payout, an auto save, print sheets (off-thread, 1683 ms) and
+  a second load never held one frame for 1 s. World generation held one frame **25.7 s** (`Generating world took 24.981
+  s`; stack `World.generateNew` -> `CompletableFuture.join`, 5 `ForkJoinPool` workers in `Model.propagate`). The
+  card-db load and the splash run before the watch starts (StartScene). So 10 s stays (5x the slowest normal frame
+  seen, well under a player's patience at Windows' "not responding"), and world generation is the one skip-list entry,
+  at 120 s (4.7x the agent PC's time).
+- **The `[TFR-Session] start` line** ends with `launcher= jvm= maxHeap= excludedSets= excludedEditions=` (after
+  `videomode=`, so old parsers keep working). launcher: `exe` (`javaw.exe`: launch4j's gui header; this build's exe
+  sets no `launch4j.*` property, and its process exits after starting the JVM, so the binary is the tell), `cmd`
+  (`java.exe` whose parent is `cmd.exe`), `java` (`java.exe` from anything else), `agent` (`TFR_AGENT_PORT` set).
+  jvm: `sun.arch.data.model`. maxHeap: `Runtime.maxMemory()` in MB. excludedSets: the `UI_EXCLUDED_SETS` entries
+  (codes and tags); excludedEditions: `FModel.getExcludedEditionCodes().size()`. Seen: `launcher=agent jvm=64
+  maxHeap=4096 excludedSets=0 excludedEditions=0`.
+- **The `.cmd` finding (no launcher change this round):** the `.cmd` (stock `forge-adventure.cmd`, copied as-is by the
+  packager) runs `java.exe` in the foreground of its console, and stdout goes to that console before forge.log. In the
+  classic console host, a click in the window starts a QuickEdit selection that blocks every console write until
+  cleared, which matches P2-8's shape. Windows 11 22H2+ opens a `.cmd` in Windows Terminal by default, where a
+  selection does not block, so the theory needs the console host. The proposed change (the packager rewrites the
+  launch line to `start "" javaw ...`) is for the user: `C:\CLAUDE\PROJECTS\TFR1\notes\r1118\launcher-cmd-finding.md`.
+- **Android:** not started there (`GuiBase.isAndroid()`): Android has ANR and `[TFR-ExitReason]`. It would be cheap
+  (one stack read a second only while a frame is late), but Android's ANR already reports a frame stuck 5 s, and its
+  pause rules differ; left desktop-only.
+- **Test-only switches, absent in a release:** `-Dtfr.stall.ms=N` (the threshold, min 500, to measure) and
+  `-Dtfr.stall.selftest=S[:F]` (the render thread sleeps F s, default 15, once, S s after the watch starts); each logs a
+  line saying it is on. Through `JAVA_TOOL_OPTIONS` in the agent game.
+- **Callers:** `SessionLog.end` (grep: 3, `Forge.pause` "pause", `Forge.dispose` "exit", `BugReportDialog` "crash",
+  which does not disarm the watch); `SessionLog.onStart` 1 (StartScene). The graphify graph listed none for either.
+- **Tests:** `StallWatchTest` (12) on a fake clock: no report under 10 s, one block at 10 s, repeats at 30 s and 60 s
+  only, over with the frame-to-frame time, paused never reports and the next frame re-arms, a pause ends a stall, the
+  event pump never reports, world generation's 120 s allowance (no report at 25 s; a hang reports once at 120 s
+  without the passed repeats), a stopped process starts the clock over, the stack classifier, and launcherKind. Maven
+  exit 0, 12 of 12.
+- **Seen** in the agent game (logs in `C:\CLAUDE\PROJECTS\TFR1\notes\r1118`, every duel at 50x):
+  - `run2-release-clean.log`, release settings: load slot 1, a won world-map duel (`[TFR-Duel] won enemy="Badger
+    (Adept)" ... where=world`) and `[TFR-Payout] Badger: 4 card(s), 58 gold, 7 shards, [Power]`, a new world
+    (`Generating world took 22.997 s`), a load of slot 72: **0 `[TFR-Stall]` lines**.
+  - `run3-selftest.log` (`-Dtfr.stall.selftest=25`): `the render thread has not finished a frame for 10.0 s ...
+    render thread "main" TIMED_WAITING: ... StallWatch.selfTestSleep ... Forge.render(Forge.java:1058) ...
+    deadlock: none ... other busy threads: none`, then `stall over after 15.1 s`.
+  - `run4-selftest-35s.log` (35 s): the block at 10.0 s, `still stalled after 30.1 s`, `stall over after 35.1 s`.
+  - `run1-measure-1s.log`: the 1 s measurement above.
+- **Could break:** nothing in play; the watchdog reads stacks and writes log lines. A false alarm would only add a
+  block. A line written straight to the file can land between another thread's text and its line break (rare).
+- **Open:** a real console block is not reproduced (it needs a mouse selection in a console-host window); the stack it
+  would show is `FileOutputStream.writeBytes` under `MultiplexOutputStream.write`. Seen in passing: world generation
+  freezes the desktop window for 23-26 s on the agent PC, long enough for Windows' "not responding" on a slower PC
+  (stock behavior, not changed here).
+
 ## Round 1117: a quest stage that counts no world-map kill sends no creature onto the world map (2026-12-01)
 
 logs-1201 P3-53 ("do logs", a clear fix round): c199f1b7's Hard game carried "Explore the Crystal Mines" at "Defeat

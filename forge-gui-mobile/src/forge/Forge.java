@@ -1055,6 +1055,7 @@ public class Forge implements ApplicationListener {
         // prevent render if isDisposed
         if (isDisposed)
             return;
+        forge.adventure.util.StallWatch.frame(); // TFR round 1118: the [TFR-Stall] watchdog's frame stamp (desktop)
         forge.adventure.agent.AgentBridge.startIfConfigured(); // round 161: no-op unless TFR_AGENT_PORT is set
         ScreenUtil.getInstance().onRenderFrame();
         if (showFPS)

@@ -35,6 +35,16 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1118 - a desktop freeze logs where the render thread was stuck (logs-1201b P2-8, P3-54)
+- `forge-gui-mobile/src/forge/Forge.java` (STOCK, already TFR-edited): one line at the top of `render()`, after the
+  `isDisposed` return: `forge.adventure.util.StallWatch.frame()` (the `[TFR-Stall]` watchdog's frame stamp; the
+  test-only `tfr.stall.selftest` sleep runs inside it). Merge note: keep it the first call of `render()` after the
+  disposed check, before the agent bridge line.
+- New TFR file `forge-gui-mobile/src/forge/adventure/util/StallWatch.java` (no upstream path). It reads stock
+  `forge.error.ExceptionHandler`'s private `logFileStream` by reflection to write past a blocked console: if upstream
+  renames that field, the watchdog falls back to `System.out` (no error, but a console block would hide its block
+  again), so re-point the field name in `StallWatch.emit`.
+
 ### Round 1117 - a quest stage that counts no world-map kill gets no world-map spawn (logs-1201 P3-53)
 - `forge-gui-mobile/src/forge/adventure/util/AdventureQuestController.java` (STOCK, already TFR-edited): the per-quest
   `getExtraQuestSpawns(q, ...)` (TFR's round-358 split) skips an ACTIVE Defeat stage with `worldMapOK` false on the
