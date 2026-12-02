@@ -94,7 +94,6 @@ public class CardUtil {
         private static final Map<String, Map<CardRules, Boolean>> printingMemo = new LinkedHashMap<>(16, 0.75f, true);
         private static int printingMemoDbSize = -1;
         private Map<CardRules, Boolean> memo;
-        private int memoDbSize = -1;
 
         private Map<CardRules, Boolean> printingMemoFor(int dbSize) {
             synchronized (printingMemo) {
@@ -115,11 +114,13 @@ public class CardUtil {
 
         /** Does any printing of this card sit in the edition list with a rarity the list allows? (round 151's rule) */
         private boolean anyPrintingAllowed(final PaperCard card) {
-            int dbSize = FModel.getMagicDb().getCommonCards().getAllCards().size();
-            if (memo == null || dbSize != memoDbSize) {
-                memo = printingMemoFor(dbSize);
-                memoDbSize = dbSize;
-            }
+            // Round 1120 (gnomedoom's freeze after a win): the database size is read once per predicate - one pool scan -
+            // not once per card. Since the 1.31 engine (upstream's Excluded Sets), CardDb.getAllCards() copies every print
+            // (about 75k) whenever the player excludes the Funny tag, so reading its size per card made a 32k-card scan
+            // copy the database 32k times: 227 s on the render thread for one reward entry. A predicate lives for one
+            // scan, so the memo still drops when the database grows between scans.
+            if (memo == null)
+                memo = printingMemoFor(FModel.getMagicDb().getCommonCards().getAllCards().size());
             CardRules rules = card.getRules();
             Boolean known = rules == null ? null : memo.get(rules);
             if (known != null)

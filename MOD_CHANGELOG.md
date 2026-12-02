@@ -14264,6 +14264,62 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1120: a win no longer freezes the game when Un-cards are excluded (2026-12-01)
+
+The bug: gnomedoom (install a057e7a8, desktop 1.31) froze after every win over a Cryptguard Zombie ("Java(TM)
+Platform SE binary is not responding"), and later at the start of a fight. Their auto save loaded them on top of that
+enemy, so every load froze again. Reviews: logs-1201b P2-8 and logs-1201c. Notes:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1120\findings.md`.
+
+**Cause.** `CardUtil.CardPredicate.anyPrintingAllowed` (round 773's memo) runs once per card in a set-restricted pool
+scan. Every call read `FModel.getMagicDb().getCommonCards().getAllCards().size()` to see whether the card database had
+grown. On 1.30 that was a free view. Since the 1.31 engine merges, upstream's `CardDb.getAllCards()` copies every print
+(about 75k) into a new list whenever `hiddenCards` is not empty, and that happens when the player's Excluded Sets
+exclude the Funny tag ("Exclude Un-cards and playtest cards"). So one reward entry such as Cryptguard Zombie's `card`
+entry (Common/Uncommon, the color's 31 sets) copied the database once per card in a 32k-card pool, on the render
+thread.
+
+**Proof.** The agent game on HEAD with `UI_EXCLUDED_SETS=#Funny` forged into the profile (a backup was restored after)
+gave the exact stack:
+`[TFR-Stall] the render thread has not finished a frame for 10.9 s` ... `CardDb.getAllCards(CardDb.java:1397)` <-
+`CardUtil$CardPredicate.anyPrintingAllowed(CardUtil.java:118)` <- `getPredicateResult` <- `generateCards` <-
+`RewardData.rollRewards` <- `EnemySprite.collectRewards` <- `WorldStage` (the win's payout), then
+`stall over after 227.1 s`. The control run without `#Funny` paid out at once.
+
+**The fix** (TFR file only): the database size is read once per predicate, that is once per pool scan, not once per
+card. A predicate lives for one scan, so the memo still drops when the database grows between scans.
+After the fix, with the same forged `#Funny`: 10 wins (9 Cryptguard Zombies and a Devil Wanderer), every one paying out
+(`[TFR-Payout]`), and no `[TFR-Stall]` at all. A Doppelganger turned Devil -> Phyrexian -> Viashino -> Leonin -> Green
+Dragon -> Kor -> Angel -> Red Dragon -> Blue Dragon -> Undead on the way.
+
+**Who hit it.**
+- Any 1.31 player whose Excluded Sets hold the Funny tag. They get it by ticking "Exclude Un-cards and playtest cards"
+  in Settings > Excluded Sets, or by upstream's preference migration: a profile with `UI_LOAD_NONLEGAL_CARDS=false`
+  (the old "Enable Non-Legal Cards" switched off; the default was on) gains `#Funny` on the first 1.31 launch
+  (`ForgePreferences` constructor).
+- Every set-restricted pool scan paid the cost: an enemy's `card` reward entries, dungeon chests (`EditionProgression`
+  L608), shops, Economy buildings, the card budget's color pool and starter decks. The fight-start freeze is the
+  Ascendance perk Intimidating: an enemy that flees pays half its loot through the same `getRewards()`
+  (`Ascendance.fleeLoot`, `WorldStage` L952-955) before any duel. gnomedoom's logs show Intimidating rolls.
+- The Phyrexian look in the report was a coincidence. The same save became Phyrexian ten times on 1.30 without a
+  freeze. The world drew for about a second after the duel (the death animation), then the payout froze the render
+  thread.
+
+**Sweep.**
+- TFR code: `anyPrintingAllowed` was the only per-item full-database call. `AscendanceRewards` L212,
+  `TempleOfferings` L142, `WrathHunt` L591, `CommanderCards` L224 (cached per key), `CardUtil.getFullCardPool` and
+  `PlayerPanel` L647 each scan once per call.
+- Stock and upstream code: no per-item `getAllCards()`, `getUniqueCards()` or `getAllFaces()` call was found
+  (`FModel`'s `allCards` pool is a cache).
+- Each full-database call now costs a copy when Un-cards are hidden, which is O(n) once per call and not a freeze.
+
+**Not done.** No unit test: the seam needs the whole card database (`FModel`), so the regression check is the agent
+run with `#Funny` forged. The `[TFR-Hero]` line names the first atlas for every later load
+(`CharacterSprite.load` never updates `atlasPath`). That is cosmetic and left for another round.
+
+Files: `forge-gui-mobile/src/forge/adventure/util/CardUtil.java`, `MOD_CHANGELOG.md`, `CLAUDE.md` (NOW block). No
+stock file.
+
 ## Round 1119: the .cmd launcher starts the game with javaw, and its console closes (2026-12-01)
 
 The user, on round 1118's finding (`C:\CLAUDE\PROJECTS\TFR1\notes\r1118\launcher-cmd-finding.md`): "Yes, change it".
