@@ -14264,6 +14264,64 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1122: the Iron-man tip breaks its lines, a New Game no longer logs a stall, and an Iron-man run's first save is never skipped (2026-12-01)
+
+The three follow-ups from round 1121's report (`C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`), fixed before the
+1.32 release candidate. Proof: `C:\CLAUDE\PROJECTS\TFR1\notes\r1122\`.
+
+- **The `newGame.ironman` tip** (`config tables/tips.json`, round 1113) was one 192-character line, so
+  `TfrTipsTest.tipsBreakTheirOwnLines` failed. Now three lines at its sentence breaks (113, 33 and 66 characters), the
+  text unchanged.
+- **`[TFR-Stall]` at a New Game.** Round 1121's agent check logged a 33.4 s stall right after a New Game on a busy PC.
+  The frames: a New Game is ONE frame - `Forge.render` -> `ForgeAnimation.advanceAll` -> `TransitionScreen.onEnd` runs
+  NewGameScene's runnable: `WorldSave.generateNewWorld` (world generation), then `Forge.switchScene(GameScene)` ->
+  `WorldStage.enter` -> `loadPOI` (the start place's `.tmx`, `TemplateTmxMapLoader`), and on through the first adventure
+  draw. Round 1118's 120 s allowance read the render stack for `generateNewWorld`; generation took 33.1 s on that busy
+  PC, so when the stack moved on to `loadPOI` the frame was already past 10 s and reported at once. Now a phase flag:
+  `World.generateNew` (New Game and New Game+) calls `StallWatch.beginNewGame()`, and while the phase is on every frame
+  gets the 120 s allowance; `Forge.render` calls `StallWatch.adventureFrame()` beside `TfrTips.frame()` (an adventure
+  frame with no transition or splash in front), and the phase ends at the start of the frame after the first one drawn -
+  the world map, the start place, or the welcome text over them (any scene: a phase left open behind a scene that waits
+  for the player would give a freeze there the long allowance). If no frame is drawn (a failed generation) the phase
+  drops itself 120 s after it began. Outside the phase nothing changed: a freeze in a normal game reports at 10 s, and
+  the stack rule for `generateNewWorld` stays. The phase logs one line when it ends:
+  `[TFR-Stall] new game: N s from its first frame to the end of the first frame drawn after it, F frame(s), the longest
+  L s (frames over 1 s: ...; allowance 120 s)`.
+- **Measured in the agent game, idle CPU (1-3%):** run 3 (plain New Game) `Generating world took 22.956 s`, `[TFR-Stall]
+  new game: 23.5 s ... 1 frame(s), the longest 23.5 s` - the start place and the rest of the New Game take about 0.5 s
+  of the one frame; run 4 (Iron-man) 23.148 s / 23.7 s; run 1 (Iron-man, first jar) 23.493 s / 25.0 s over 2 frames
+  (the walk-out and the first save, 0.6 s, inside the long frame). No stall reported in any run.
+- **The Iron-man run's first save.** Round 1113's `claimSlotIfNew` (at `WorldStage.enter`) asked for round 1095's in-map
+  save inside the start place and marked the claim done at once. The in-map save waits until the place is on screen and
+  idle; a player who left first had it cancelled (`[TFR-Save] in-map auto save after the Iron-man run's first save (slot
+  N) not written: the player left the map first`), and nothing asked again. **Window before:** from the New Game until
+  the run's next save point - a duel result, the menu, the app's pause - the slot held its old save and `lastActiveSave`
+  (Continue) still pointed at the previous game; a crash, a killed process or a power cut in that span (it can be a long
+  walk on the world map) left Continue opening a pre-run game. The start place is often never idle on screen at all: the
+  welcome text opens over it at once (run 4), and in run 1 the place was left before its first frame with no bridge
+  `leave` landing (every call answered "not inside a map"), so this hit ordinary New Games, not only the bridge. **Now:**
+  the claim stays open until a write of the run's slot lands (`recordWrite`: `[TFR-Ironman] the run's first save is on
+  disk (slot N) - the slot is the run's`); the walk-out enters the world map, and `claimSlotIfNew` writes the first save
+  there (at the entrance spot). The slot notice shows once per run. **Window after:** from the New Game to the first of
+  (the start place idle on screen, the walk-out, the menu, the app's pause); Exit is only on the menu, which saves, so
+  Exit-then-Continue always opens the run. Only a killed process inside the start place before any of those keeps the
+  old slot - as any game is unsaved before its first save.
+- **Agent proof (run 4, the final jar):** Iron-man on, slot 4 picked; `[TFR-Ironman] forced save (the run's first,
+  slot 4) asked for - written once the place is on screen, or on the world map if the player leaves first`; the bridge
+  left at once (slot 4 still the 09:32 pre-run file while the welcome text was up); `[TFR-Save] in-map auto save after
+  the Iron-man run's first save (slot 4) not written: the player left the map first`, `[TFR-Perf] save slot=4 took 534
+  ms (2039 KB)`, `[TFR-Ironman] the run's first save is on disk (slot 4) - the slot is the run's`, `[TFR-Ironman] forced
+  save (the run's first, slot 4) done in 542 ms on the world map (the start place was left before its save)`; the file
+  is dated 18:53:36, the second of the walk-out. The agent profile's slots 1-10, auto and quick saves and settings were
+  restored from `notes\r1122\agent-slot-backup` (md5 checked).
+- **Tests:** `StallWatchTest` +3 (the phase gives round 1121's `loadPOI` stack 120 s while the same stack outside it
+  reports at 10 s; the phase ends at the frame after the first drawn and logs its frames; a phase with no frame drawn
+  drops after 120 s). `forge-gui-mobile` 347 tests, 0 failures (`TfrTipsTest` passes); forge-game 32, forge-gui 44
+  (`mvn -B -o -pl forge-gui-mobile-dev -am package`, MVN EXIT 0, `mvn_package_test2.log`).
+- **Callers:** `World.generateNew` 2 (`WorldSave.generateNewWorld`, `SaveLoadScene`'s New Game+); `Ironman.recordWrite`
+  2 (`onSaved`, the background write). Stock lines: one each in `Forge.render` and `World.generateNew`
+  (CORE_ENGINE_CHANGES).
+
 ## Round 1121: the engine to the 12.01 daily (upstream `b6f011636d5`, Forge 2.0.17-SNAPSHOT) (2026-12-01)
 
 The user: "I've updated Forge: E:\GAMES\Forge_2. Let's update to the latest version." 35 first-parent commits, 194

@@ -34,8 +34,11 @@ import java.util.function.LongSupplier;
  * the next frame re-arms it.</li>
  * <li>No report while the render thread sits in GLFW's event pump or the backend loop's idle sleep: that is Windows
  * holding the loop (a title-bar drag or a resize runs a modal loop inside glfwPollEvents), not a frame.</li>
- * <li>Known long loads on the render thread get {@link #KNOWN_LONG_MS} before a report: today only world generation
- * ({@code WorldSave.generateNewWorld} joins its biome workers on the render thread; 25.7 s in the agent game).</li>
+ * <li>Known long loads on the render thread get {@link #KNOWN_LONG_MS} before a report: world generation
+ * ({@code WorldSave.generateNewWorld} joins its biome workers on the render thread; 25.7 s in the agent game), and since
+ * round 1122 the whole New Game sequence, a phase ({@link #beginNewGame}) from world generation to the end of the first
+ * adventure frame drawn after it - the start place's map loads in the same frame as generation, outside the stack rule. Only a frame that
+ * runs while the phase is on gets the allowance; a freeze in a normal game reports at {@link #THRESHOLD_MS}.</li>
  * <li>A watcher tick that comes 5 s late means the whole process was stopped (the PC slept, a debugger): the clock
  * starts over, nothing is printed.</li>
  * <li>The threshold: measured in the agent game at a 1 s threshold (MOD_CHANGELOG round 1118), a save load, a 50x
@@ -73,6 +76,8 @@ public final class StallWatch {
     private static volatile long selfTestAtMs;
     private static long selfTestFreezeMs;
     private static Thread watcher;
+    /** Round 1122: the New Game sequence (render thread writes, the watcher reads {@link Phase#active}). */
+    private static final Phase NEW_GAME = new Phase();
 
     private StallWatch() {
     }
@@ -82,6 +87,11 @@ public final class StallWatch {
         long now = nowMs();
         if (renderThread == null)
             renderThread = Thread.currentThread();
+        if (NEW_GAME.active()) {
+            String over = NEW_GAME.frame(now, lastFrameMs);
+            if (over != null)
+                emit(TAG + over);
+        }
         lastFrameMs = now;
         if (paused)
             paused = false;
@@ -89,6 +99,27 @@ public final class StallWatch {
             selfTestAtMs = 0;
             selfTestSleep();
         }
+    }
+
+    /**
+     * Round 1122, World.generateNew (New Game and New Game+): the New Game sequence begins - world generation, the start
+     * place's map and the first adventure frame get {@link #KNOWN_LONG_MS}. Ends on its own at the frame after the first
+     * adventure frame ({@link #adventureFrame}), or {@link #KNOWN_LONG_MS} after it began if no frame is drawn (a failed
+     * generation). Render thread only; a no-op cost when the watch is not running.
+     */
+    public static void beginNewGame() {
+        NEW_GAME.begin("new game", nowMs(), lastFrameMs);
+    }
+
+    /**
+     * Round 1122, Forge.render, an adventure frame about to draw (no transition or splash in front): the first one after
+     * a New Game - the world map, the start place, or a scene the start opens over them (the welcome text) - ends the New
+     * Game phase at the next frame's start (so this frame, the first one drawn, is still in). Any scene counts: a phase
+     * left open behind a scene that waits for the player would give a real freeze there the long allowance.
+     */
+    public static void adventureFrame() {
+        if (NEW_GAME.active())
+            NEW_GAME.worldFrame();
     }
 
     /** SessionLog.end: "pause" (minimized, alt-tab out of fullscreen) and "exit" disarm until the next frame. */
@@ -131,7 +162,7 @@ public final class StallWatch {
                     continue;
                 long threshold = detector.threshold;
                 Detector.Event event = detector.tick(nowMs(), lastFrameMs, paused,
-                        () -> allowance(render.getStackTrace(), threshold));
+                        () -> allowance(render.getStackTrace(), threshold, NEW_GAME.active()));
                 switch (event.kind) {
                     case REPORT -> emit(event.level == 0 ? fullReport(render, event.stalledMs, detector.stallStartMs)
                             : repeatReport(render, event.stalledMs));
@@ -243,9 +274,74 @@ public final class StallWatch {
 
     /** How long this render stack may hold a frame: {@link #IDLE}, {@link #KNOWN_LONG_MS} or the threshold. */
     static long allowance(StackTraceElement[] stack, long threshold) {
+        return allowance(stack, threshold, false);
+    }
+
+    /** Round 1122: {@code newGame} - the New Game phase is on, so any frame gets {@link #KNOWN_LONG_MS}. */
+    static long allowance(StackTraceElement[] stack, long threshold, boolean newGame) {
         if (idleTop(stack))
             return IDLE;
-        return knownLong(stack) != null ? Math.max(threshold, KNOWN_LONG_MS) : threshold;
+        return newGame || knownLong(stack) != null ? Math.max(threshold, KNOWN_LONG_MS) : threshold;
+    }
+
+    /**
+     * Round 1122: a phase of frames that may each run long (today the New Game sequence), driven with plain numbers so a
+     * test can walk it. {@link #frame} is each new frame's start; it closes the phase at the frame after the first world
+     * frame, or drops it {@link #KNOWN_LONG_MS} after it began, and returns the one line to log then (the measurement:
+     * the sequence's time, its longest frame, every frame over 1 s).
+     */
+    static final class Phase {
+        private volatile String what;
+        private long beganMs;
+        /** The start of the frame the phase began in. */
+        private long firstFrameMs;
+        private long longestMs;
+        private int frames;
+        private final StringBuilder longFrames = new StringBuilder();
+        private boolean worldSeen;
+
+        void begin(String what, long now, long frameMs) {
+            this.beganMs = now;
+            this.firstFrameMs = frameMs != 0 && frameMs <= now ? frameMs : now; // 0: no frame yet
+            this.longestMs = 0;
+            this.frames = 0;
+            this.longFrames.setLength(0);
+            this.worldSeen = false;
+            this.what = what;
+        }
+
+        boolean active() {
+            return what != null;
+        }
+
+        void worldFrame() {
+            if (what != null)
+                worldSeen = true;
+        }
+
+        /** A frame begins at {@code now}; the one before it began at {@code previousFrameMs}. The closing line, or null. */
+        String frame(long now, long previousFrameMs) {
+            String name = what;
+            if (name == null)
+                return null;
+            long length = now - Math.max(previousFrameMs, firstFrameMs);
+            frames++;
+            longestMs = Math.max(longestMs, length);
+            if (length >= 1_000)
+                longFrames.append(longFrames.length() == 0 ? "" : ", ").append(secs(length)).append(" s");
+            if (worldSeen) {
+                what = null;
+                return name + ": " + secs(now - firstFrameMs) + " s from its first frame to the end of the first frame"
+                        + " drawn after it, " + frames + " frame(s), the longest " + secs(longestMs) + " s (frames over 1 s: "
+                        + (longFrames.length() == 0 ? "none" : longFrames) + "; allowance " + KNOWN_LONG_MS / 1000 + " s)";
+            }
+            if (now - beganMs > KNOWN_LONG_MS) {
+                what = null;
+                return name + ": no frame drawn " + secs(now - beganMs) + " s after it began - the phase is dropped, a"
+                        + " long frame reports at the threshold again";
+            }
+            return null;
+        }
     }
 
     /** The known long load this stack is in ("world generation"), or null. */
@@ -284,7 +380,8 @@ public final class StallWatch {
         String known = knownLong(stack);
         sb.append(TAG).append("the render thread has not finished a frame for ").append(secs(stalledMs))
                 .append(" s (the frame began at ").append(clock(frameMs)).append(") ")
-                .append(known == null ? "" : "in " + known + ", past its " + KNOWN_LONG_MS / 1000 + " s allowance ")
+                .append(known == null ? (NEW_GAME.active() ? "in the New Game sequence, past its " + KNOWN_LONG_MS / 1000
+                        + " s allowance " : "") : "in " + known + ", past its " + KNOWN_LONG_MS / 1000 + " s allowance ")
                 .append(heap()).append(" threads=").append(mx.getThreadCount());
         sb.append(nl).append(TAG).append("  render thread \"").append(render.getName()).append("\" ")
                 .append(state(info, render)).append(':');

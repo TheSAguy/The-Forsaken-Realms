@@ -35,6 +35,19 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1122 - a New Game no longer logs a stall; an Iron-man run's first save is never skipped
+- `forge-gui-mobile/src/forge/Forge.java` (STOCK, already TFR-edited): one line in `render()`'s adventure branch, right
+  after round 993's `TfrTips.frame()` and before `Adventure.getInstance().render(delta)`:
+  `forge.adventure.util.StallWatch.adventureFrame()` (the first adventure frame drawn after a New Game ends
+  `[TFR-Stall]`'s New Game phase). Merge note: keep it inside the branch that runs only with no transition, splash or
+  classic screen in front.
+- `forge-gui-mobile/src/forge/adventure/world/World.java` (STOCK, already TFR-edited): the first line of
+  `generateNew(long)`, before its `try`: `forge.adventure.util.StallWatch.beginNewGame()` (New Game and New Game+ both
+  come through here). Merge note: if upstream moves world generation, keep the call at the start of the New Game
+  sequence, on the render thread.
+- TFR files: `util/StallWatch` (the phase, `Phase`), `util/Ironman` (the first-save claim stays open until a write of
+  the run's slot lands), `StallWatchTest`, `tips.json`.
+
 ### Round 1121 - the engine to the 12.01 daily (upstream `b6f011636d5`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`. The next merge starts after `b6f011636d5`
   (upstream's next commit, Duel Commander #12090 `692908ca845`, is not in the daily).

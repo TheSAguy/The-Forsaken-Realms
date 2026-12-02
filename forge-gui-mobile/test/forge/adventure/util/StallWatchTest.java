@@ -135,6 +135,81 @@ public class StallWatchTest {
         AssertJUnit.assertEquals(StallWatch.IDLE, StallWatch.allowance(new StackTraceElement[] {poll}, 10_000));
     }
 
+    /**
+     * Round 1122: the spawn-place load after world generation (WorldStage.enter -> loadPOI, no generateNewWorld frame on
+     * the stack) held round 1121's New Game frame 34 s and reported. In the New Game phase it gets the allowance; the same
+     * stack outside the phase still reports at 10 s.
+     */
+    @Test
+    public void theNewGamePhaseCoversTheSpawnPlaceLoadButANormalFreezeStillReportsAt10s() {
+        StackTraceElement loadPoi = new StackTraceElement("forge.adventure.stage.WorldStage", "loadPOI", "WS.java", 1);
+        StackTraceElement enter = new StackTraceElement("forge.adventure.stage.WorldStage", "enter", "WS.java", 1);
+        StackTraceElement render = new StackTraceElement("forge.Forge", "render", "Forge.java", 1);
+        StackTraceElement poll = new StackTraceElement("org.lwjgl.glfw.GLFW", "glfwPollEvents", "GLFW.java", 1);
+        StackTraceElement[] place = {loadPoi, enter, render};
+        AssertJUnit.assertEquals(StallWatch.KNOWN_LONG_MS, StallWatch.allowance(place, 10_000, true));
+        AssertJUnit.assertEquals("no phase: the threshold", 10_000, StallWatch.allowance(place, 10_000, false));
+        AssertJUnit.assertEquals("the event pump is idle even in the phase", StallWatch.IDLE,
+                StallWatch.allowance(new StackTraceElement[] {poll}, 10_000, true));
+
+        // round 1121's frame: 34 s in the phase - no report, a quiet end
+        StallWatch.Detector d = detector();
+        for (long t = 1_000; t <= 34_000; t += 1_000)
+            AssertJUnit.assertEquals(StallWatch.Detector.Kind.NONE,
+                    d.tick(t, 0, false, () -> StallWatch.allowance(place, 10_000, true)).kind);
+        AssertJUnit.assertEquals(StallWatch.Detector.Kind.NONE,
+                d.tick(35_000, 34_500, false, () -> StallWatch.allowance(place, 10_000, false)).kind);
+        // the same frame in a normal game: one report at 10 s
+        StallWatch.Detector n = detector();
+        AssertJUnit.assertEquals(0, reportsBetween(n, 1_000, 9_000, 0, false, false));
+        AssertJUnit.assertEquals(StallWatch.Detector.Kind.REPORT,
+                n.tick(10_000, 0, false, () -> StallWatch.allowance(place, 10_000, false)).kind);
+    }
+
+    /** Round 1122: the phase ends at the frame after the first adventure frame drawn, and logs the sequence's frames. */
+    @Test
+    public void theNewGamePhaseEndsAfterTheFirstWorldFrame() {
+        StallWatch.Phase p = new StallWatch.Phase();
+        AssertJUnit.assertFalse(p.active());
+        AssertJUnit.assertNull("no phase, no line", p.frame(1_000, 900));
+        // the New Game's frame began at 10.000 s; generation begins inside it at 10.100 s
+        p.begin("new game", 10_100, 10_000);
+        AssertJUnit.assertTrue(p.active());
+        p.worldFrame(); // the shortest shape: the long frame itself draws the world
+        // the phase ends at the NEXT frame start - the 34 s frame (generation and the spawn place) ends at 44 s
+        String line = p.frame(44_000, 10_000);
+        AssertJUnit.assertNotNull(line);
+        AssertJUnit.assertFalse(p.active());
+        AssertJUnit.assertTrue(line, line.startsWith("new game: 34.0 s from its first frame to the end of the first frame drawn after it"));
+        AssertJUnit.assertTrue(line, line.contains("the longest 34.0 s (frames over 1 s: 34.0 s;"));
+
+        // the usual shape: the long frame, a transition frame, the first adventure frame, then the frame after it
+        p.begin("new game", 1_100, 1_000);
+        AssertJUnit.assertNull(p.frame(32_000, 1_000)); // generation and the spawn place: 31 s
+        AssertJUnit.assertNull(p.frame(32_020, 32_000)); // a transition frame
+        p.worldFrame(); // the frame that began at 32.020 draws the world
+        AssertJUnit.assertTrue(p.active());
+        String end = p.frame(33_500, 32_020); // the first adventure frame took 1.48 s
+        AssertJUnit.assertFalse(p.active());
+        AssertJUnit.assertTrue(end, end.contains("32.5 s from its first frame to the end of the first frame drawn after it, 3 frame(s)"));
+        AssertJUnit.assertTrue(end, end.contains("frames over 1 s: 31.0 s, 1.5 s;"));
+    }
+
+    /** Round 1122: a New Game that never reaches the world (generation failed) drops the phase after the allowance. */
+    @Test
+    public void theNewGamePhaseIsDroppedWithNoWorldFrame() {
+        StallWatch.Phase p = new StallWatch.Phase();
+        p.begin("new game", 1_000, 900);
+        long t = 1_000;
+        for (; t <= 1_000 + StallWatch.KNOWN_LONG_MS; t += 1_000)
+            AssertJUnit.assertNull(p.frame(t, t - 16));
+        AssertJUnit.assertTrue(p.active());
+        String line = p.frame(t, t - 16);
+        AssertJUnit.assertNotNull(line);
+        AssertJUnit.assertTrue(line, line.contains("no frame drawn"));
+        AssertJUnit.assertFalse("a later freeze reports at the threshold", p.active());
+    }
+
     @Test
     public void aStoppedProcessStartsTheClockOver() {
         StallWatch.Detector d = detector();

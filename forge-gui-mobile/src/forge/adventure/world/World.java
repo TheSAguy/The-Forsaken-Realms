@@ -2977,6 +2977,7 @@ public class World implements Disposable, SaveFileContent {
     }
 
     public boolean generateNew(long seed) {
+        forge.adventure.util.StallWatch.beginNewGame(); // TFR round 1122: [TFR-Stall]'s New Game allowance, to the first frame drawn
         try {
             if (GuiBase.isMobile())
                 GuiBase.getInterface().preventSystemSleep(true);

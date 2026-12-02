@@ -61,8 +61,14 @@ public final class Ironman {
     private static boolean pendingOn;
     private static int pendingSlot;
     private static String pendingFrom;
-    /** Set by a new run's world; the first world-map frame saves it into its slot ({@link #claimSlotIfNew}). */
+    /**
+     * Set by a new run's world; cleared only when a write of the run's slot lands ({@link #recordWrite}). Round 1122:
+     * until then every world-map entry asks again ({@link #claimSlotIfNew}), so a walk-out of the start place before its
+     * in-map save was written saves the run on the world map.
+     */
     private static boolean claimPending;
+    /** Round 1122: the run's slot notice is shown once per run, not at every claim attempt. */
+    private static boolean claimNoticed;
 
     private Ironman() {
     }
@@ -91,6 +97,7 @@ public final class Ironman {
         wonDay = run && data.containsKey(WON_KEY) ? data.readInt(WON_KEY) : 0;
         mark = run && data.containsKey(MARK_KEY) ? data.readString(MARK_KEY) : null;
         claimPending = false;
+        claimNoticed = false; // round 1122
         dueAfter = null; // round 1114: a due save belongs to the game that was running
         deathPending = false; // round 1115
         if (run)
@@ -128,6 +135,7 @@ public final class Ironman {
         wonDay = 0;
         mark = null;
         claimPending = run;
+        claimNoticed = false; // round 1122
         dueAfter = null; // round 1114
         deathPending = false; // round 1115
         if (run)
@@ -161,17 +169,24 @@ public final class Ironman {
      * the slot is the run's from the start (a later New Game sees it taken) and Continue opens it. A new game starts
      * inside the spawn town, so it is round 1095's in-map save (InMapAutoSave), written once the town is on screen with
      * the entrance as the world spot; on the world map it is written here. Then the one notice.
+     *
+     * <p>Round 1122 (notes/r1121/conflicts.md): the claim used to end when it was asked for. A player who walked out of
+     * the start place before it was idle on screen had the in-map save cancelled ("the player left the map first"), and
+     * the slot (and Continue's last save) stayed the old game's until the run's next save point - a duel result, the
+     * menu, the app's pause. Now the claim stays open until a write of the slot lands ({@link #recordWrite}); the
+     * walk-out enters the world map, and this writes it there.
      */
     private static void claimSlotIfNew() {
         if (!claimPending)
             return;
-        claimPending = false;
-        if (!isRun())
+        if (!isRun()) {
+            claimPending = false;
             return;
+        }
         if (forge.adventure.stage.MapStage.getInstance().isInMap()) {
             InMapAutoSave.request("the Iron-man run's first save (slot " + slot + ")");
             System.out.println("[TFR-Ironman] forced save (the run's first, slot " + slot + ") asked for - written once the"
-                    + " place is on screen");
+                    + " place is on screen, or on the world map if the player leaves first");
         } else {
             try {
                 forge.adventure.stage.WorldStage.getInstance().getPlayerSprite().storePos();
@@ -182,8 +197,12 @@ public final class Ironman {
             long started = System.currentTimeMillis();
             boolean saved = WorldSave.getCurrentSave().autoSave();
             System.out.println("[TFR-Ironman] forced save (the run's first, slot " + slot + ") " + (saved ? "done" : "FAILED")
-                    + " in " + (System.currentTimeMillis() - started) + " ms");
+                    + " in " + (System.currentTimeMillis() - started) + " ms on the world map"
+                    + (claimNoticed ? " (the start place was left before its save)" : ""));
         }
+        if (claimNoticed)
+            return;
+        claimNoticed = true;
         try {
             GameHUD.getInstance().addNotification("[BLACK]Iron-man run: slot " + slot + ". Only the game saves it.", true);
         } catch (RuntimeException e) {
@@ -701,6 +720,10 @@ public final class Ironman {
     static void recordWrite(int savedSlot, java.util.Date saved) {
         if (!isRun() || savedSlot != slot || saved == null)
             return;
+        if (claimPending) { // round 1122: the run's first save is on disk; the slot is the run's
+            claimPending = false;
+            System.out.println("[TFR-Ironman] the run's first save is on disk (slot " + slot + ") - the slot is the run's");
+        }
         java.util.Properties p = readRecord();
         p.setProperty("lastSave." + seed(), String.valueOf(saved.getTime()));
         File f = new File(RECORD_FILE);

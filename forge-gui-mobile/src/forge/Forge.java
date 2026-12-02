@@ -1082,6 +1082,7 @@ public class Forge implements ApplicationListener {
             if (isMobileAdventureMode) {
                 Adventure.crashTestAt("frame"); // TFR round 974: the console's "crash frame", outside every catch
                 forge.adventure.util.TfrTips.frame(); // TFR round 993: the hover tip under the mouse, before the scene draws
+                forge.adventure.util.StallWatch.adventureFrame(); // TFR round 1122: the first adventure frame ends [TFR-Stall]'s New Game phase
                 // render adventure
                 Adventure.getInstance().render(delta);
             }
