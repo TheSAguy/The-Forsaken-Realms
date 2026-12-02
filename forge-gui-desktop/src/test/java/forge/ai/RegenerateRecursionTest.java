@@ -49,8 +49,8 @@ public class RegenerateRecursionTest extends AITest {
         game.getPhaseHandler().getCombat().addBlocker(wurm, blocker);
 
         // the Hollow could still pay its {G} with a Saproling - the answer does not matter, only that there is one
+        // (round 1121: upstream's protectRecursion guard in canRegenerate, #13121, replaced TFR's own guard and its flag)
         ComputerUtil.canRegenerate(defender, blocker);
-        AssertJUnit.assertTrue("a nested ask for the same ability was cut off", ComputerUtil.regenerateRecursionTripped(game));
     }
 
     /** Another way in: a creature that regenerates itself ({B}), with Phyrexian Altar sacrificing creatures for mana. */

@@ -13,6 +13,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Timer;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import forge.screens.match.views.VAffectedCardsDialog;
 import forge.animation.FlipOntoBattlefieldAnimation;
 import forge.game.ability.effects.FlipOntoBattlefieldEffect;
 import forge.screens.LoadingOverlay;
@@ -914,6 +915,18 @@ public class MatchController extends NetworkGuiGame {
             currentItems = reroll.get();
             rerollCount++;
         }
+    }
+
+    @Override
+    public boolean confirmWithCards(final CardView host, final List<CardView> affected, final String question, final boolean defaultIsYes, final List<String> options) {
+        final List<String> buttons = options.size() == 2 ? options
+                : List.of(Forge.getLocalizer().getMessage("lblYes"), Forge.getLocalizer().getMessage("lblNo"));
+        return new WaitCallback<Integer>() {
+            @Override
+            public void run() {
+                new VAffectedCardsDialog(host, affected, question, buttons, defaultIsYes ? 0 : 1, this).show();
+            }
+        }.invokeAndWait() == 0;
     }
 
     @Override

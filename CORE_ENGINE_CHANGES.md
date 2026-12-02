@@ -35,6 +35,20 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1121 - the engine to the 12.01 daily (upstream `b6f011636d5`, Forge 2.0.17-SNAPSHOT)
+- Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`. The next merge starts after `b6f011636d5`
+  (upstream's next commit, Duel Commander #12090 `692908ca845`, is not in the daily).
+- `forge-ai/src/main/java/forge/ai/ComputerUtil.java` (STOCK): **round 720's regenerate guard retired** - upstream
+  #13121's follow-up guards the same `canRegenerate` loop with `protectRecursion`; TFR's `canPayRegenerateCost`,
+  `REGEN_COST_IN_CHECK`, `REGEN_RECURSION_LOGGED`, `regenerateRecursionTripped` and `[TFR-AIRecursion]` are gone.
+  Round 800's two `predictPumpAmount` lines stay.
+- `forge-gui-desktop/src/test/java/forge/ai/RegenerateRecursionTest.java` (TFR): the assert on TFR's flag is gone; the
+  four boards still have to finish.
+- `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK): import conflict only (TFR's `WorldSave`
+  beside upstream's `WindowMode`). Upstream's Display Mode list (#12981, Windowed / Fullscreen / Borderless
+  Fullscreen) replaces the Fullscreen checkbox on every plane, TFR's included.
+- `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-12.01`.
+
 ### Round 1118 - a desktop freeze logs where the render thread was stuck (logs-1201b P2-8, P3-54)
 - `forge-gui-mobile/src/forge/Forge.java` (STOCK, already TFR-edited): one line at the top of `render()`, after the
   `isDisposed` return: `forge.adventure.util.StallWatch.frame()` (the `[TFR-Stall]` watchdog's frame stamp; the
@@ -3131,8 +3145,11 @@ Grouped by subsystem. Each entry: what changed, why (one line — full reasoning
 - Mod files only otherwise: `util/ColorReputation.java` (`beginBatch`/`endBatch`), `util/CommanderCards.java`
   (`cleanPack` color overload). `AdventurePlayer.addColorReputationHalfPoints` is unchanged.
 
-### Round 720 - AI regenerate recursion (upstream bug)
+### Round 720 - AI regenerate recursion (upstream bug) - RETIRED in round 1121
 
+- **Retired in round 1121:** upstream fixed the same loop (#13121's follow-up `de059344564`, `protectRecursion` around
+  the cost check in `canRegenerate`); TFR's helper, its fields and `[TFR-AIRecursion]` are gone, and
+  `RegenerateRecursionTest` keeps its four boards (each must finish) without the assert on TFR's flag.
 - **`forge-ai/src/main/java/forge/ai/ComputerUtil.java`** - UPSTREAM BUG: `canRegenerate`'s `ComputerUtilCost.canPayCost`
   call goes through the new `canPayRegenerateCost`, a per-thread re-entry guard (`REGEN_COST_IN_CHECK`, try/finally);
   the same Regenerate ability asked about again inside its own cost check returns false and logs `[TFR-AIRecursion]`
@@ -6368,6 +6385,14 @@ from the plane's `config tables/settings.json`).
   0.25 -> 0.12.
 
 ## Upstream merge log
+
+- **2026-12-01 - merged upstream `master` @ `b6f011636d5` (Forge 2.0.17-SNAPSHOT, 12.01 daily; 35 first-parent commits
+  since `6c75e33a404`; round 1121).** Two text conflicts, none from the compile - see "Round 1121" above and
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`. Base install `E:\GAMES\Forge_2`: `build.txt` `2026-12-01
+  18:21:50`, jars `2.0.17-SNAPSHOT-12.01`, `CHANGES.txt` headed by #13167 (`b6f011636d5`; its card file matches the
+  install's `cardsfolder.zip`). Upstream's tip `692908ca845` (Duel Commander #12090) is not in the install (its
+  `en-US.properties` strings, `DuelCommander.txt` and `GameType` entry are missing there); the next merge starts after
+  `b6f011636d5`.
 
 - **2026-11-28 - merged upstream `master` @ `6c75e33a404` (Forge 2.0.17-SNAPSHOT, 11.28 daily; 52 first-parent commits
   since `6a8f0ad6601`; round 1104).** Twenty text conflicts, none from the compile - see "Round 1104" above and

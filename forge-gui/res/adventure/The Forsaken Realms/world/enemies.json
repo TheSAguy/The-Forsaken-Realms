@@ -13625,7 +13625,7 @@
         ],
         "gamesPerMatch": 3,
         "bossInsult": "Extinction suits you.",
-        "bossIntro": "<i>A thundering roar calls forth a primeval army.<i>",
+        "bossIntro": "A thundering roar calls forth a primeval army.",
         "tier": "Rare",
         "difficulty": 2
     },

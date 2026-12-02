@@ -14264,6 +14264,59 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1121: the engine to the 12.01 daily (upstream `b6f011636d5`, Forge 2.0.17-SNAPSHOT) (2026-12-01)
+
+The user: "I've updated Forge: E:\GAMES\Forge_2. Let's update to the latest version." 35 first-parent commits, 194
+files (126 `.java`) since round 1104's `6c75e33a404` (#13113 to #13167). Merged on the branch `engine-merge-1121` in
+the worktree `C:\CLAUDE\PROJECTS\TFR1\merge-1121`. Conflicts, impact, tests, AI checks and the agent check:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`.
+
+- **Matched**: BASE_INSTALL's `CHANGES.txt` is headed by #13167 (`b6f011636d5`), the jar manifest says
+  `2.0.17-SNAPSHOT-12.01`, `build.txt` 2026-12-01 18:21:50. Its one card file matches the install. Upstream's tip,
+  Duel Commander #12090 (`692908ca845`), is not in the daily (its strings, format file and `GameType` entry are missing
+  from the install), so it is not merged; the next merge starts after `b6f011636d5`.
+- **`engineBuildVersion` `2.0.17-SNAPSHOT-12.01`**: the version backup ran once on the first launch (`[TFR-Backup] new
+  version TFR 1.31 engine 2.0.17-SNAPSHOT-12.01`) and its notice showed; the start screen reads
+  `v2.0.17-SNAPSHOT-12.01 | TFR v1.31 - 11.29`.
+- **Conflicts (2)**: `ComputerUtil.canRegenerate`, where upstream (#13121's follow-up) now guards the same loop TFR's
+  round 720 fixed - upstream's guard taken and TFR's retired (`[TFR-AIRecursion]` is gone; same answer in the same
+  case); and an import line in `SettingsScene`. A line-survival scan of the 21 files both sides changed found every
+  other TFR line in place. Nothing from the compile.
+- **Upstream brought**:
+  - **Borderless Fullscreen** (#12981): Settings' Fullscreen checkbox is now a Display Mode list - Windowed,
+    Fullscreen, Borderless Fullscreen (Windows and Linux, from the next start). Borderless is a monitor-sized window
+    without borders, so alt-tab and a second monitor no longer minimize the game. In that mode alt-tab no longer
+    pauses the app, so round 1114's Iron-man save on the app's pause fires on minimize or close, not alt-tab (it still
+    saves after every duel and on the menu).
+  - **Card grid in prompts** (#13114): a yes/no question about several cards shows them beside its source.
+  - **Android**: card art sharpened when it is scaled down (#13130); fixed art buffers on first render and art crops.
+  - **AI**: loop planners for more combos (#13117: Ascendancy, engine and flicker loops), the Intuition plan per player
+    (#13119), "fix reported plays" (#13132: attacks, ChangeZone, Dreadnought, Siegebreaker, blocked trample damage), a
+    stack overflow (#13123), no counterspell on an uncounterable spell in Flat MC rollouts (#13124), domain lands
+    (#13125).
+  - **Rules**: 16 card and rules bugs (#13133: Uro, Grist, Evoke, improvise rollback, LKI for discard and destroy
+    triggers), state-based actions refresh (#13148), unless costs (#13152, #13155), copied-card traits (#13150,
+    #13151), ability limits for alternative costs (#13126), the PumpEffect KWChoice crash (#13163), card fixes.
+  - **Data**: Marvel Super Heroes Jumpstart boosters (#13160), SLD edition updates, set logos for rendered cards.
+  - **Dormant in TFR**: Rogue Commander's experimental commanders and display fixes (#13146, #13165), the desktop
+    Forge GUI's half of #13114, CI and docs.
+- **Ported to TFR's plane** (the main thread's stock-planes lookup, `C:\CLAUDE\PROJECTS\TFR1\notes\mods-fixes-1201.md`):
+  Ghalta's boss intro in TFR's `world/enemies.json` loses the stray `<i>` markers upstream #12679 removed from
+  common's copy ("A thundering roar calls forth a primeval army.").
+- **Checked against TFR's code**: upstream changed none of `CardDb`, `CardUtil`, `RewardData`, `StaticData` or the
+  Excluded Sets code in this range, so `getAllCards()` still copies every print while cards are hidden and round
+  1120's once-per-predicate read stays needed. Every TFR AI rule hook is in place.
+- **Tests** (full suite, `-Dmaven.test.failure.ignore=true`): forge-game 32, forge-gui 44, forge-gui-mobile 344 (1
+  failure: `TfrTipsTest.tipsBreakTheirOwnLines`, round 1113's `newGame.ironman` tip is one 192-character line - not
+  this merge), forge-gui-desktop 3627 (0 failures, 13 skipped).
+- **AI checks**: `TfrAiPuzzleTest` 182 lines at off, lite and max, all `ok` (no RULES ON FAILS, RULES OFF FAILS or
+  RETIRE?; every TFR rule is still live). The AI regression gate: **GATE PASS** (400 games each, no new exception kind, no loop, no veto kind past its threshold, hold streaks 45 vs 50; the stock `checkRemoveCounterCost` NPE is on both builds, as in every gate since round 1096).
+- **Agent check** (a secret-free test copy `C:\CLAUDE\PROJECTS\TFR1\agent-r1121` with Excluded Sets
+  `#Funny,#UniversesBeyond,DOM`, two launches): Settings shows the Display Mode list; Tolaria's shops opened on both
+  launches (a card bought on the second); five world-map and dungeon duels at 50x, four won, each payout on the reward
+  screen with no freeze; Red Tower's loot taken (6 pickups, 11 cards); an Iron-man run started on slot 3 (`ironman=on`,
+  slot 3 written at the menu); `errors=0` and no exception in either log.
+
 ## Round 1120: a win no longer freezes the game when Un-cards are excluded (2026-12-01)
 
 The bug: gnomedoom (install a057e7a8, desktop 1.31) froze after every win over a Cryptguard Zombie ("Java(TM)
