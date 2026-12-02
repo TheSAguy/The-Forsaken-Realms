@@ -14322,6 +14322,11 @@ tags nothing (the publish session does both after the main thread's GO and the u
   test-device artifact, as the 1.31 RC's files); TFR 2's `heavy.lock` named two non-mc measures mid-test.
 - **Judgment calls**: `modVersionDate` is the build day (12.01), not a guessed publish day; the FAQ edit trims three
   sentences from message 9 rather than adding a new topic, so Support stays last with no repost.
+- **Follow-up: 1.32 published** 2026-12-02 05:28:38 UTC on the main thread's GO (the user: "You can go ahead and release
+  if it passes the test(s)"): tag `tfr-v1.32` @ `c797b1c792f` (annotated), Latest, "v1.32 Iron Will", body
+  `RELEASE_NOTES_v1.32.md`; `origin master` fast-forwarded `5cdd6c4dd69` -> `c797b1c792f` (55 commits); the three assets'
+  GitHub sizes and SHA-256 digests match the ledger, and the APK's `assets.zip` URL answers with the full size; secret
+  scan 0. Docs only, no build.
 
 ## Round 1122: the Iron-man tip breaks its lines, a New Game no longer logs a stall, and an Iron-man run's first save is never skipped (2026-12-01)
 

@@ -249,7 +249,12 @@ Notes = `RELEASE_NOTES_v1.31.md`. GUIDE What's New 1.31 above "Coming from 1.29?
 webhook and bot-token patterns are absent from the unpushed history and the tree. Next version after the release: 1.32
 / 13200. Next merge from upstream after `6c75e33a404`.
 
-## STATE 2026-12-01 (round 1123): **v1.32 release candidate BUILT, not published** - no tag, nothing pushed. Rounds
+## STATE 2026-12-02 (05:28 UTC): **v1.32 "Iron Will" RELEASED** - tag `tfr-v1.32` @ `c797b1c792f` (annotated),
+published 05:28:38 UTC, Latest, title "v1.32 Iron Will", https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.32.
+`master` was pushed at `c797b1c792f` (the tag commit, a fast-forward from `5cdd6c4dd69`, 55 commits; round 1123's
+follow-up after it). Each asset's size and SHA-256 digest on GitHub match the list below, and the APK's download URL
+`releases/download/tfr-v1.32/assets.zip` answers with the full size; the webhook and bot-token patterns had 0 hits in
+the tree, the working tree and `origin/master..c797b1c792f` before the push. Rounds
 1108-1122 on top of v1.31, plus round 1123's version, notes, guide and FAQ. Engine = the 12.01 daily (upstream
 `b6f011636d5`, round 1121, Forge 2.0.17-SNAPSHOT) on the matching BASE_INSTALL. `modVersion` 1.32 / `modVersionDate`
 12.01, Android `tfr.version` 1.32 / versionCode 13200. Proposed name "Iron Will" (alternatives "Thaw", "Ironclad"; the
