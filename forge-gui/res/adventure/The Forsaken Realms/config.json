@@ -342,8 +342,8 @@
     "functioningNeutralTownsEnabled": true,
     // round 856: bosses keep the player's AI setting (upstream gives them Hardest)
     "bossAiFollowsSetting": true,
-    "modVersion": "1.31",
-    "modVersionDate": "11.29",
+    "modVersion": "1.32",
+    "modVersionDate": "12.01",
     "engineBuildVersion": "2.0.17-SNAPSHOT-12.01",
     "disableGeneticDeckOverrides": true,
     "caveChampionChance": 0.25,

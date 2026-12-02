@@ -1,15 +1,15 @@
 """The Discord FAQ: (topic, short label, message). Each message must stay under Discord's 2,000 characters."""
 
 # The released version the FAQ describes; build_page.py shows it in the page header. One line to change per release.
-FAQ_VERSION = "v1.31"
+FAQ_VERSION = "v1.32"
 
 # What this version changed, by message number: EDITED are edited in place in Discord, ADDED are new topics. Support
 # is always the last message: new topics go before it, and the user reposts Support at the end of the channel.
 # build_page.py tags them. Reset both at the next release.
-# 1.31 (round 1054's follow-up 2 reset them after 1.30; v1.30's own set was {1, 9, 10, 23}, none ADDED): round 1107
-# edits 1 (the header's version), 20 (a quest's dungeon stays, round 1101) and 23 (Always Yes is kept with the save,
-# round 1105).
-EDITED = {1, 20, 23}
+# 1.32 (round 1107 set {1, 20, 23} for 1.31, none ADDED; reset here): round 1123 edits 1 (the header's version) and 9
+# (Iron-man mode, rounds 1113-1115, under "Can I just reload after a loss?"; the History replay line, a Settings path
+# and the Stubborn perk line (the game's perk list says it) trimmed to keep it under 2,000 characters).
+EDITED = {1, 9}
 ADDED = set()
 
 M = []
@@ -171,7 +171,7 @@ M.append(("Losing (and winning)", "Losing & winning", r"""**Losing (and winning)
 1. **Your Capitol falls.** A war mage that gets past your Capitol's guards forces you into a best-of-3 defense duel, wherever you are. Lose it and the run is over.
 2. **One AI color holds 3 of the 5 Ring Cities.** You're warned the moment any color holds 2.
 3. **No free town is left:** you hold no town and no Capitol, and an AI capture leaves no wasteland town anywhere (working, ruined, or an unclaimed Ring City).
-**To win:** hold all five Ring Cities AND bring down all five colors' castles. You can keep playing afterward. Both end screens offer the **History** replay.
+**To win:** hold all five Ring Cities AND bring down all five colors' castles. You can keep playing afterward.
 
 **Q: What does losing a duel cost?**
 **A:**
@@ -179,10 +179,11 @@ M.append(("Losing (and winning)", "Losing & winning", r"""**Losing (and winning)
 - **Life:** 10% / 20% / 30% / 30% of your max life.
 - **Your ante:** none in week 1 on Easy and Normal. A Bronze Coin gets it back.
 - **An item:** losing to a boss, or running out of life, cracks one item you wear. Repair it to wear it again (Mender can save it).
-If your life hits 0 you're carried home: to your Capitol, or to Orazca before it stands. Losing inside a rotating dungeon usually makes it vanish (a gauntlet stays). The Stubborn perk cuts the gold and life a loss costs.
+If your life hits 0 you're carried home: to your Capitol, or to Orazca before it stands. Losing inside a rotating dungeon usually makes it vanish (a gauntlet stays).
 
 **Q: Can I just reload after a loss?**
-**A:** You can, but the realm notices. On Hard and Insane, each cheat (reloading after a loss, or quitting mid-duel) gives enemies +1 life, up to +25. Every 3 losses you take honestly removes one. Arena losses never count. Each cheat also costs the loss's Notoriety; **Settings** can switch it all off. Lose to one foe 5 times and it suggests an easier level, win 50 in a row a harder one; **Change level...** (Settings > Difficulty > Edit...) switches it mid-run."""))
+**A:** You can, but the realm notices. On Hard and Insane, each cheat (reloading after a loss, or quitting mid-duel) gives enemies +1 life, up to +25. Every 3 losses you take honestly removes one. Arena losses never count. Each cheat also costs the loss's Notoriety; **Settings** can switch it all off. Lose to one foe 5 times and it suggests an easier level, win 50 in a row a harder one; **Change level...** switches it mid-run.
+No reloads at all? Tick **Iron-man** at New Game: one slot only the game saves, a duel you leave is lost, and a fallen realm ends the run."""))
 
 M.append(("Your towns under attack: raids and war mages", "Raids & mages", r"""**Your towns under attack**
 

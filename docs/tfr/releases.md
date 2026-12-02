@@ -248,3 +248,33 @@ Notes = `RELEASE_NOTES_v1.31.md`. GUIDE What's New 1.31 above "Coming from 1.29?
 (`EDITED` {1, 20, 23}, nothing new; paste list `notes/faq-1.31-edits.md`). Posts: `notes/release-1.31-posts.md`. The
 webhook and bot-token patterns are absent from the unpushed history and the tree. Next version after the release: 1.32
 / 13200. Next merge from upstream after `6c75e33a404`.
+
+## STATE 2026-12-01 (round 1123): **v1.32 release candidate BUILT, not published** - no tag, nothing pushed. Rounds
+1108-1122 on top of v1.31, plus round 1123's version, notes, guide and FAQ. Engine = the 12.01 daily (upstream
+`b6f011636d5`, round 1121, Forge 2.0.17-SNAPSHOT) on the matching BASE_INSTALL. `modVersion` 1.32 / `modVersionDate`
+12.01, Android `tfr.version` 1.32 / versionCode 13200. Proposed name "Iron Will" (alternatives "Thaw", "Ironclad"; the
+user's call at publish). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.32`, built from `5afd77dc2b5` plus round 1123's four
+shipped files (config.json, pom.xml, GUIDE.md, GUIDE.html), which round 1123's commit holds:
+- `The-Forsaken-Realms-v1.32.zip` 531.5 MB (531,463,017 bytes; SHA-256 `77f12ba7971c30d5652b1be39832b28e0bed266c48799dd2bd58b7f46cec65d6`);
+- `forsaken-realms-1.32-signed-aligned.apk` 16.8 MB (16,768,934 bytes; SHA-256 `cc7d09e3b1bdbc4edfda356bbcda4840070a163eb0f818533016e805dc2971e5`;
+  com.thesaguy.forsakenrealms, versionCode 13200, signer EE:60:39:25);
+- `assets.zip` 440.3 MB (440,318,906 bytes; SHA-256 `89c728d74df26dac70d0b48a7a1d3fde3f76709c443fc7c4815d217c84bd0a30`;
+  build.txt pair 2026-12-02 04:24:12, one `mvn` run in `C:\TFR-build` via R:; carries `log_share.txt`, no `pc_*.ogg`).
+  Round 792's prompts ("430MB" / "16MB") still fit (+2.4% / +4.8%), so unchanged.
+
+RC test (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.32-rc-checklist.md`): GO, 21 passed (one partial), 0 failed, 3 not run.
+First the P2-9 proof on HEAD with `#Funny` excluded: a New Game built its starter deck with no stall (24.1 s, the normal
+New Game frame), wins paid out, and an Intimidating flee showed its half loot at once. Desktop (the released 1.31 zip
+wrote a save, then the 1.32 zip fresh on that profile): 1.32 on screen, the version backup once from the 1.31 marker, log
+sharing No, the 1.31 save loaded, 6 duels at 50x with `#Funny` excluded and every win paid out, a Benalia shop, Display
+Mode in Settings, an Iron-man New Game (its slot, Save refused, the first and the menu's saves), the shipped `.cmd`
+(`launcher=cmd`, console gone), `errors=0`. Android (LDPlayer, the signed APK over 1.31, log sharing No): assets, 1.32 on
+screen, the version backup, a save loaded; a duel at 50x won and paid out on a test-only autopilot build with `#Funny`
+excluded; the device data restored md5-identical. Not run: quest-dungeon persistence, the Inn walk-out, Display Mode's
+three choices on screen.
+
+Notes = `RELEASE_NOTES_v1.32.md`. GUIDE What's New 1.32 above "Coming from 1.30?". The Discord FAQ says v1.32 (`EDITED`
+{1, 9}, nothing new; paste list `notes/faq-1.32-edits.md`). Posts: `notes/release-1.32-posts.md` (Discord, the gnomedoom
+reply, itch.io). The webhook and bot-token patterns are absent from the 54 unpushed commits and the tree. For the publish
+session: tag `tfr-v1.32` (annotated) on round 1123's commit, push it to `master` with the tag, then rewrite this block as
+RELEASED. Next version after the release: 1.33 / 13300. Next merge from upstream after `b6f011636d5`.

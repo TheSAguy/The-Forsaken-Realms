@@ -11,7 +11,7 @@ are in the [FAQ](#faq) at the end.
 ## Table of Contents
 
 1. [Introduction](#introduction)
-2. [What's New in 1.31](#whats-new-in-131)
+2. [What's New in 1.32](#whats-new-in-132)
 3. [Starting Out](#starting-out)
 4. [Changes from the Base Game](#changes-from-the-base-game)
 5. [Early Game Advice](#early-game-advice)
@@ -41,10 +41,31 @@ the early game is meant to be a fight.
 *Windows, macOS and Linux launchers all ship (Windows is the tested one), and every release includes an Android
 version - playable, but it gets far less testing than the desktop builds.*
 
-## What's New in 1.31
+## What's New in 1.32
 
-The short version for returning players. Each item links to where the guide covers it in full. Everything in 1.31
-works on your current save.
+The short version for returning players. Everything in 1.32 works on your current save; Iron-man needs a new game or
+New Game+.
+
+- **The freeze is fixed:** with **Exclude Un-cards and playtest cards** ticked in Settings > Excluded Sets, the game
+  could freeze after a win, when an enemy fled from you (Intimidating), or when starting a new game. All three are
+  fixed, so you can tick the box again.
+- **Iron-man mode:** tick **Iron-man** on the New Game (or New Game+) screen. The run gets its own save slot, and only
+  the game saves it: after every duel, when you open the menu, and when the game is minimized or closed. Save, F5 and
+  F8 are off for the run, and leaving a duel before it ends counts as losing it. When your realm falls (see
+  [Winning and Losing](#winning-and-losing)) the run is over; its slot shows the day it fell, and a won run is marked in
+  gold.
+- **Display Mode** (Settings, desktop): Windowed, Fullscreen or **Borderless Fullscreen** (Windows and Linux, from the
+  next start). Borderless fills the screen without taking it over, so alt-tab and a second monitor no longer minimize
+  the game.
+- **The .cmd launcher** starts the game and closes its console window; a click in that window could freeze the game.
+- **Undo:** a card that makes tokens no longer switches Undo off. On phones, Undo steps aside only when memory is
+  really running low.
+- **Fixes:** no more Pirate Captains on the world map for the mine captain quest (only the one in the mines counts), a
+  ruined town's town hall looks ruined, and Settings' rule rows say when they apply only to your next new game.
+- **Engine:** Forge's 12.01 build, with more AI and rules fixes; a yes/no question about several cards shows them. Your
+  adventure folder is backed up once on the first launch of 1.32.
+
+Coming from 1.30? This is what 1.31 added. Everything in 1.31 works on your current save.
 
 - **Two-step Undo:** with Undo in Duels on **Single step** (the default), you can now take back 2 steps, twice a turn.
   A gold **Undo (2)** button shows on the prompt bar whenever a press would undo. Undo no longer vanishes because the

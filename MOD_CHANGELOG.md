@@ -14264,6 +14264,65 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1123: the 1.32 release candidate - version 1.32, notes, guide and FAQ; built and tested (2026-12-01)
+
+The user: "Let's release version 1.32 that has the fix we just did", then "Yes, start the RC". Rounds 1108-1122 on top
+of v1.31, on the 12.01 daily (round 1121, upstream `b6f011636d5`; upstream's tip, Duel Commander #12090, came after the
+daily and is not in 1.32). This round bumps the version, writes the notes and builds and tests the RC; it pushes and
+tags nothing (the publish session does both after the main thread's GO and the user's yes). Checklist and evidence:
+`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.32-rc-checklist.md`; shots, logs and hashes in
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1123\`.
+
+- **P2-9 proof first** (logs-1202 P2-9: a new game with `#Funny` excluded could freeze building the starter deck): the
+  agent game on HEAD `5afd77dc2b5` (jar md5 `41b1e05a318c`, round 1122) with `UI_EXCLUDED_SETS=#Funny` (profile backed
+  up and restored md5-identical, 125 files): `cmd newgame` -> `[TFR-StarterDeck] Constructed U ... -> 50 cards` and
+  `[TFR-Stall] new game: 24.1 s from its first frame to the end of the first frame drawn after it ... (allowance 120 s)`
+  (the same as round 1122's idle 23.5 s; no stall report). Intimidating III by console, then Badgers: two wins paid out
+  (`[TFR-Ascend] Intimidating: Badger (record 1-0) rolls 69% against 15% - fights`, `record 2-0 ... 85% - fights`); the
+  third contact fled and its half-loot screen (5 cards) opened within 9 s of the contact, gold 108 -> 140 once taken.
+  That run's last log lines were lost to the forced stop; the flee's own lines are quoted from the RC run below.
+- **Version**: `config.json` `modVersion` 1.32 / `modVersionDate` 12.01 (`engineBuildVersion` already
+  2.0.17-SNAPSHOT-12.01 from round 1121); `forge-gui-android/pom.xml` `tfr.version` 1.32 / versionCode 13200.
+- **Notes**: `RELEASE_NOTES_v1.32.md` from this file (rounds 1108-1122, cheat and agent lines left out): the freeze fix
+  with its three triggers, Iron-man mode, Borderless Fullscreen, the `.cmd` launcher, Undo; proposed names "Iron Will"
+  (pick), "Thaw", "Ironclad". Posts: `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.32-posts.md` (Discord, the gnomedoom reply,
+  itch.io).
+- **Guide** (`GUIDE.md`, `GUIDE.html` regenerated, `--check` OK): What's New in 1.32 above "Coming from 1.30?".
+- **Discord FAQ** (`dev-tools/discord_faq/messages.py`): v1.32, `EDITED` reset from {1, 20, 23} to {1, 9}: 1 the header,
+  9 Iron-man under "Can I just reload after a loss?" (1,956 characters; the History replay sentence, a Settings path and
+  the Stubborn perk sentence trimmed to fit). Paste list `C:\CLAUDE\PROJECTS\TFR1\notes\faq-1.32-edits.md`, copy page
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1123\faq-1.32.html`.
+- **Built** (`C:\CLAUDE\PROJECTS\TFR1\release\v1.32`), from `5afd77dc2b5` plus this round's four shipped files
+  (config.json, pom.xml, GUIDE.md, GUIDE.html), which this commit holds byte for byte:
+  - `The-Forsaken-Realms-v1.32.zip` 531,463,017 bytes, SHA-256 `77f12ba7971c30d5652b1be39832b28e0bed266c48799dd2bd58b7f46cec65d6`;
+  - `forsaken-realms-1.32-signed-aligned.apk` 16,768,934 bytes, SHA-256 `cc7d09e3b1bdbc4edfda356bbcda4840070a163eb0f818533016e805dc2971e5`
+    (versionCode 13200, signer EE:60:39:25);
+  - `assets.zip` 440,318,906 bytes, SHA-256 `89c728d74df26dac70d0b48a7a1d3fde3f76709c443fc7c4815d217c84bd0a30` (stamp pair
+    2026-12-02 04:24:12 UTC, one `mvn` run in `C:\TFR-build` via R:, Maven exit 0 in 3:35; carries `log_share.txt`).
+  Desktop jar Maven exit 0, packager `--zip` exit 0 with `PACKAGE_OK.txt`. Round 792's download prompts ("430MB" /
+  "16MB") are within +2.4% / +4.8%, so `AssetsDownloader` is unchanged. A test-only autopilot APK (r127-test's
+  `autopilot_patch.py`, no webhook, Maven exit 0) for the Android 50x duel: `C:\CLAUDE\PROJECTS\TFR1\notes\r1123\testbuild\`;
+  the patch was reverted in the clone.
+- **Secrets**: no webhook URL or bot-token pattern (the pattern checked against the real file by count) in the tree,
+  the working tree, the 54 commits `origin/master..main` or the clone; the clone's `log_share.txt` was removed after the
+  release build.
+- **RC result: GO**, 21 test checks passed (one partial), 0 failed, 3 not run. Desktop: the released 1.31 zip wrote a
+  save, then the 1.32 zip unzipped fresh on that profile: 1.32 on screen, the version backup once from the 1.31 marker
+  and not on later launches, log sharing No, the 1.31 save loaded (777 gold as saved), 6 duels at 50x with
+  `UI_EXCLUDED_SETS=#Funny` (3 wins, each `[TFR-Payout]` at once), Benalia's shop (8 cards, one bought), Display Mode in
+  Settings, an Iron-man New Game (slot 2, the starter deck built with `#Funny` excluded and no stall, Save refused, the
+  first save after the intro and the menu's save, `auto_save.sav` untouched), the shipped `.cmd` (console gone, exit 0,
+  `launcher=cmd`), `errors=0`, no exception. Android (LDPlayer, the signed APK over 1.31, log sharing No): assets from the
+  local zip, 1.32 on screen, the version backup, an older save loaded; the autopilot build won a duel at 50x with `#Funny`
+  excluded and paid out (`[TFR-Payout] Badger: 4 card(s), 52 gold, 6 wood`); the device data restored md5-identical.
+  Not run: quest-dungeon persistence, the Inn walk-out (neither changed in 1.32), and Display Mode's three choices on
+  screen (the bridge cannot open that list).
+- **Not blocking**: the flee's own log lines were not captured (the HEAD run's tail was lost to a forced stop, and the RC
+  run's three rolls all came up "fights"); the LDPlayer device's data folders are now shell-owned after the restore (a
+  test-device artifact, as the 1.31 RC's files); TFR 2's `heavy.lock` named two non-mc measures mid-test.
+- **Judgment calls**: `modVersionDate` is the build day (12.01), not a guessed publish day; the FAQ edit trims three
+  sentences from message 9 rather than adding a new topic, so Support stays last with no repost.
+
 ## Round 1122: the Iron-man tip breaks its lines, a New Game no longer logs a stall, and an Iron-man run's first save is never skipped (2026-12-01)
 
 The three follow-ups from round 1121's report (`C:\CLAUDE\PROJECTS\TFR1\notes\r1121\conflicts.md`), fixed before the
