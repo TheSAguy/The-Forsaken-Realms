@@ -14264,6 +14264,21 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1126: Vampire_f 4's mismatched eyes repainted - png only (2026-12-03)
+
+The user, from a TFR 2 duel's VS screen: "Can we fix this image. The eyes look weird." The face is `Vampire_f` 4,
+the saint in white and gold, a mirrored cut of panel 5 of the Vampire women's sheet A (round 1091). Her near eye
+looked straight ahead while the far eye looked up and to the left. The user picked a ChatGPT eye edit ("C, ChatGPT
+eyes") over a local warp. The Art thread (`C:\CLAUDE\PROJECTS\ART\notes\tfr2_portrait_eyes_fix`, `paste_eyes.py`)
+registered the edit to the cell, softened it 0.6 px to match the paint, color-matched it, and pasted back only two
+feathered eye ovals. It was previewed at the VS size, 192, 90, 64 and 48 px, and the eyes at 2x.
+
+- `sprites/heroes/portraits/vampire.png` (1632x1360, sha256
+  `e0c244c356199884611dbc9d6c2fb9ee12a4c375ab862348e9fb642ada989cf1`, was `f00e0ced...7611`): 2032 pixels change,
+  all inside 92,881-169,923 (the cell at 8,824). The cell's edges and its 8-px extrusion are unchanged, as are every
+  other cell and `vampire.atlas`. No save or count effect.
+- TFR 2 gets the same png. The Art Library's page, 256 px portrait and native-size master are replaced.
+
 ## Round 1125: a mid-duel quit is also forgiven when the game crashed after the player left it (2026-12-02)
 
 Round 1124's follow-up (its changelog: "`CRASH` / `CRASH_NATIVE` in the background is the game's fault, not the
