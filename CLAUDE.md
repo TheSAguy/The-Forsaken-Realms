@@ -15,7 +15,7 @@ guide and FAQ; checklist `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.32-rc-checklis
 posts `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.32-posts.md` (the user posts Discord and itch.io). Unreleased (for 1.33):
 round 1124, a mid-duel quit left in Android's background and then ended by a `LOW_MEMORY` kill is forgiven on the next
 load (logs-1202b P3-55, the user: "Yes, forgive it"; `Main.ExitReasons` stamps the exit on ReloadJab's duel record via
-`onAndroidExits`; `USER_REQUESTED`, no record and a quit in front stay charged; Iron-man: the same rule, no lost duel, the run resumes at its pre-duel save). Round 1125 (the user: "Yes, add crashes"): a `CRASH` or `CRASH_NATIVE` as that first exit after the leave is forgiven the same way, Iron-man too, unless `Main.onDestroy`'s teardown (a swipe, Exit) had started first (`ReloadJab.onAndroidTeardown`, `duel.teardownAt`: the only crash ever repeatable was a native one in that teardown, not seen since 1.28); `SIGNALED` stays charged.
+`onAndroidExits`; `USER_REQUESTED`, no record and a quit in front stay charged; Iron-man: the same rule, no lost duel, the run resumes at its pre-duel save). Round 1125 (the user: "Yes, add crashes"): a `CRASH` or `CRASH_NATIVE` as that first exit after the leave is forgiven the same way, Iron-man too, unless `Main.onDestroy`'s teardown (a swipe, Exit) had started first (`ReloadJab.onAndroidTeardown`, `duel.teardownAt`: the only crash ever repeatable was a native one in that teardown, not seen since 1.28); `SIGNALED` stays charged. Round 1126 (Art thread): `Vampire_f` 4's mismatched eyes repainted from a ChatGPT edit (`vampire.png` only, atlas unchanged; the user: "C, ChatGPT eyes").
 
 **v1.31 "Second Chances" is RELEASED** (2026-11-29 18:55 UTC, round 1107): tag `tfr-v1.31` @ `2adb1594d58`
 (annotated), Latest, https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.31, with the three files in
@@ -42,7 +42,7 @@ upstream `b6f011636d5`, Forge 2.0.17-SNAPSHOT; round 769's R1-R4 still keep TFR'
 Inn events and place entry; bosses keep the player's AI setting through `bossAiFollowsSetting`; the TFR AI rules and
 their stock hooks, round 1018); next merge from upstream after `b6f011636d5` (#13167; upstream's tip on 2026-12-01,
 Duel Commander #12090 `692908ca845`, came after the daily); BASE_INSTALL is that daily, so packages need no
-`--allow-base-mismatch`. Version in the tree: 1.32 / 13200 (released); next version: 1.33 / 13300. Next free round: 1126 (1058 was the misplay hunt, notes only; the
+`--allow-base-mismatch`. Version in the tree: 1.32 / 13200 (released); next version: 1.33 / 13300. Next free round: 1127 (1058 was the misplay hunt, notes only; the
 main thread hands them out). The agent profile's window is
 1280x720 - at 3840x2160 it covered the screen, got minimized, and a minimized game stops (the bridge times out, shots
 come back 1x1). Agent games keep their own LOCALAPPDATA cache (round 860). Log sharing (round 698) posts to Discord
