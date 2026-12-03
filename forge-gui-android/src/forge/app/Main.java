@@ -717,6 +717,16 @@ public class Main extends AndroidApplication {
                     netLog.info("[TFR-ExitReason] nothing new");
                 else
                     preferences.edit().putLong(LOGGED_UP_TO, newest).apply();
+                // Round 1124 (P3-55): every recorded exit, logged before or not, to the mid-duel quit judge - a duel left
+                // in the background and then killed for memory is forgiven on the next load.
+                String[] names = new String[exits.size()];
+                long[] times = new long[exits.size()];
+                for (int i = 0; i < exits.size(); i++) {
+                    int reason = exits.get(i).getReason();
+                    names[i] = reason >= 0 && reason < REASONS.length ? REASONS[reason] : String.valueOf(reason);
+                    times[i] = exits.get(i).getTimestamp();
+                }
+                forge.adventure.util.ReloadJab.onAndroidExits(names, times);
             } catch (Throwable t) {
                 netLog.warn("[TFR-ExitReason] not read: {}", t.toString());
             }

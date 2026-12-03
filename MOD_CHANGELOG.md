@@ -14264,6 +14264,72 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1124: a mid-duel quit is forgiven when Android killed the app for memory after the player left it (2026-12-02)
+
+logs-1201c and logs-1202b P3-55 (the user: "Yes, forgive it"). An Android player left the app mid-duel (`onPause`,
+`[TFR-ReloadJab] the app left mid-duel - a quit from here is judged as of now`), Android later killed the process for
+memory, and the next load charged the quit as a lost duel plus a reload: 66f23a82 (killed 6 s after the leave,
+Notoriety 25 -> 20) and 4fb442f9 (killed 24 minutes after the leave, `left mid-duel x2 - notoriety 39 -> 29, level 7 -> 5`).
+Round 783's judge never read `[TFR-ExitReason]`, Android's own record of why the process ended.
+
+- **The rule.** A duel record left in the background (its `duel.pausedAt`, round 783) whose process Android ended with
+  `LOW_MEMORY` is not charged on the next load: no reload count, no Notoriety, no reload credit spent, no honest-loss
+  reset, no Notices line. No time window (4fb442f9's kill came 24 minutes after the leave). One line:
+  `[TFR-ReloadJab] mid-duel quit forgiven - Android killed the app for memory (LOW_MEMORY) 23 min 43 s after it was left
+  (<facts>) - not counted: ...`.
+- **How it is read.** `Main.ExitReasons` (Android, API 30+, at launch) now hands every recorded exit - reason name and
+  time, logged before or not - to `ReloadJab.onAndroidExits`. A duel record with `pausedAt` and no exit yet takes the
+  FIRST exit at or after the leave (the death of the process that left the duel) as `duel.exitReason` / `duel.exitAt`,
+  with a `[TFR-ReloadJab] the duel left in the background (<enemy>) ended with Android's <REASON>, <span> after the
+  leave - ...` line. With no exit after the leave it is stamped `none`, so a later process's kill is never read as this
+  one's. The stamp sits in the record (`tfr_reload_jab.properties`), so a world loaded sessions later is still judged
+  right. `clearDuel` drops both keys; the verdict's facts gain `, Android ended the app <span> later (<REASON>)`.
+- **Still charged:** `USER_REQUESTED` (a swipe or a force stop) and every other reason; a leave with no exit record
+  (Android 8-10, or none kept); a quit with the game in front (no `pausedAt`); and an earlier quit the save has not paid
+  for - the x2 case pays the older one only, since the forgiven quit never adds to `notorietyQuits`.
+- **Scope, for the main thread** (not widened): the exit reasons TFR logs are Android's 17 names. In the shared logs
+  (all `notes/logs-*-work`): `USER_REQUESTED` 110, `EXIT_SELF` 70, `LOW_MEMORY` 54, `SIGNALED` 47 (status 9 at importance
+  400, 230 or 325), `OTHER` 36, `PACKAGE_UPDATED` 26, `CRASH` 2, `CRASH_NATIVE` 1. `SIGNALED` 9 at importance 400 (a cached
+  app) is often the low-memory killer on phones that don't report `LOW_MEMORY`, but some makers also report a swipe from
+  recents that way, so it stays charged. `CRASH` / `CRASH_NATIVE` in the background is the game's fault, not the
+  player's; worth forgiving the same way if it is ever seen after a leave (none so far).
+- **Iron-man** (the main thread: "Yes. Use the same rule in an Iron-man run"): the same rule. Round 1115's run
+  judge now goes through `ironmanQuit`; a memory-killed quit applies no lost duel (no defeat gold or life) and logs
+  `[TFR-ReloadJab] Iron-man: mid-duel quit forgiven - Android killed the app for memory (LOW_MEMORY) <span> after it was
+  left (<facts>) - no lost duel; the run resumes at its last save, from before the duel`. **What the run resumes at:** a
+  run saves on the app's pause only on the world map, in a place or on the menu (`Ironman.onAppPause`; in `DuelScene` it
+  logs `the app paused in DuelScene - not saved`), so the left duel is never in the save. A world-map duel's start
+  writes the run's slot first (`WorldStage` `autoSaveHere` after the duel's transition, redirected by
+  `Ironman.autoSaveSlot`): the run resumes right before that duel, the foe still there, nothing from the duel kept. A
+  duel inside a place has no start save: the run resumes at the place's last save (its entry, or round 1095's in-map
+  save after a win), which is earlier still. The load is the run's own last write, so it is not marked "Iron-man
+  (console)".
+- **Desktop:** nothing changes. Desktop has no exit record, so `onAndroidExits` is never called and a minimized-window
+  quit is judged as before.
+- **Also:** the store's path is read on first use (`file()`), not in the class's static init, and `withLife` returns
+  at once below the jab line - both so the unit test can load `ReloadJab`; no behavior change.
+- **Files:** `forge-gui-mobile/src/forge/adventure/util/ReloadJab.java`, `forge-gui-android/src/forge/app/Main.java`
+  (STOCK, already TFR-edited: `ExitReasons.log`), new `ReloadJabMemoryKillTest`.
+- **Tested:** `ReloadJabMemoryKillTest` 11/11 (`lowMemoryAfterABackgroundLeaveIsForgiven`,
+  `forgivenQuitSpendsNoCreditAndKeepsHonestLosses`, `userRequestedIsCharged`, `aLeaveWithNoExitReasonIsCharged`,
+  `aQuitWithTheGameInFrontIsCharged`, `theX2CaseChargesOnlyTheOlderQuit`, `anErrorOrAStallStaysNotCounted`,
+  `spanReads`; then `ironmanForgivesAMemoryKillWithNoLostDuel`, `ironmanStillLosesTheDuelOnASwipeOrNoRecord`,
+  `aRunSavesNothingOnAPauseInADuel`), over a faked exit list. Full `forge-gui-mobile` suite (`mvn -o -pl forge-gui-mobile -am test`): 358
+  tests, 0 failures, `MVN EXIT 0`. `Main.ExitReasons` copied verbatim into a harness class compiled with `javac` against
+  `android-35`, tinylog and the new mobile classes (exit 0).
+- **Tested in the agent game** (Iron-man, evidence `C:\CLAUDE\PROJECTS\TFR1\notes\r1124\`, `run1-forge.log`,
+  `run2-forge.log`, `after-load.png`, `state-after-load.json`; the duel at 50x): a new Iron-man run in slot 3, a Badger
+  spawned by console, walked into (the duel-start auto save wrote slot 3 at 21:08:49), the opening hand kept on the
+  manual seat, the window minimized (`Forge.pause`): `[TFR-Ironman] the app paused in DuelScene - not saved` and `the
+  app left mid-duel ... (last change 1 s ago ...)`; the game killed with the stop script. Android's stamp was faked in
+  the agent's `tfr_reload_jab.properties` (`duel.exitReason=LOW_MEMORY`, `duel.exitAt` = the leave + 23 min 43 s), and
+  slot 3 loaded: `Iron-man: mid-duel quit forgiven - Android killed the app for memory (LOW_MEMORY) 23 min 43 s after it
+  was left (Badger, last change 1 s before the quit, ...) - no lost duel`, no `counted as a lost duel` line, the record
+  cleared. The run came back at the duel-start state: gold 250, life 20/20, 0 wins 0 losses, tile (356,358), the Badger
+  one tile away. Slot 3's old save was put back after.
+- **Not tested:** nothing ran on a phone; an agent game can't force `LOW_MEMORY` (the stamp above was written by hand). To see it on Android 11+: start a
+  duel, leave the app, wait until a later launch's `[TFR-ExitReason]` says `LOW_MEMORY`, then load: the stamp line at launch, the forgiven line at the load.
+
 ## Round 1123: the 1.32 release candidate - version 1.32, notes, guide and FAQ; built and tested (2026-12-01)
 
 The user: "Let's release version 1.32 that has the fix we just did", then "Yes, start the RC". Rounds 1108-1122 on top

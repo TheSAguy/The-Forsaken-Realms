@@ -61,9 +61,20 @@ import java.util.Properties;
  * save's. A reload no longer rewinds it, so a player losing for real stops drawing the anti-steamroll buffs. It's a record,
  * not a penalty, so it runs under the option too. A world from before this round has no entry until its next counted duel,
  * and uses the save's own record.
+ *
+ * <p>Round 1124 (notes/logs-1201c.md and logs-1202b.md P3-55, the user: "Yes, forgive it"): a duel left in the
+ * background (the record's pausedAt) whose process Android then killed for memory ({@code LOW_MEMORY} in its
+ * ApplicationExitInfo, the {@code [TFR-ExitReason]} line) is not charged: no reload count, no Notoriety, no credit spent,
+ * no honest-loss reset. Android's Main stamps the exit that ended that process on the record at the next launch
+ * ({@link #onAndroidExits}); every other exit reason (a swipe or force stop, {@code USER_REQUESTED}), no reason (API
+ * 26-29, desktop), and a quit with the game in front are judged as before. An earlier quit still unpaid in the save is
+ * charged as before - only the quit the memory kill ended is forgiven.
  */
 public final class ReloadJab {
-    private static final String FILE = ForgeConstants.USER_DIR + "adventure" + File.separator + "tfr_reload_jab.properties";
+    /** The store's path. Round 1124: read when first used, not at class load, so a unit test can load the class. */
+    private static String file() {
+        return ForgeConstants.USER_DIR + "adventure" + File.separator + "tfr_reload_jab.properties";
+    }
     private static final String WORD = "Cheating";
     /** The count where the jab starts; the reveal runs one letter per reload after it, then the plain line. */
     private static final int FIRST = 5;
@@ -350,16 +361,10 @@ public final class ReloadJab {
             Properties p = read();
             long seed = currentSeed();
             String world = String.valueOf(seed);
-            if (world.equals(p.getProperty("duel.seed"))) {
-                QuitVerdict v = quitVerdict(p);
-                clearDuel(p);
-                if (rescued)
-                    System.out.println("[TFR-ReloadJab] Iron-man: a mid-duel record with a rescued save - dropped (" + v.facts + ")");
-                else if (v.counted) {
-                    quitEnemy = v.enemy;
-                    quitFacts = v.facts;
-                } else
-                    System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit judged " + v.why + " (" + v.facts + ") - not counted");
+            String[] quit = ironmanQuit(p, seed, rescued);
+            if (quit != null) {
+                quitEnemy = quit[0];
+                quitFacts = quit[1];
             }
             String lossAt = p.getProperty("pendingLossAt");
             if (lossAt != null && world.equals(p.getProperty("pendingSeed"))) {
@@ -383,6 +388,31 @@ public final class ReloadJab {
             Ironman.applyLostDuel(lossEnemy, "the save is from before the lost duel - the game closed before the loss was saved");
     }
 
+    /**
+     * Round 1115's verdict on a run's mid-duel record, cleared here: {enemy, facts} when the quit counts as the lost duel,
+     * else null (another world's record is left for that world). Round 1124 (the main thread: "Yes. Use the same rule in
+     * an Iron-man run"): a duel left in the background and then killed by Android for memory is forgiven - no lost duel.
+     * The run resumes at its last save, which a pause in a duel never writes (Ironman.onAppPause): the duel-start auto
+     * save on the world map, or the place's last save inside one - nothing from the left duel is kept.
+     */
+    static String[] ironmanQuit(Properties p, long seed, boolean rescued) {
+        if (!String.valueOf(seed).equals(p.getProperty("duel.seed")))
+            return null;
+        QuitVerdict v = quitVerdict(p);
+        clearDuel(p);
+        if (rescued)
+            System.out.println("[TFR-ReloadJab] Iron-man: a mid-duel record with a rescued save - dropped (" + v.facts + ")");
+        else if (v.counted && v.memoryKill)
+            System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit forgiven - Android killed the app for memory"
+                    + " (LOW_MEMORY) " + span(v.killAfter) + " after it was left (" + v.facts + ") - no lost duel; the run"
+                    + " resumes at its last save, from before the duel");
+        else if (v.counted)
+            return new String[]{v.enemy, v.facts};
+        else
+            System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit judged " + v.why + " (" + v.facts + ") - not counted");
+        return null;
+    }
+
     /** Round 1115: a run's pending loss is settled without credits (a new duel, a new day). */
     private static void clearPendingQuietly(String why) {
         synchronized (LOCK) {
@@ -396,7 +426,7 @@ public final class ReloadJab {
     }
 
     /** Round 1115: round 735's verdict on a duel record (the record itself is left; the caller clears it). */
-    private static final class QuitVerdict {
+    static final class QuitVerdict {
         String enemy;
         String facts;
         String why;
@@ -405,9 +435,13 @@ public final class ReloadJab {
         String error;
         long errorAt;
         long alive;
+        /** Round 1124: Android killed the process that left the duel in the background for memory. */
+        boolean memoryKill;
+        /** Round 1124: from the leave to that kill, in ms. */
+        long killAfter;
     }
 
-    private static QuitVerdict quitVerdict(Properties p) {
+    static QuitVerdict quitVerdict(Properties p) {
         QuitVerdict v = new QuitVerdict();
         v.enemy = p.getProperty("duel.enemy", "?");
         // Round 783: a duel the player left (the app paused - Android's background, a minimized window) is judged at
@@ -423,10 +457,16 @@ public final class ReloadJab {
         v.error = p.getProperty("duel.error"); // round 816: absent (an older build's, or no error) = none
         v.errorAt = longProp(p, "duel.errorAt");
         v.alive = alive;
+        String exit = p.getProperty("duel.exitReason"); // round 1124: stamped by onAndroidExits; absent on desktop
+        long exitAt = longProp(p, "duel.exitAt");
+        v.memoryKill = pausedAt > 0 && LOW_MEMORY.equals(exit) && exitAt >= pausedAt;
+        v.killAfter = v.memoryKill ? exitAt - pausedAt : 0;
         v.facts = v.enemy + ", last change " + idle / 1000 + " s before the quit, waiting on "
                 + p.getProperty("duel.waitingOn", "?") + (thinking > 0 ? ", the AI thinking " + thinking / 1000 + " s" : "")
                 + (loop ? ", the LoopBreaker fired" : "") + (decided != null ? ", the match already " + decided : "")
-                + (pausedAt > 0 ? ", judged when the app was left" : "");
+                + (pausedAt > 0 ? ", judged when the app was left" : "")
+                + (exit != null && !NO_EXIT.equals(exit) && exitAt >= pausedAt && pausedAt > 0
+                ? ", Android ended the app " + span(exitAt - pausedAt) + " later (" + exit + ")" : "");
         if (v.error != null) {
             v.why = "after an error";
             v.counted = false;
@@ -618,9 +658,72 @@ public final class ReloadJab {
         }
     }
 
+    // ---- Round 1124: Android's record of the exit that ended a duel left in the background ----
+
+    /** Android's ApplicationExitInfo reason name for a low-memory kill. */
+    static final String LOW_MEMORY = "LOW_MEMORY";
+    /** Stamped when this launch's exit list holds nothing at or after the leave: settled, so a later list can't match. */
+    static final String NO_EXIT = "none";
+
+    /**
+     * Round 1124, Android's Main.ExitReasons at launch (API 30+; desktop and older Android never call it): the app's
+     * recorded process exits, reason names and times, in any order. A duel record left in the background (pausedAt) with
+     * no exit stamped yet takes the first exit at or after the leave - the death of the process that left the duel - as
+     * {@code duel.exitReason} and {@code duel.exitAt}, judged on that world's next load. With none, it is stamped
+     * {@link #NO_EXIT}, so a later process's exit is never read as this one's. Never throws.
+     */
+    public static void onAndroidExits(String[] reasons, long[] at) {
+        try {
+            String line;
+            synchronized (LOCK) {
+                Properties p = read();
+                line = stampExit(p, reasons, at);
+                if (line != null)
+                    write(p, false);
+            }
+            if (line != null)
+                System.out.println("[TFR-ReloadJab] " + line);
+        } catch (Throwable t) {
+            System.out.println("[TFR-ReloadJab] Android's exit record not read: " + t);
+        }
+    }
+
+    /** The stamp itself, on the store's properties; the log line, or null when nothing changed. */
+    static String stampExit(Properties p, String[] reasons, long[] at) {
+        long pausedAt = longProp(p, "duel.pausedAt");
+        if (p.getProperty("duel.seed") == null || pausedAt <= 0 || p.getProperty("duel.exitReason") != null)
+            return null;
+        int pick = -1;
+        int n = reasons == null || at == null ? 0 : Math.min(reasons.length, at.length);
+        for (int i = 0; i < n; i++)
+            if (reasons[i] != null && at[i] >= pausedAt && (pick < 0 || at[i] < at[pick]))
+                pick = i;
+        String enemy = p.getProperty("duel.enemy", "?");
+        if (pick < 0) {
+            p.setProperty("duel.exitReason", NO_EXIT);
+            return "the duel left in the background (" + enemy + "): Android kept no exit record after the leave - judged"
+                    + " as a quit on that world's next load";
+        }
+        p.setProperty("duel.exitReason", reasons[pick]);
+        p.setProperty("duel.exitAt", String.valueOf(at[pick]));
+        return "the duel left in the background (" + enemy + ") ended with Android's " + reasons[pick] + ", "
+                + span(at[pick] - pausedAt) + " after the leave - " + (LOW_MEMORY.equals(reasons[pick])
+                ? "a memory kill, forgiven on that world's next load" : "judged as a quit on that world's next load");
+    }
+
+    /** "6 s", "23 min 43 s", "2 h 5 min". */
+    static String span(long ms) {
+        long s = Math.max(0, ms) / 1000;
+        if (s < 60)
+            return s + " s";
+        if (s < 3600)
+            return s / 60 + " min " + s % 60 + " s";
+        return s / 3600 + " h " + s % 3600 / 60 + " min";
+    }
+
     private static void clearDuel(Properties p) {
         for (String key : new String[]{"seed", "enemy", "startedAt", "lastChangeAt", "aliveAt", "waitingOn", "aiSince",
-                "loopBreak", "decided", "pausedAt", "notoriety", "error", "errorAt"})
+                "loopBreak", "decided", "pausedAt", "notoriety", "error", "errorAt", "exitReason", "exitAt"})
             p.remove("duel." + key);
     }
 
@@ -629,7 +732,7 @@ public final class ReloadJab {
      * counted below the jab, null when not counted). Round 795: a counted quit of a Notoriety duel adds one to the world's
      * notorietyQuits, which payNotoriety then charges.
      */
-    private static String judgeMidDuelQuit(Properties p, long seed) {
+    static String judgeMidDuelQuit(Properties p, long seed) {
         String duelSeed = p.getProperty("duel.seed");
         if (duelSeed == null)
             return null;
@@ -649,6 +752,12 @@ public final class ReloadJab {
         }
         if (!v.counted) {
             System.out.println("[TFR-ReloadJab] mid-duel quit judged " + v.why + " (" + facts + ") - not counted");
+            return null;
+        }
+        if (v.memoryKill) { // round 1124: Android's memory kill ended it, not the player - no count, Notoriety, credit or reset
+            System.out.println("[TFR-ReloadJab] mid-duel quit forgiven - Android killed the app for memory (LOW_MEMORY) "
+                    + span(v.killAfter) + " after it was left (" + facts + ") - not counted: no reload count, no Notoriety,"
+                    + " no credit spent, honest losses kept at " + intProp(p, "honest." + seed) + "/" + HONEST_PER_FORGIVE);
             return null;
         }
         if (spendCredit(p, seed, "left mid-duel: " + facts)) // round 834: not counted, no Notoriety, no honest reset
@@ -932,6 +1041,8 @@ public final class ReloadJab {
 
     /** The follow-up's suffix on Hard and Insane, so the player knows why the fights got harder. */
     private static String withLife(String line, Properties p, long seed) {
+        if (line == null) // round 1124: below the jab there is nothing to add to (and no player to ask, in a unit test)
+            return null;
         int bonus = hardOrInsane() ? lifeBonusFor(count(p, seed) - intProp(p, "forgiven." + seed)) : 0;
         return line == null || bonus <= 0 ? line : line + " (enemies +" + bonus + " life)";
     }
@@ -977,12 +1088,12 @@ public final class ReloadJab {
 
     private static Properties read() {
         Properties p = new Properties();
-        File f = new File(FILE);
+        File f = new File(file());
         if (f.exists()) {
             try (InputStream in = new FileInputStream(f)) {
                 p.load(in);
             } catch (IOException e) {
-                System.err.println("[TFR-ReloadJab] could not read " + FILE + ": " + e);
+                System.err.println("[TFR-ReloadJab] could not read " + file() + ": " + e);
             }
         }
         return p;
@@ -996,12 +1107,12 @@ public final class ReloadJab {
     private static void write(Properties p, boolean counts) {
         if (counts)
             cachedSeed = Long.MIN_VALUE;
-        File f = new File(FILE);
+        File f = new File(file());
         f.getParentFile().mkdirs();
         try (OutputStream out = new FileOutputStream(f)) {
             p.store(out, "TFR round 726: reloads after a lost duel, per world seed");
         } catch (IOException e) {
-            System.err.println("[TFR-ReloadJab] could not write " + FILE + ": " + e);
+            System.err.println("[TFR-ReloadJab] could not write " + file() + ": " + e);
         }
     }
 }

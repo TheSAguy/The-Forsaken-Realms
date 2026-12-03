@@ -35,6 +35,13 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1124 - a mid-duel quit is forgiven after Android's memory kill (logs-1202b P3-55)
+- `forge-gui-android/src/forge/app/Main.java` (STOCK, already TFR-edited, round 898's nested `ExitReasons`): `log` ends
+  by passing every recorded exit's reason name and time to `forge.adventure.util.ReloadJab.onAndroidExits(String[],
+  long[])`. Merge note: TFR-only code inside TFR's own nested class; keep it with `ExitReasons` if upstream moves
+  `loadGame`'s posts.
+- TFR files: `util/ReloadJab` (`onAndroidExits`, `stampExit`, the verdict's `memoryKill`), `ReloadJabMemoryKillTest`.
+
 ### Round 1122 - a New Game no longer logs a stall; an Iron-man run's first save is never skipped
 - `forge-gui-mobile/src/forge/Forge.java` (STOCK, already TFR-edited): one line in `render()`'s adventure branch, right
   after round 993's `TfrTips.frame()` and before `Adventure.getInstance().render(delta)`:
