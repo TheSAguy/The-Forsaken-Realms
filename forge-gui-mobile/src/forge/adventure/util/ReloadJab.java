@@ -69,6 +69,13 @@ import java.util.Properties;
  * ({@link #onAndroidExits}); every other exit reason (a swipe or force stop, {@code USER_REQUESTED}), no reason (API
  * 26-29, desktop), and a quit with the game in front are judged as before. An earlier quit still unpaid in the save is
  * charged as before - only the quit the memory kill ended is forgiven.
+ *
+ * <p>Round 1125 (the user: "Yes, add crashes"): the same for {@code CRASH} (a Java crash) and {@code CRASH_NATIVE} as that
+ * first exit after the leave - the game's fault, not the player's choice - unless the process's teardown had started
+ * first ({@link #onAndroidTeardown}, Main.onDestroy: a swipe from recents or the Exit button). The only crash ever seen
+ * again and again in the logs was a native one during that teardown (rounds 997 and before), so a swipe on such a phone
+ * would read as a crash; with the teardown stamp it stays a quit. {@code SIGNALED} stays charged (some makers report a
+ * swipe that way).
  */
 public final class ReloadJab {
     /** The store's path. Round 1124: read when first used, not at class load, so a unit test can load the class. */
@@ -402,9 +409,9 @@ public final class ReloadJab {
         clearDuel(p);
         if (rescued)
             System.out.println("[TFR-ReloadJab] Iron-man: a mid-duel record with a rescued save - dropped (" + v.facts + ")");
-        else if (v.counted && v.memoryKill)
-            System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit forgiven - Android killed the app for memory"
-                    + " (LOW_MEMORY) " + span(v.killAfter) + " after it was left (" + v.facts + ") - no lost duel; the run"
+        else if (v.counted && v.forgiven != null)
+            System.out.println("[TFR-ReloadJab] Iron-man: mid-duel quit forgiven: " + v.forgiven + " "
+                    + span(v.killAfter) + " after it was left (" + v.facts + ") - no lost duel; the run"
                     + " resumes at its last save, from before the duel");
         else if (v.counted)
             return new String[]{v.enemy, v.facts};
@@ -437,7 +444,11 @@ public final class ReloadJab {
         long alive;
         /** Round 1124: Android killed the process that left the duel in the background for memory. */
         boolean memoryKill;
-        /** Round 1124: from the leave to that kill, in ms. */
+        /** Round 1125: the first exit after the leave was CRASH or CRASH_NATIVE, with no teardown started before it. */
+        boolean crash;
+        /** Round 1125: why the quit is forgiven, for the log ("Android killed the app for memory (LOW_MEMORY)"), or null. */
+        String forgiven;
+        /** Round 1124: from the leave to that kill (round 1125: or crash), in ms. */
         long killAfter;
     }
 
@@ -460,13 +471,20 @@ public final class ReloadJab {
         String exit = p.getProperty("duel.exitReason"); // round 1124: stamped by onAndroidExits; absent on desktop
         long exitAt = longProp(p, "duel.exitAt");
         v.memoryKill = pausedAt > 0 && LOW_MEMORY.equals(exit) && exitAt >= pausedAt;
-        v.killAfter = v.memoryKill ? exitAt - pausedAt : 0;
+        long teardownAt = longProp(p, "duel.teardownAt"); // round 1125: Main.onDestroy after the leave; absent = none
+        boolean tornDown = teardownAt > 0 && teardownAt <= exitAt;
+        v.crash = pausedAt > 0 && isCrash(exit) && exitAt >= pausedAt && !tornDown;
+        v.forgiven = v.memoryKill ? "Android killed the app for memory (LOW_MEMORY)"
+                : v.crash ? "the game crashed (" + exit + ")" : null;
+        v.killAfter = v.forgiven != null ? exitAt - pausedAt : 0;
         v.facts = v.enemy + ", last change " + idle / 1000 + " s before the quit, waiting on "
                 + p.getProperty("duel.waitingOn", "?") + (thinking > 0 ? ", the AI thinking " + thinking / 1000 + " s" : "")
                 + (loop ? ", the LoopBreaker fired" : "") + (decided != null ? ", the match already " + decided : "")
                 + (pausedAt > 0 ? ", judged when the app was left" : "")
                 + (exit != null && !NO_EXIT.equals(exit) && exitAt >= pausedAt && pausedAt > 0
-                ? ", Android ended the app " + span(exitAt - pausedAt) + " later (" + exit + ")" : "");
+                ? ", Android ended the app " + span(exitAt - pausedAt) + " later (" + exit + ")"
+                + (tornDown && isCrash(exit) ? ", in the teardown " + span(teardownAt - pausedAt) + " after the leave" : "")
+                : "");
         if (v.error != null) {
             v.why = "after an error";
             v.counted = false;
@@ -593,8 +611,10 @@ public final class ReloadJab {
                 return;
             if (at > 0)
                 p.setProperty("duel.pausedAt", String.valueOf(at));
-            else
+            else {
                 p.remove("duel.pausedAt");
+                p.remove("duel.teardownAt"); // round 1125: back in front - a teardown stamp belongs to a leave
+            }
             write(p, false);
         }
     }
@@ -662,6 +682,14 @@ public final class ReloadJab {
 
     /** Android's ApplicationExitInfo reason name for a low-memory kill. */
     static final String LOW_MEMORY = "LOW_MEMORY";
+    /** Round 1125: Android's reason names for a Java crash and a native one. */
+    static final String CRASH = "CRASH";
+    static final String CRASH_NATIVE = "CRASH_NATIVE";
+
+    static boolean isCrash(String reason) {
+        return CRASH.equals(reason) || CRASH_NATIVE.equals(reason);
+    }
+
     /** Stamped when this launch's exit list holds nothing at or after the leave: settled, so a later list can't match. */
     static final String NO_EXIT = "none";
 
@@ -688,6 +716,37 @@ public final class ReloadJab {
         }
     }
 
+    /**
+     * Round 1125, Android's Main.onDestroy, before the dispose: the process's teardown starts (a swipe from recents, the
+     * Exit button, a system finish). A duel record left in the background (pausedAt) gets {@code duel.teardownAt}, so a
+     * crash during that teardown - the native one rounds 997 and before saw at exits - is judged as the quit it ended,
+     * not forgiven as a crash. Never throws.
+     */
+    public static void onAndroidTeardown() {
+        try {
+            boolean stamped;
+            synchronized (LOCK) {
+                Properties p = read();
+                stamped = stampTeardown(p, System.currentTimeMillis());
+                if (stamped)
+                    write(p, false);
+            }
+            if (stamped)
+                System.out.println("[TFR-ReloadJab] the app's teardown started with a duel left in the background - a crash"
+                        + " from here is judged as a quit");
+        } catch (Throwable t) {
+            System.out.println("[TFR-ReloadJab] teardown not stamped: " + t);
+        }
+    }
+
+    /** The teardown stamp on the store's properties; true when it changed. The first teardown after the leave stands. */
+    static boolean stampTeardown(Properties p, long at) {
+        if (p.getProperty("duel.seed") == null || longProp(p, "duel.pausedAt") <= 0 || p.getProperty("duel.teardownAt") != null)
+            return false;
+        p.setProperty("duel.teardownAt", String.valueOf(at));
+        return true;
+    }
+
     /** The stamp itself, on the store's properties; the log line, or null when nothing changed. */
     static String stampExit(Properties p, String[] reasons, long[] at) {
         long pausedAt = longProp(p, "duel.pausedAt");
@@ -708,7 +767,11 @@ public final class ReloadJab {
         p.setProperty("duel.exitAt", String.valueOf(at[pick]));
         return "the duel left in the background (" + enemy + ") ended with Android's " + reasons[pick] + ", "
                 + span(at[pick] - pausedAt) + " after the leave - " + (LOW_MEMORY.equals(reasons[pick])
-                ? "a memory kill, forgiven on that world's next load" : "judged as a quit on that world's next load");
+                ? "a memory kill, forgiven on that world's next load"
+                : isCrash(reasons[pick]) ? (p.getProperty("duel.teardownAt") != null
+                ? "a crash in the app's teardown (a swipe or Exit), judged as a quit on that world's next load"
+                : "a crash, forgiven on that world's next load")
+                : "judged as a quit on that world's next load");
     }
 
     /** "6 s", "23 min 43 s", "2 h 5 min". */
@@ -723,7 +786,7 @@ public final class ReloadJab {
 
     private static void clearDuel(Properties p) {
         for (String key : new String[]{"seed", "enemy", "startedAt", "lastChangeAt", "aliveAt", "waitingOn", "aiSince",
-                "loopBreak", "decided", "pausedAt", "notoriety", "error", "errorAt", "exitReason", "exitAt"})
+                "loopBreak", "decided", "pausedAt", "notoriety", "error", "errorAt", "exitReason", "exitAt", "teardownAt"})
             p.remove("duel." + key);
     }
 
@@ -754,8 +817,8 @@ public final class ReloadJab {
             System.out.println("[TFR-ReloadJab] mid-duel quit judged " + v.why + " (" + facts + ") - not counted");
             return null;
         }
-        if (v.memoryKill) { // round 1124: Android's memory kill ended it, not the player - no count, Notoriety, credit or reset
-            System.out.println("[TFR-ReloadJab] mid-duel quit forgiven - Android killed the app for memory (LOW_MEMORY) "
+        if (v.forgiven != null) { // rounds 1124-1125: a memory kill or a crash ended it, not the player - no count, Notoriety, credit or reset
+            System.out.println("[TFR-ReloadJab] mid-duel quit forgiven: " + v.forgiven + " "
                     + span(v.killAfter) + " after it was left (" + facts + ") - not counted: no reload count, no Notoriety,"
                     + " no credit spent, honest losses kept at " + intProp(p, "honest." + seed) + "/" + HONEST_PER_FORGIVE);
             return null;

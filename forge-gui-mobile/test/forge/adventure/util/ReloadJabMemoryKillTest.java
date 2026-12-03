@@ -7,7 +7,8 @@ import java.util.Properties;
 
 /**
  * TFR round 1124 (notes/logs-1202b.md P3-55, the user: "Yes, forgive it"): a mid-duel quit whose app was left in the
- * background and then killed by Android for memory (LOW_MEMORY) is not charged on the next load. Android's exit list is
+ * background and then killed by Android for memory (LOW_MEMORY) is not charged on the next load. Round 1125 ("Yes, add
+ * crashes"): nor one ended by CRASH or CRASH_NATIVE, unless the app's teardown (a swipe, Exit) had started first. Android's exit list is
  * faked here as the arrays Main.ExitReasons hands {@link ReloadJab#onAndroidExits}; the store is a plain Properties.
  */
 public class ReloadJabMemoryKillTest {
@@ -168,6 +169,75 @@ public class ReloadJabMemoryKillTest {
                 "if (!(scene instanceof forge.adventure.scene.GameScene) && !(scene instanceof forge.adventure.scene.TileMapScene)"));
         AssertJUnit.assertFalse("never in a duel", body.contains("DuelScene"));
         AssertJUnit.assertTrue("the auto save goes to the run's slot", iron.contains("return isRun() ? slot : autoSlot;"));
+    }
+
+    // ---- Round 1125 (the user: "Yes, add crashes"): CRASH and CRASH_NATIVE after a background leave ----
+
+    @Test
+    public void crashAfterABackgroundLeaveIsForgiven() {
+        Properties p = duelLeft(true, true);
+        String line = ReloadJab.stampExit(p, new String[]{"CRASH"}, new long[]{LEFT + 90_000});
+        AssertJUnit.assertTrue(line, line.contains("CRASH, 1 min 30 s after the leave - a crash, forgiven"));
+        ReloadJab.QuitVerdict v = ReloadJab.quitVerdict(p);
+        AssertJUnit.assertTrue(v.crash);
+        AssertJUnit.assertEquals("the game crashed (CRASH)", v.forgiven);
+        p.setProperty("credits." + SEED, "1");
+        AssertJUnit.assertNull(ReloadJab.judgeMidDuelQuit(p, SEED));
+        AssertJUnit.assertEquals(0, prop(p, "count." + SEED));
+        AssertJUnit.assertEquals(0, prop(p, "notorietyQuits." + SEED));
+        AssertJUnit.assertEquals("no credit spent", 1, prop(p, "credits." + SEED));
+    }
+
+    @Test
+    public void crashNativeIsForgiven() {
+        Properties p = duelLeft(true, true);
+        // the first exit after the leave only: a later swipe does not matter
+        ReloadJab.stampExit(p, new String[]{"USER_REQUESTED", "CRASH_NATIVE"}, new long[]{LEFT + 600_000, LEFT + 5_000});
+        AssertJUnit.assertEquals("the game crashed (CRASH_NATIVE)", ReloadJab.quitVerdict(p).forgiven);
+        ReloadJab.judgeMidDuelQuit(p, SEED);
+        AssertJUnit.assertEquals(0, prop(p, "count." + SEED));
+        AssertJUnit.assertEquals(0, prop(p, "notorietyQuits." + SEED));
+    }
+
+    @Test
+    public void ironmanForgivesACrashWithNoLostDuel() {
+        Properties p = duelLeft(true, true);
+        ReloadJab.stampExit(p, new String[]{"CRASH_NATIVE"}, new long[]{LEFT + 5_000});
+        AssertJUnit.assertNull("no lost duel to apply", ReloadJab.ironmanQuit(p, SEED, false));
+        AssertJUnit.assertNull(p.getProperty("duel.seed"));
+    }
+
+    @Test
+    public void signaledIsStillCharged() {
+        Properties p = duelLeft(true, true);
+        ReloadJab.stampExit(p, new String[]{"SIGNALED"}, new long[]{LEFT + 30_000});
+        AssertJUnit.assertNull(ReloadJab.quitVerdict(p).forgiven);
+        ReloadJab.judgeMidDuelQuit(p, SEED);
+        AssertJUnit.assertEquals(1, prop(p, "count." + SEED));
+        AssertJUnit.assertEquals(1, prop(p, "notorietyQuits." + SEED));
+        Properties q = duelLeft(true, true);
+        ReloadJab.stampExit(q, new String[]{"SIGNALED"}, new long[]{LEFT + 30_000});
+        AssertJUnit.assertNotNull("Iron-man: lost", ReloadJab.ironmanQuit(q, SEED, false));
+    }
+
+    @Test
+    public void aCrashInTheTeardownIsCharged() {
+        // a swipe (or Exit) runs Main.onDestroy, then the dispose crashes natively: a quit, not a crash to forgive
+        Properties p = duelLeft(true, true);
+        AssertJUnit.assertTrue(ReloadJab.stampTeardown(p, LEFT + 20_000));
+        AssertJUnit.assertFalse("the first teardown stands", ReloadJab.stampTeardown(p, LEFT + 40_000));
+        String line = ReloadJab.stampExit(p, new String[]{"CRASH_NATIVE"}, new long[]{LEFT + 23_000});
+        AssertJUnit.assertTrue(line, line.contains("a crash in the app's teardown"));
+        AssertJUnit.assertNull(ReloadJab.quitVerdict(p).forgiven);
+        ReloadJab.judgeMidDuelQuit(p, SEED);
+        AssertJUnit.assertEquals(1, prop(p, "notorietyQuits." + SEED));
+        AssertJUnit.assertNull("cleared with the record", p.getProperty("duel.teardownAt"));
+        // no teardown stamp without a leave, and a memory kill is forgiven whatever the teardown
+        AssertJUnit.assertFalse(ReloadJab.stampTeardown(duelLeft(false, true), LEFT));
+        Properties q = duelLeft(true, true);
+        ReloadJab.stampTeardown(q, LEFT + 20_000);
+        ReloadJab.stampExit(q, new String[]{"LOW_MEMORY"}, new long[]{LEFT + 23_000});
+        AssertJUnit.assertNotNull(ReloadJab.quitVerdict(q).forgiven);
     }
 
     @Test

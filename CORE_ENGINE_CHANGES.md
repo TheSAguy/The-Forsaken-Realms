@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1125 - a mid-duel quit is also forgiven after a crash in the background
+- `forge-gui-android/src/forge/app/Main.java` (STOCK, already TFR-edited): one line in `onDestroy`, right before
+  `triggerDispose()`: `forge.adventure.util.ReloadJab.onAndroidTeardown()` (stamps a duel left in the background, so a
+  crash during the teardown is judged as the quit, not forgiven). Merge note: keep it before the dispose if upstream
+  reworks `onDestroy`.
+- TFR files: `util/ReloadJab` (`isCrash`, `onAndroidTeardown`, `stampTeardown`, the verdict's `crash`/`forgiven`),
+  `ReloadJabMemoryKillTest`.
+
 ### Round 1124 - a mid-duel quit is forgiven after Android's memory kill (logs-1202b P3-55)
 - `forge-gui-android/src/forge/app/Main.java` (STOCK, already TFR-edited, round 898's nested `ExitReasons`): `log` ends
   by passing every recorded exit's reason name and time to `forge.adventure.util.ReloadJab.onAndroidExits(String[],

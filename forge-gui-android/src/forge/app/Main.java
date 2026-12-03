@@ -625,6 +625,8 @@ public class Main extends AndroidApplication {
             heapHeartbeatHandler.removeCallbacks(heapHeartbeat);
             heapHeartbeatHandler = null;
         }
+        // TFR round 1125: a crash in the teardown below (a swipe, Exit) is judged as the mid-duel quit, not forgiven
+        forge.adventure.util.ReloadJab.onAndroidTeardown();
         triggerDispose();
         super.onDestroy();
         //ensure app doesn't stick around

@@ -14264,6 +14264,45 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1125: a mid-duel quit is also forgiven when the game crashed after the player left it (2026-12-02)
+
+Round 1124's follow-up (its changelog: "`CRASH` / `CRASH_NATIVE` in the background is the game's fault, not the
+player's; worth forgiving the same way"; the user: "Yes, add crashes").
+
+- **The rule.** Round 1124's rule, widened: a duel record left in the background (`duel.pausedAt`) whose FIRST exit
+  after the leave is `CRASH` (a Java crash) or `CRASH_NATIVE` is forgiven on the next load, as a `LOW_MEMORY` kill is:
+  no reload count, no Notoriety, no credit spent, no honest-loss reset; in an Iron-man run, no lost duel. Round 1124's
+  rules stand: the first exit after the leave only, `none` stamped when there is none, the x2 case pays the older quit
+  only. The lines now name the reason: `[TFR-ReloadJab] mid-duel quit forgiven: Android killed the app for memory
+  (LOW_MEMORY) 23 min 43 s after it was left (...)` or `... forgiven: the game crashed (CRASH_NATIVE) 5 s after it was
+  left (...)` (Iron-man: `Iron-man: mid-duel quit forgiven: ...`). Round 1124's lines read `forgiven - Android killed`;
+  the dash became a colon.
+- **The on-demand check (asked by the main thread).** Can a player crash the app on purpose to dodge a loss? A
+  foreground crash can't qualify: coming back to the app clears `pausedAt` (round 783's `duelPaused(0)`), and a Java
+  error in the duel is already not counted (round 816). The only crash ever repeatable in the logs was
+  `CRASH_NATIVE` (status 11 or 6) during the app's teardown after `Disposing Forge`: 7 devices in logs-1103c to
+  logs-1109b, all at an exit. That teardown runs from `Main.onDestroy`, which a swipe from recents (and the Exit
+  button) reaches, so on such a phone a swipe would have read as a crash. Round 997 (1.28) made `Forge.dispose` run
+  once; no `CRASH_NATIVE` has been seen since (logs-1110b to logs-1129). So none is repeatable today, but the path is
+  closed anyway: `Main.onDestroy` now calls `ReloadJab.onAndroidTeardown()` before the dispose, which stamps
+  `duel.teardownAt` on a record left in the background (`[TFR-ReloadJab] the app's teardown started with a duel left
+  in the background - a crash from here is judged as a quit`). A crash at or after that stamp is charged as the quit it
+  ended (the facts gain `, in the teardown <span> after the leave`); a `LOW_MEMORY` kill is forgiven whatever the
+  stamp. Coming back to the app drops the stamp with `pausedAt`; `clearDuel` drops it with the record.
+- **Still charged:** `SIGNALED` (status 9; some makers report a recents swipe that way), `USER_REQUESTED` and every other
+  reason, a crash in the teardown, a leave with no exit record, a quit with the game in front.
+- **Desktop:** nothing changes (no exit record, `onAndroidExits` and `onAndroidTeardown` are Android-only).
+- **Files:** `forge-gui-mobile/src/forge/adventure/util/ReloadJab.java` (`isCrash`, `onAndroidTeardown`,
+  `stampTeardown`, the verdict's `crash` and `forgiven`), `forge-gui-android/src/forge/app/Main.java` (STOCK,
+  already TFR-edited: one line in `onDestroy`), `ReloadJabMemoryKillTest`.
+- **Tested:** `ReloadJabMemoryKillTest` 16/16 (round 1124's 11 unchanged), the new cases `crashAfterABackgroundLeaveIsForgiven`,
+  `crashNativeIsForgiven` (a later swipe in the list doesn't matter), `ironmanForgivesACrashWithNoLostDuel`,
+  `signaledIsStillCharged` (also Iron-man), `aCrashInTheTeardownIsCharged` (and a memory kill after a teardown is still
+  forgiven). Full `forge-gui-mobile` suite (`mvn -o -pl forge-gui-mobile -am test`): 363
+  tests, 0 failures, `MVN EXIT 0`.
+- **Not tested:** nothing ran on a phone, and `Main.java`'s new line (a call to a public static method) was not
+  compiled against the Android SDK here. No agent game: an agent game can't produce Android's exit list.
+
 ## Round 1124: a mid-duel quit is forgiven when Android killed the app for memory after the player left it (2026-12-02)
 
 logs-1201c and logs-1202b P3-55 (the user: "Yes, forgive it"). An Android player left the app mid-duel (`onPause`,
