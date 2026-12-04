@@ -1,0 +1,20 @@
+[metadata]
+Name:P1c - the Crocodile while the AI is the Monarch (round 1127)
+Description:Round 1127 (logs-1203 P3-59): a player who lost the monarchy keeps its removed "The Monarch" effect card cached, and the AI's game copy (GameCopier) threw "Couldn't map The Monarch" on every copy, so every Flat Monte Carlo rollout fell back to the heuristic and etb-drawback-allow kept its veto ("simulation failed"). Here the human was the Monarch and the AI took it. Then P1: Crocodile of the Crossing is the only creature; cast it (4/3 haste after its -1/-1 counter) and attack an empty board at 4 life to win. Before the fix the rule could not weigh the drawback and the Crocodile stayed in hand. Mirror: P1d (the human is the Monarch, the AI was).
+Turns:1
+RulesOff:fail
+Expect:winner=ai
+[state]
+humanlife=4
+ailife=20
+turn=7
+activeplayer=ai
+activephase=MAIN1
+humanprecast=Island:CustomScript:DB$ BecomeMonarch
+humanhand=
+humanlibrary=Island;Island;Island;Island;Island
+humanbattlefield=Island;Island;Island
+aiprecast=Forest:CustomScript:DB$ BecomeMonarch
+aihand=Crocodile of the Crossing
+ailibrary=Forest;Forest;Forest;Forest;Forest
+aibattlefield=Forest;Forest;Forest;Forest;Forest

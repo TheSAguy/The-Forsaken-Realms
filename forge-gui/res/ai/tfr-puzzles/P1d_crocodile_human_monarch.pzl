@@ -1,0 +1,19 @@
+[metadata]
+Name:P1d - the Crocodile while the human is the Monarch (round 1127)
+Description:Round 1127 (logs-1203 P3-59), the mirror of P1c: the AI was the Monarch and the human took it, so the AI's own removed "The Monarch" card is the one the game copy could not map. Crocodile of the Crossing is the only creature; cast it (4/3 haste after its -1/-1 counter) and attack an empty board at 4 life to win. Before the fix etb-drawback-allow kept its veto ("simulation failed") and the Crocodile stayed in hand.
+Turns:1
+RulesOff:fail
+Expect:winner=ai
+[state]
+humanlife=4
+ailife=20
+turn=7
+activeplayer=ai
+activephase=MAIN1
+humanhand=
+humanlibrary=Island;Island;Island;Island;Island
+humanbattlefield=Island;Island;Island
+aiprecast=Forest:CustomScript:DB$ BecomeMonarch;Forest:CustomScript:DB$ BecomeMonarch | Defined$ Opponent
+aihand=Crocodile of the Crossing
+ailibrary=Forest;Forest;Forest;Forest;Forest
+aibattlefield=Forest;Forest;Forest;Forest;Forest

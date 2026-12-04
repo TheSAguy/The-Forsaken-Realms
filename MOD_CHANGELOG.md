@@ -14264,6 +14264,47 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1127: the AI keeps its look-ahead after the Monarch or the Initiative changes hands (2026-12-03)
+
+logs-1203 P3-59 (CLEAR; the user: "do logs"). 156 `Couldn't map The Monarch` lines in 6 duels on 1.31 and 1.32
+(3ccfa9a6 `-135009` L1042-L1121, 1357395a `-133331` and `-200434`).
+
+- **Cause.** Not "while a player is the Monarch" but "after the monarchy changed hands": `Player.removeMonarchEffect`
+  takes the former Monarch's "The Monarch" card out of the command zone and keeps it cached for reuse, and
+  `Zone.remove` does not clear the card's zone. `Player.copyEffectCardsToSnapshot` (upstream #11203's wiring, called
+  from `GameCopier.makeCopy` L164) only skipped a card with no zone, so it asked `GameCopier.find` for a card the copy
+  never held, and every copy threw. Each throw dropped that decision's Flat Monte Carlo rollout to the heuristic, and
+  `etb-drawback-allow` kept its veto with `simulation failed`, so the AI did not cast the creatures the rule was
+  weighing (Thought Monitor, Arcane Proxy in the 1.32 log) for the rest of the duel. The Initiative has the same gap
+  (`removeInitiativeEffect`), proven by the test below; no player log has shown it yet.
+- **Upstream.** Card-Forge/forge issue #13092 (2026-11-26, open) reports exactly this for both, with the same proposed
+  fix; nothing on upstream master up to `ed32da54c53` (2026-12-04) touches it, so there was nothing to cherry-pick.
+- **Fix** (`forge-game/.../player/Player.java`, stock, one condition): `mapEffectCard` also skips an effect card that
+  is not in its recorded zone (`!effect.getZone().contains(effect)`); the copy's field stays unset and its lazy
+  creation path builds a new card if that player takes the monarchy again in the rollout. One effect card per status,
+  as before. `GameSnapshot` (the only other caller) already got null for such a card from `findBy`, so it is unchanged.
+  Blast radius: every game copy; the change only stops a throw, it changes no AI decision beyond letting the
+  look-ahead run. Applies to every effect card that method wires (keyword, blessing, speed and the rest), none of which
+  could be in this state except the Monarch and the Initiative.
+- **Proof.**
+  - `GameSimulationTest.testGameCopyAfterMonarchChangesPlayers` (both seat orders: the copy succeeds, the holder is the
+    copy's Monarch with one "The Monarch" card in its command zone, the monarchy can change hands again in the copy with
+    still one card, and a copy of the copy works) and `testGameCopyAfterInitiativeChangesPlayers` (both orders). Before
+    the fix both failed with `Couldn't map The Monarch (1)` / `Couldn't map The Initiative (1)`.
+  - Puzzles `P1c_crocodile_ai_monarch` (the human was the Monarch, the AI took it) and `P1d_crocodile_human_monarch`
+    (the AI was, the human took it): P1's Crocodile of the Crossing, which only `etb-drawback-allow` casts. Before the
+    fix: RULES ON FAILS 0/3 at off, lite and max, the log showing `etb-drawback-allow kept the veto: turn 7 AI Crocodile
+    of the Crossing, simulation failed: ... Couldn't map The Monarch (21)`. After: 3/3 rules on at all three strengths
+    (`BadEtbEffects -> WillPlay`), 0/3 rules off as expected, and 0 `Couldn't map` lines in the whole run.
+  - `TfrAiPuzzleTest` at off, lite and max: 188/188 rows ok (182 + the 6 new), no RULES ON FAILS, no RETIRE?. The run
+    with all of `GameSimulationTest`: 129 tests, 0 failures, Maven exit 0.
+    The forge-gui-mobile suite (`mvn -o -pl forge-gui-mobile -am test`): 363 tests, 0 failures (the reactor's
+    two other test runs, 32 and 44 tests, also 0 failures), Maven exit 0.
+  - Not run: the AI regression gate (a one-condition fix in one engine method, no AI code touched), and no agent duel.
+- **Files:** `forge-game/src/main/java/forge/game/player/Player.java`, `forge-gui-desktop/src/test/java/forge/ai/
+  simulation/GameSimulationTest.java`, `forge-gui/res/ai/tfr-puzzles/P1c_crocodile_ai_monarch.pzl`,
+  `P1d_crocodile_human_monarch.pzl`, `CORE_ENGINE_CHANGES.md`.
+
 ## Round 1126: Vampire_f 4's mismatched eyes repainted - png only (2026-12-03)
 
 The user, from a TFR 2 duel's VS screen: "Can we fix this image. The eyes look weird." The face is `Vampire_f` 4,

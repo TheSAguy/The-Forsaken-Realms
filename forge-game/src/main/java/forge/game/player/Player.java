@@ -2888,7 +2888,11 @@ public class Player extends GameEntity implements Comparable<Player> {
     private static Card mapEffectCard(Card effect, Function<Card, Card> mapper) {
         // An effect card in no zone was not part of the copy; leave the
         // snapshot's field unset so its lazy creation path stays consistent.
-        return effect == null || effect.getZone() == null ? null : mapper.apply(effect);
+        // TFR round 1127 (upstream issue #13092): the same for one taken out of its
+        // zone. Zone.remove keeps the card's zone, so a former Monarch's or
+        // Initiative holder's cached card still names the command zone it left.
+        return effect == null || effect.getZone() == null || !effect.getZone().contains(effect)
+                ? null : mapper.apply(effect);
     }
 
     public void addCommander(Card commander) {

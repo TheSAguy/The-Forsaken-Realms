@@ -2806,6 +2806,62 @@ public class GameSimulationTest extends SimulationTest {
         AssertJUnit.assertEquals(0, countCardsWithName(copy, "The Monarch", ZoneType.Command));
     }
 
+    // TFR round 1127 (upstream issue #13092): a player who lost the monarchy keeps its removed "The Monarch" card cached
+    // (Zone.remove does not clear the card's zone), and the copy used to try to map it: "Couldn't map The Monarch".
+    @Test
+    public void testGameCopyAfterMonarchChangesPlayers() {
+        for (int first = 0; first < 2; first++) {
+            Game game = initAndCreateGame();
+            Player former = game.getPlayers().get(first);
+            Player holder = game.getPlayers().get(1 - first);
+            game.getPhaseHandler().devModeSet(PhaseType.MAIN1, holder);
+
+            game.getAction().becomeMonarch(former, null);
+            game.getAction().becomeMonarch(holder, null);
+            AssertJUnit.assertEquals(holder, game.getMonarch());
+            AssertJUnit.assertEquals(1, countCardsWithName(game, "The Monarch", ZoneType.Command));
+
+            GameCopier copier = new GameCopier(game);
+            Game copy = copier.makeCopy();
+            Player copyHolder = copy.getPlayer(holder.getId());
+            Player copyFormer = copy.getPlayer(former.getId());
+            AssertJUnit.assertEquals(copyHolder, copy.getMonarch());
+            AssertJUnit.assertEquals(1, countCardsWithName(copy, "The Monarch", ZoneType.Command));
+            AssertJUnit.assertEquals(1, CardLists.count(copyHolder.getCardsIn(ZoneType.Command),
+                    CardPredicates.nameEquals("The Monarch")));
+
+            // The monarchy can still change hands in the copy, with one effect card at a time.
+            copy.getAction().becomeMonarch(copyFormer, null);
+            AssertJUnit.assertEquals(copyFormer, copy.getMonarch());
+            AssertJUnit.assertEquals(1, countCardsWithName(copy, "The Monarch", ZoneType.Command));
+
+            // A copy of the copy (a rollout's next step) still works.
+            new GameCopier(copy).makeCopy();
+        }
+    }
+
+    @Test
+    public void testGameCopyAfterInitiativeChangesPlayers() {
+        for (int first = 0; first < 2; first++) {
+            Game game = initAndCreateGame();
+            Player former = game.getPlayers().get(first);
+            Player holder = game.getPlayers().get(1 - first);
+            game.getPhaseHandler().devModeSet(PhaseType.MAIN1, holder);
+
+            game.getAction().takeInitiative(former, null);
+            game.getAction().takeInitiative(holder, null);
+            AssertJUnit.assertEquals(holder, game.getHasInitiative());
+            AssertJUnit.assertEquals(1, countCardsWithName(game, "The Initiative", ZoneType.Command));
+
+            Game copy = new GameCopier(game).makeCopy();
+            Player copyHolder = copy.getPlayer(holder.getId());
+            AssertJUnit.assertEquals(copyHolder, copy.getHasInitiative());
+            AssertJUnit.assertEquals(1, countCardsWithName(copy, "The Initiative", ZoneType.Command));
+            AssertJUnit.assertEquals(1, CardLists.count(copyHolder.getCardsIn(ZoneType.Command),
+                    CardPredicates.nameEquals("The Initiative")));
+        }
+    }
+
     @Test
     public void testGameCopyPreservesCardIds() {
         Game game = initAndCreateGame();

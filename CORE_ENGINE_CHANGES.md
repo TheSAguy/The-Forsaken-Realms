@@ -35,6 +35,21 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1127 - the AI's game copy maps no removed Monarch or Initiative card (logs-1203 P3-59, upstream #13092)
+- `forge-game/src/main/java/forge/game/player/Player.java` (STOCK, already TFR-edited): `mapEffectCard` (used by
+  `copyEffectCardsToSnapshot`, which `GameCopier.makeCopy` and `GameSnapshot` call) also returns null when the effect
+  card is no longer in its recorded zone: `|| !effect.getZone().contains(effect)`. Why: `removeMonarchEffect` and
+  `removeInitiativeEffect` take the card out of the command zone but keep it cached for reuse, and `Zone.remove` does
+  not clear the card's zone, so after the Monarch or the Initiative changed hands the former holder's card was passed to
+  `GameCopier.find` and every copy threw `Couldn't map The Monarch` (every Flat Monte Carlo rollout fell back to the
+  heuristic, and `etb-drawback-allow` kept its veto, "simulation failed"). `GameSnapshot` is unchanged in effect (its
+  `findBy` already returned null for that card). The fix is the one proposed in upstream issue #13092 (open, unfixed on
+  upstream master `ed32da54c53`, 2026-12-04). **On a merge:** if upstream fixes #13092 its own way, take theirs and
+  drop this line; `GameSimulationTest.testGameCopyAfterMonarchChangesPlayers` / `...InitiativeChangesPlayers` and
+  puzzles P1c/P1d failing is the signal it was lost.
+- TFR files: `GameSimulationTest` (two tests), `tfr-puzzles/P1c_crocodile_ai_monarch.pzl`,
+  `P1d_crocodile_human_monarch.pzl`.
+
 ### Round 1125 - a mid-duel quit is also forgiven after a crash in the background
 - `forge-gui-android/src/forge/app/Main.java` (STOCK, already TFR-edited): one line in `onDestroy`, right before
   `triggerDispose()`: `forge.adventure.util.ReloadJab.onAndroidTeardown()` (stamps a duel left in the background, so a
