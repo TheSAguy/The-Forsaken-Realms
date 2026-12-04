@@ -14264,6 +14264,75 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1128: a save asks once to take a rule switched in Settings with no game running (2026-12-04)
+
+logs-1204 P3-61 (DESIGN; the user: "Yes, with Apply button"). ebb52f38 (1.32, Android) ticked Disable Notoriety in
+Settings with no game running, which only sets the next new game (round 1109's line `Notoriety disabled for the next
+new game (no game running; a save keeps its own)`), loaded a save still at `notoriety=on`, Notoriety 101, and conceded
+12 duels on turn 0 to bring it down to 41 (about 8,600 gold) before finding the in-game rule rows. Concession costs are
+unchanged.
+
+- **Premises checked in the code.** The profile choice is `SettingData` (`settings.json`), set by the row's listener.
+  A save reads its own rules through `CustomDifficulty.rule(field)` (the save's custom map, round 825) when
+  `AdventurePlayer.hasRulesPerSave()`; `AdventurePlayer.notorietyDisabled()`, `Ascendance.switchedOffInSettings()` and
+  `ReloadJab.optedOut()` fall back to the profile only for an older save without them. With no game running,
+  `SettingsScene.setSaveRule` writes only the profile, so the switch never reaches a save that keeps its own rules.
+  The brief held.
+- **What the player sees.** On a load, one dialog, "Your Settings Choice": "You changed this rule (these rules) in
+  Settings with no game running, so this save kept its own:", then for each rule its Settings row's own label in gold
+  and "This save: off. Your new choice: on." (the row's check box, so Disable Notoriety reads on when Notoriety is
+  off), then "Apply your new choice to this save? You can change it later in Settings." Buttons **Apply to this save**
+  and **Keep**. Several differing rules share one dialog. It waits for a calm game screen (no transition, no other
+  dialog, the player still), on the world map or inside a map.
+- **Scope.** The three per-save rule rows: Leveling (Ascendance) (`ascendanceDisabled`), Disable Notoriety
+  (`notorietyDisabled`), "I won't cheat by loading after a loss" (`reloadJabOptOut`). **Iron-man:** none is locked in
+  a run (design-ironman: "independent"), but a run is always watched (round 1115, `optedOut() && !Ironman.isRun()`), so
+  the promise row changes nothing there and is never offered in a run; leveling and Notoriety are. An ended run never
+  shows it.
+- **Apply** runs each rule through `SettingsScene.applyRule`, the path the in-game rows now share (their bodies moved
+  there unchanged), with source "load notice": `[TFR-Custom] changed notorietyOff false -> true on day 1 (load
+  notice)`, `[TFR-Notoriety] load notice: Notoriety disabled - from the next duel`, `ReloadJab.onSettingChanged` for
+  the promise. **Keep** changes nothing.
+- **Once per change (the mechanism).** A no-game switch stamps its time in ReloadJab's store
+  (`tfr_reload_jab.properties`, the profile's adventure folder, outside every save): `ruleNoGame.<field>=<millis>`. On
+  a load a rule is due only when all hold: the save keeps its own value (`CustomDifficulty.rule` not null), that value
+  differs from the profile's, the save's header date is before the stamp (it was not played since the switch), and no
+  Keep answered this stamp on this world (`ruleNotice.kept.<seed>.<field>=<stamp>`). Why this way: the stamp ties the
+  notice to the switch itself, not to the difference, so a save that differs because the player chose so in-game
+  (saved after the switch) never asks; the save date makes "since that save was last played" exact without writing
+  anything into the save; the Keep record lives outside the save, so a reload of the same unsaved file stays quiet; a
+  later switch is a new stamp and may ask again, which is "once per change". Apply needs no record: the save then
+  matches. If an applied save is never written and is loaded again, it does differ again on disk and asks again,
+  which is the truth about that file. Keep is keyed by world seed, so the slots of one game (the same world copied to
+  several slots) share the answer. A save from before per-save rules reads the profile already and never asks.
+- **Layout.** The stage is 480x270 in landscape, 270x480 in portrait (`config.json`). Landscape: text 400 wide, the
+  buttons side by side (200 and 160); portrait: DifficultyHints' 250 text and 240 stacked buttons, each a whole row
+  to tap. With the first layout (250 everywhere) three rules would have run past the landscape height.
+- **Log.** `[TFR-RuleNotice] no-game switch: notorietyDisabled = true (stamp ...)`, `due on load (world ..., saved
+  ...): notorietyDisabled save=false choice=true switched=...`, `shown: notorietyDisabled (desktop, world map)`,
+  `answered Apply: ...` / `answered Keep: ... - the save keeps its own (world ...)`, `dropped - another world loaded or
+  the run is over`.
+- **Proof.**
+  - `RuleNoticeTest` (7 tests): the player's case; never for a save that matches, has no stamp or reads the profile;
+    never when saved after the switch; once per change (Keep for this stamp is quiet, a newer stamp asks, Apply
+    matches); one notice in row order; Iron-man drops only the promise; the lines read as the row's check box.
+  - The forge-gui-mobile suite (`mvn -o -pl forge-gui-mobile -am test`): 370 tests, 0 failures (363 + 7; the reactor's
+    other two runs 32 and 44, 0 failures), Maven exit 0. It ran before the layout change, which touched only
+    `RuleNotice.show`; the compile after it: Maven exit 0.
+  - Agent game (desktop, 1280x720, the build's classes ahead of the jar; Settings scrolled with wheel messages to the
+    agent window, the bridge cannot scroll): slots 45 and 46 keep Notoriety on, 47 has it off. With no game, Disable
+    Notoriety ticked (`no-game switch`). Load 45: the notice (`C:\CLAUDE\PROJECTS\TFR1\notes\r1128\02-notice-desktop.png`);
+    Apply -> `notorietyOff false -> true ... (load notice)`, console `custom` shows it; saved, loaded again: no notice.
+    Load 46: the notice (`03-notice-before-keep.png`), Keep -> the save stays on, loaded again unsaved: no notice
+    (`ruleNotice.kept.<seed>.notorietyDisabled` written). Load 47 (matches): no notice (`04-match-no-notice.png`).
+    Then all three rows switched with no game, load 46: one notice listing all three
+    (`06-notice-three-rules.png`, fits), Apply -> three `(load notice)` changes and the ReloadJab line. The agent
+    profile's `settings.json` and the store's new keys were restored after.
+  - Not seen: a phone (the portrait layout is DifficultyHints' sizes, which ship); an Iron-man run (unit test only).
+- **Files:** `forge-gui-mobile/src/forge/adventure/util/RuleNotice.java` (new), `.../scene/SettingsScene.java`,
+  `.../util/ReloadJab.java`, `forge-gui-mobile/test/forge/adventure/util/RuleNoticeTest.java` (new),
+  `CORE_ENGINE_CHANGES.md`.
+
 ## Round 1127: the AI keeps its look-ahead after the Monarch or the Initiative changes hands (2026-12-03)
 
 logs-1203 P3-59 (CLEAR; the user: "do logs"). 156 `Couldn't map The Monarch` lines in 6 duels on 1.31 and 1.32

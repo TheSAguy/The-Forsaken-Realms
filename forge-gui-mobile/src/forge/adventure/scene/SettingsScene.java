@@ -287,15 +287,13 @@ public class SettingsScene extends UIScene {
             settingGroup.add(difficultyEdit).align(Align.right).pad(2);
         }
         // Round 493: Ascendance (the player's level) on or off - see util/Ascendance.switchedOffInSettings().
-        ascendanceBox = addRuleField(localizer.getMessage("lblAscendanceLeveling"), !Config.instance().getSettingData().ascendanceDisabled, new ChangeListener() {
+        ascendanceBox = addRuleField(ruleRowName("ascendanceDisabled"), !Config.instance().getSettingData().ascendanceDisabled, new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 boolean off = !((CheckBox) actor).isChecked();
                 if (refreshingRules || off == forge.adventure.util.Ascendance.switchedOffInSettings())
                     return;
-                setSaveRule("ascendanceDisabled", off); // round 825: first, so an older save seeds from the profile as it was
-                Config.instance().getSettingData().ascendanceDisabled = off; // the next new game's seed
-                Config.instance().saveSettings();
+                applyRule("ascendanceDisabled", off, "Settings"); // round 1128: the load notice's Apply takes the same path
             }
         });
         // Round 772: Notoriety off - no Walls, bonus life, spawn tilt, rank step or dungeon upgrades
@@ -303,39 +301,28 @@ public class SettingsScene extends UIScene {
         forge.adventure.data.TuningData notorietyTuning = Config.instance().getTuningData();
         if (notorietyTuning != null && notorietyTuning.notorietyWinsPerLevel > 0 && notorietyTuning.notorietyWallsPlain != null
                 && notorietyTuning.notorietyWallsPlain.length > 0) {
-            notorietyBox = addRuleField(localizer.getMessageorUseDefault("lblDisableNotoriety",
-                    "Disable Notoriety: no Walls or stronger foes from your wins"),
+            notorietyBox = addRuleField(ruleRowName("notorietyDisabled"),
                     Config.instance().getSettingData().notorietyDisabled, new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
                     boolean disabled = ((CheckBox) actor).isChecked();
                     if (refreshingRules || disabled == forge.adventure.player.AdventurePlayer.notorietyDisabled())
                         return;
-                    setSaveRule("notorietyDisabled", disabled); // round 825: first, so an older save seeds from the profile as it was
-                    Config.instance().getSettingData().notorietyDisabled = disabled; // the next new game's seed
-                    Config.instance().saveSettings();
-                    // round 1109: with no game running only the next new game gets it (the [TFR-Custom] line above)
-                    System.out.println("[TFR-Notoriety] Settings: Notoriety " + (disabled ? "disabled" : "enabled")
-                            + (forge.adventure.util.CustomDifficulty.gameRunning() ? " - from the next duel"
-                            : " for the next new game (no game running; a save keeps its own)")
-                            + (disabled ? "; the score still counts" : ""));
+                    applyRule("notorietyDisabled", disabled, "Settings"); // round 1128: the load notice's Apply too
                 }
             });
         }
         // Round 796: "I won't cheat by loading after a loss" - checked by default; unchecked switches the reload feature
         // off (ReloadJab.optedOut). Only on a plane that has it (reloadJabEnabled).
         if (forge.adventure.util.ReloadJab.isEnabled()) {
-            reloadBox = addRuleField(localizer.getMessageorUseDefault("lblNoReloadCheating", "I won't cheat by loading after a loss"),
+            reloadBox = addRuleField(ruleRowName("reloadJabOptOut"),
                     !Config.instance().getSettingData().reloadJabOptOut, new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
                     boolean checked = ((CheckBox) actor).isChecked();
                     if (refreshingRules || checked == !forge.adventure.util.ReloadJab.optedOut())
                         return;
-                    setSaveRule("reloadJabOptOut", !checked); // round 825: first, so an older save seeds from the profile as it was
-                    Config.instance().getSettingData().reloadJabOptOut = !checked; // the next new game's seed
-                    Config.instance().saveSettings();
-                    forge.adventure.util.ReloadJab.onSettingChanged(checked);
+                    applyRule("reloadJabOptOut", !checked, "Settings"); // round 1128: the load notice's Apply too
                 }
             });
         }
@@ -762,14 +749,66 @@ public class SettingsScene extends UIScene {
     }
 
     /** Round 825: with a game running, a rule row is that save's own (CustomDifficulty.setRule); the profile keeps the
-     *  value too, as the next new game's seed. With no game, the profile alone. */
-    private static void setSaveRule(String field, boolean value) {
+     *  value too, as the next new game's seed. With no game, the profile alone - round 1128 stamps that switch, so a
+     *  save that kept its own value asks once on load (RuleNotice). */
+    private static void setSaveRule(String field, boolean value, String source) {
         if (forge.adventure.util.CustomDifficulty.gameRunning())
-            forge.adventure.util.CustomDifficulty.setRule(forge.adventure.player.AdventurePlayer.current(), field, value, "Settings");
-        else
+            forge.adventure.util.CustomDifficulty.setRule(forge.adventure.player.AdventurePlayer.current(), field, value, source);
+        else {
             System.out.println("[TFR-Custom] Settings (no game running): profile " + field + " = " + value
                     + " - the next new game starts with it");
+            forge.adventure.util.RuleNotice.onNoGameSwitch(field, value);
+        }
         forge.adventure.util.CustomDifficulty.onProfileRule(field, value); // round 841: after the Advanced panel too
+    }
+
+    /** Round 1128: a rule row's name as the row shows it (RuleNotice's lines use the same words). */
+    public static String ruleRowName(String field) {
+        Localizer localizer = Forge.getLocalizer();
+        switch (field) {
+            case "ascendanceDisabled":
+                return localizer.getMessage("lblAscendanceLeveling");
+            case "notorietyDisabled":
+                return localizer.getMessageorUseDefault("lblDisableNotoriety",
+                        "Disable Notoriety: no Walls or stronger foes from your wins");
+            case "reloadJabOptOut":
+                return localizer.getMessageorUseDefault("lblNoReloadCheating", "I won't cheat by loading after a loss");
+            default:
+                return field;
+        }
+    }
+
+    /**
+     * Round 1128: a rule row's switch, moved here from the three rows unchanged so the load notice's Apply
+     * (RuleNotice) takes the very same path: the save's own value (setSaveRule) first, so an older save seeds from the
+     * profile as it was (round 825), then the profile's copy as the next new game's seed, then the row's own extra.
+     * {@code value} is the SettingData field's value (true = leveling off, Notoriety off, reloads not judged).
+     */
+    public static void applyRule(String field, boolean value, String source) {
+        setSaveRule(field, value, source);
+        forge.adventure.data.SettingData settings = Config.instance().getSettingData();
+        switch (field) {
+            case "ascendanceDisabled":
+                settings.ascendanceDisabled = value; // the next new game's seed
+                Config.instance().saveSettings();
+                break;
+            case "notorietyDisabled":
+                settings.notorietyDisabled = value; // the next new game's seed
+                Config.instance().saveSettings();
+                // round 1109: with no game running only the next new game gets it (the [TFR-Custom] line above)
+                System.out.println("[TFR-Notoriety] " + source + ": Notoriety " + (value ? "disabled" : "enabled")
+                        + (forge.adventure.util.CustomDifficulty.gameRunning() ? " - from the next duel"
+                        : " for the next new game (no game running; a save keeps its own)")
+                        + (value ? "; the score still counts" : ""));
+                break;
+            case "reloadJabOptOut":
+                settings.reloadJabOptOut = value; // the next new game's seed
+                Config.instance().saveSettings();
+                forge.adventure.util.ReloadJab.onSettingChanged(!value);
+                break;
+            default:
+                break;
+        }
     }
 
     /** Round 825: the rows show what the running save plays with (its own rules, else the profile's). */

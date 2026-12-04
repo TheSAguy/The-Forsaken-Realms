@@ -35,6 +35,16 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1128 - a save asks once to take a rule switched in Settings with no game (logs-1204 P3-61)
+- `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK, already TFR-edited): the three TFR rule rows
+  (leveling, Disable Notoriety, the reload promise) call one new static `applyRule(field, value, source)` instead of
+  each carrying its own body (moved unchanged: the save's rule via `setSaveRule`, the profile's copy, the Notoriety
+  line or `ReloadJab.onSettingChanged`); `ruleRowName(field)` gives each row's label; `setSaveRule` takes the source
+  and, with no game running, calls `RuleNotice.onNoGameSwitch`. All in TFR's own rule-row code, no stock row touched.
+  **On a merge:** a conflict here is in TFR's block; keep `applyRule` as the rows' only path (the load notice's Apply
+  depends on it).
+- TFR files: `util/RuleNotice` (new), `util/ReloadJab` (`onLoaded` calls `RuleNotice.onLoaded`), `RuleNoticeTest`.
+
 ### Round 1127 - the AI's game copy maps no removed Monarch or Initiative card (logs-1203 P3-59, upstream #13092)
 - `forge-game/src/main/java/forge/game/player/Player.java` (STOCK, already TFR-edited): `mapEffectCard` (used by
   `copyEffectCardsToSnapshot`, which `GameCopier.makeCopy` and `GameSnapshot` call) also returns null when the effect

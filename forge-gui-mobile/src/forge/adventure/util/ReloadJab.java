@@ -271,6 +271,7 @@ public final class ReloadJab {
      *  {@code rescued} - the slot's .sav was cut off and WorldSave loaded its .old (round 858); never counted. */
     public static void onLoaded(Date saveDate, boolean rescued) {
         Ironman.onLoaded(saveDate, rescued); // round 1114: the run's .old rescue, logged; round 1115: an older save marks it
+        RuleNotice.onLoaded(saveDate); // round 1128: a rule the player switched in Settings with no game, unlike the save's
         if (!isEnabled())
             return;
         restoreRecentDuels(); // round 902: first, DifficultyHints' watch below reads the record
