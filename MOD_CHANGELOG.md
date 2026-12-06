@@ -14312,7 +14312,8 @@ purpose), and banned cards a player already owns stay.
     Familiars (Sengir, Akroma and Keleth, Eligeth and Anara, Siani and Esior).
   - Substitute now (chests): the Temple of Chandra treasure's `Union` (Mox Ruby among its entries), the Temple of
     Liliana town treasure's `Union` (Mox Jet), and `debug_map.tmx`'s scroll (Black Lotus).
-  - Kept as named: the High Roller's Club (`PowerNine` in `shops.json`, the Power Nine at LEA) and the Warden's
+  - Kept as named: the High Roller's Club (`PowerNine` in `shops.json`, the Power Nine at LEA; not placed in any town
+    today, see open question 3) and the Warden's
     five-key choice in `orazca.tmx`, `orazca_restored.tmx` and `player_capital.tmx`.
   - `enemies.json` is unchanged, as briefed: the entries still say what each boss was meant to drop.
 - **Log.** `[TFR-RestrictedCards] Garruk: named reward Gaea's Cradle (OLGC) is banned - Shore Leave Planet (TRC,
@@ -14324,7 +14325,8 @@ purpose), and banned cards a player already owns stay.
 - **Docs.** The `restricted_cards.json` header no longer calls named rewards an open gap (fixed "cardPack" and whole
   "deck" rewards are what it still lists; the boosters were closed in rounds 387 and 856). The GUIDE's "Banned cards
   and sets" paragraph (from `dev-tools/guide_ban_list.py`, GUIDE.html regenerated, `--check` OK) says a named reward
-  gives a like card or gold, names the High Roller's Club and the Warden's trade as the two exceptions, and that owned
+  gives a like card or gold, names the Warden's trade as the one deliberate exception (the follow-up below took the
+  unplaced High Roller's Club out), and that owned
   banned cards stay.
 - **Not done.** No inventory or save is touched. Fixed `cardPack` and `deck` rewards and a chaos battle's copy of the
   player's own deck (`copyPlayerDeck`) still ignore the list (not named-card paths).
@@ -14352,6 +14354,11 @@ purpose), and banned cards a player already owns stay.
   3. **The High Roller's Club is in no town's shop list or rotation** (a pool-hygiene round took `PowerNine` out of the
      tier lists), so players cannot meet it today; and in a town with an edition restriction its LEA Power would be
      swapped by the print gate (round 373) anyway. Only a Ring City shop sees every set.
+- **Round 1129 (follow-up), 2026-12-06.** The user chose "Yes, your picks" on the three open questions: Meloku and
+  Jodah keep paying substitutes (no per-entry flag), the Warden's trade keeps its real Moxen, and the High Roller's
+  Club stays unplaced - so the GUIDE (`dev-tools/guide_ban_list.py`, GUIDE.md, GUIDE.html, `--check` OK) names only
+  the Warden's trade as the deliberate exception, and the `restricted_cards.json` header says the Club is not placed in
+  any town today. Text only; no code changed.
 
 ## Round 1128: a save asks once to take a rule switched in Settings with no game running (2026-12-04)
 

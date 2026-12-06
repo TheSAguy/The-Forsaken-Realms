@@ -88,9 +88,8 @@ def block():
         "These cards and sets are kept out of **rewards, booster packs and shops**, so you never win or buy them; a "
         "reward that names a banned card (a boss's drop, a chest) gives a card of the same rarity, colors and type "
         "instead, or gold; a banned card won in ante becomes another card from the same deck, and a chest's traveling "
-        "artificer never copies one. Two exceptions are on purpose: the **High Roller's Club** shop sells the Power "
-        "Nine for its price, and the Warden trades your five colored keys for a Mox of your choice. Banned cards you "
-        "already own stay yours. Your deck building is not limited. Enemies "
+        "artificer never copies one. One exception is on purpose: the Warden trades your five colored keys for a Mox "
+        "of your choice. Banned cards you already own stay yours. Your deck building is not limited. Enemies "
         "can still play the banned cards, but the Commander-only cards are also taken out of enemy decks. The "
         "digital-only sets (MTG Arena cards with mechanics paper can't do) join the banned sets unless you tick "
         "**Allow digital-only cards** in Settings.",

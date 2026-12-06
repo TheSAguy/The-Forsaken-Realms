@@ -15,7 +15,8 @@
     // wins, dungeon chests and scrolls, quest and dialog rewards, arena and event
     // prizes all do this; grep forge.log for "[TFR-RestrictedCards] ... named
     // reward". Two places keep a named banned card ON PURPOSE: a shop's stock
-    // (the High Roller's Club sells the Power Nine) and a dialog's pick-one
+    // (the High Roller's Club, PowerNine in shops.json, would sell the Power
+    // Nine - it is not placed in any town today) and a dialog's pick-one
     // choice (the Warden's five keys for "a mox of my choice") - see
     // RewardData.honoringBannedNamedCards. Generated enemy decks keep what their
     // lists name, and cards a player already owns are never touched.
