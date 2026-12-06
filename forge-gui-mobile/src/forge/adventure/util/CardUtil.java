@@ -518,14 +518,28 @@ public class CardUtil {
      *  ALWAYS pair with endRewardPayout() in a finally - a leaked scope would silently dedup
      *  unrelated later draws against a stale set. */
     public static void beginRewardPayout() {
+        beginRewardPayout(null);
+    }
+
+    /** Round 1129: the same, naming who pays (the beaten enemy), for log lines such as a banned card's swap. */
+    public static void beginRewardPayout(String payer) {
         payoutTakenNames = new java.util.HashMap<>();
         payoutCardBonusClaimed = false;
+        payoutName = payer;
     }
 
     /** Close the payout opened by {@link #beginRewardPayout()}. */
     public static void endRewardPayout() {
         payoutTakenNames = null;
         payoutCardBonusClaimed = false;
+        payoutName = null;
+    }
+
+    private static String payoutName = null;
+
+    /** Who pays the open payout, or null outside one (round 1129). */
+    public static String rewardPayoutName() {
+        return payoutName;
     }
 
     /** The player's +N reward-card bonus, granted ONCE per payout: this returns {@code bonus} to

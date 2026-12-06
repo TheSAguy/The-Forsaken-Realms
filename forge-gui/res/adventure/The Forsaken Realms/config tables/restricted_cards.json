@@ -8,12 +8,21 @@
     // game. Comments (// lines) are supported by the game's JSON reader - leave
     // them in.
     //
-    // NOT covered by this list (2026-08-22 review finding, still open): colored
-    // booster shops (AdventureEventController.generateBoosterByColor() - full
-    // card DB minus edition filtering only), a cardPackShop reward that sets an
-    // explicit editions list, fixed "cardPack" deck rewards, and an explicit
-    // cardName/cardUnion cardName reward. A card added here can still reach the
-    // player through one of those paths - see RewardData.java.
+    // Named rewards (round 1129, gnomedoom's Gaea's Cradle from Garruk): a reward
+    // that NAMES a card on this list - cardName, a cardNames pool, a cardUnion
+    // entry's cardName - pays a substitute instead: a card of the same rarity,
+    // colors and card types from the reward's sets, else gold. Enemy and boss
+    // wins, dungeon chests and scrolls, quest and dialog rewards, arena and event
+    // prizes all do this; grep forge.log for "[TFR-RestrictedCards] ... named
+    // reward". Two places keep a named banned card ON PURPOSE: a shop's stock
+    // (the High Roller's Club sells the Power Nine) and a dialog's pick-one
+    // choice (the Warden's five keys for "a mox of my choice") - see
+    // RewardData.honoringBannedNamedCards. Generated enemy decks keep what their
+    // lists name, and cards a player already owns are never touched.
+    //
+    // NOT covered by this list (still open): fixed "cardPack" deck rewards and
+    // whole-deck "deck" rewards. Boosters (colored and set) honor the list since
+    // rounds 387 and 856.
     //
     // Moved here 2026-08-22 (was inline in config.json) so the list has its own
     // easy-to-edit home, same as settings.json - see MOD_CHANGELOG.md.

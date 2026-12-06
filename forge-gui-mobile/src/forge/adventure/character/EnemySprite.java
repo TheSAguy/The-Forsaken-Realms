@@ -864,7 +864,7 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         // sharing it would let a second call empty an array the scene is still showing. One allocation per
         // duel win is not what upstream's pooling was aimed at - that was the per-frame paths.
         Array<Reward> rewards = new Array<>();
-        CardUtil.beginRewardPayout();
+        CardUtil.beginRewardPayout(getName() != null ? getName() : data.getName()); // round 1129: named in the log
         try {
             if(data.rewards != null) { //Collect standard rewards.
                 Deck enemyDeck = Current.latestDeck();

@@ -899,7 +899,10 @@ public class MapDialog {
                 Forge.switchScene(RewardScene.instance());
             }
             if (E.grantRewardsChoice != null && E.grantRewardsChoice.length > 0) {
-               Array<Reward> ret = SeededRolls.generateRewards(E.grantRewardsChoice, "dialog choice", rewardPlace(), parentID); // round 972
+               // round 972; round 1129: a pick-one choice is taken on purpose, so a banned card it names is offered as
+               // named (the Warden's five keys for "a mox of my choice"), like a shop's stock
+               Array<Reward> ret = forge.adventure.data.RewardData.honoringBannedNamedCards("dialog choice",
+                       () -> SeededRolls.generateRewards(E.grantRewardsChoice, "dialog choice", rewardPlace(), parentID));
                RewardScene.instance().loadSelectableRewards(ret, RewardScene.Type.RewardChoice, 1, 0f);
                Forge.switchScene(RewardScene.instance());
             }

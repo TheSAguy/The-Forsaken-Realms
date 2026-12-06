@@ -325,7 +325,10 @@ public class RewardData implements Serializable {
      * those sets - the same rarity, exactly the same colors (colorless for colorless), the same card types (creature for
      * creature), then the types dropped - else deckCardFallbackGold. One [TFR-PrintGate] line per swap.
      */
-    private Reward namedCardOrSubstitute(PaperCard named, boolean isNoSell, Random random) {
+    private Reward namedCardOrSubstitute(PaperCard named, boolean isForEnemy, boolean isNoSell, Random random) {
+        // Round 1129: a payout that names a banned card pays a substitute (see namedBanVerdict).
+        if (namedBanVerdict(named.getName(), isForEnemy, forge.adventure.util.CommanderCards.restricted()) == NamedBan.SUBSTITUTE)
+            return bannedCardSubstitute(named, isNoSell, random);
         PaperCard gated = CardUtil.remapToEditionListStrict(named, this.editions, random);
         if (gated != null) {
             // Round 1104 (upstream #13079): the player's Excluded Sets - another allowed print (the same set first), else
@@ -336,27 +339,8 @@ public class RewardData implements Serializable {
             if (allowed != null)
                 return new Reward(allowed, isNoSell);
         }
-        RewardData like = new RewardData();
-        like.type = "card";
-        like.count = 1;
-        like.probability = 1;
-        like.editions = this.editions;
-        like.rarity = new String[]{named.getRarity().getLongName()};
-        forge.card.ColorSet colors = named.getRules().getColor();
-        if (colors.isColorless()) {
-            like.colorType = "Colorless";
-        } else {
-            List<String> names = new ArrayList<>();
-            for (byte c : forge.card.MagicColor.WUBRG)
-                if (colors.hasAnyColor(c))
-                    names.add(forge.card.MagicColor.toLongString(c));
-            like.colors = names.toArray(new String[0]);
-            like.matchAllColors = true;
-        }
-        List<String> types = new ArrayList<>();
-        for (forge.card.CardType.CoreType t : named.getRules().getType().getCoreTypes())
-            types.add(t.name());
-        like.cardTypes = types.isEmpty() ? null : types.toArray(new String[0]);
+        RewardData like = substituteSpec(named.getRarity(), named.getRules().getColor(),
+                named.getRules().getType().getCoreTypes(), this.editions);
         for (int pass = 0; pass < 2; pass++) {
             if (pass == 1) {
                 if (like.cardTypes == null)
@@ -377,6 +361,171 @@ public class RewardData implements Serializable {
         System.out.println("[TFR-PrintGate] " + named.getName() + " has no printing in this place's sets ("
                 + this.editions.length + ") and nothing of its rarity and colors is printed there either - " + gold
                 + " gold instead");
+        return Reward.cardFallbackGold(gold);
+    }
+
+    /** Round 699's substitute: a card of this rarity, exactly these colors (colorless for colorless) and these card
+     *  types, from {@code editions} (null: the whole reward pool). Shared by the print gate and the ban (round 1129). */
+    static RewardData substituteSpec(forge.card.CardRarity rarity, forge.card.ColorSet colors,
+            Iterable<forge.card.CardType.CoreType> coreTypes, String[] editions) {
+        RewardData like = new RewardData();
+        like.type = "card";
+        like.count = 1;
+        like.probability = 1;
+        like.editions = editions;
+        like.rarity = new String[]{rarity.getLongName()};
+        if (colors.isColorless()) {
+            like.colorType = "Colorless";
+        } else {
+            List<String> names = new ArrayList<>();
+            for (byte c : forge.card.MagicColor.WUBRG)
+                if (colors.hasAnyColor(c))
+                    names.add(forge.card.MagicColor.toLongString(c));
+            like.colors = names.toArray(new String[0]);
+            like.matchAllColors = true;
+        }
+        List<String> types = new ArrayList<>();
+        if (coreTypes != null)
+            for (forge.card.CardType.CoreType t : coreTypes)
+                types.add(t.name());
+        like.cardTypes = types.isEmpty() ? null : types.toArray(new String[0]);
+        return like;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Round 1129 (gnomedoom's Discord screenshot, 2026-12-05: Gaea's Cradle from Garruk's boss win; the user: "Yes, fix
+    // in code"). The ban list (restrictedCards, with the Commander-only cards) kept banned cards out of every random
+    // pool since 2026-08-22, out of sourceDeck rewards, boosters, enemy-deck loot and ante (round 775) - but a reward
+    // that NAMED a banned card (cardName, a cardNames pool, a cardUnion entry's cardName) paid it as written: Garruk's
+    // Cradle, Jodah's Black Lotus, the Power on Emrakul, Meloku, Karona and the Moxen lords. Now a named banned card in a
+    // PAYOUT becomes a substitute - the same rarity, colors and card types from the reward's sets, else
+    // deckCardFallbackGold - with one [TFR-RestrictedCards] line per swap.
+    //   Not a payout: deck building (generateAllCards passes isForEnemy = true; round 387 keeps a boss's Sol Ring in its
+    // deck on purpose), and the two places a player takes a named card on purpose, which run inside
+    // honoringBannedNamedCards: a shop's stock (the High Roller's Club sells the Power Nine for its price) and a
+    // dialog's pick-one choice (the Warden's five keys for "a mox of my choice"). Cards a player already owns are never
+    // touched.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** What a named card in a reward becomes. */
+    public enum NamedBan {
+        /** not banned, or deck building: the card as named */
+        AS_NAMED,
+        /** banned, but taken on purpose (a shop, a chosen reward): the card as named */
+        HONORED,
+        /** banned, in a payout: a substitute */
+        SUBSTITUTE
+    }
+
+    private static final ThreadLocal<String> honorScope = new ThreadLocal<>();
+    private static final ThreadLocal<Set<String>> honoredNames = new ThreadLocal<>();
+
+    /** The verdict for one named card. {@code isForEnemy} is true only for deck building. Inside
+     *  {@link #honoringBannedNamedCards} a banned name is HONORED and noted for that scope's one log line. */
+    public static NamedBan namedBanVerdict(String cardName, boolean isForEnemy, Set<String> banned) {
+        if (isForEnemy || cardName == null || banned == null || !banned.contains(cardName))
+            return NamedBan.AS_NAMED;
+        if (honorScope.get() != null) {
+            Set<String> names = honoredNames.get();
+            if (names != null)
+                names.add(cardName);
+            return NamedBan.HONORED;
+        }
+        return NamedBan.SUBSTITUTE;
+    }
+
+    /** The place a banned named card is honored right now ("shop PowerNine"), or null in an ordinary payout. */
+    public static String honorScope() {
+        return honorScope.get();
+    }
+
+    /** Runs {@code body} with banned named cards paid as written - a shop's stock or a chosen reward - and logs once,
+     *  at the end, which banned cards it let through. Nests; the outer scope is back afterwards, a throw included. */
+    public static <T> T honoringBannedNamedCards(String where, java.util.function.Supplier<T> body) {
+        String outer = honorScope.get();
+        Set<String> outerNames = honoredNames.get();
+        Set<String> names = new TreeSet<>();
+        honorScope.set(where);
+        honoredNames.set(names);
+        try {
+            return body.get();
+        } finally {
+            if (outer == null) {
+                honorScope.remove();
+                honoredNames.remove();
+            } else {
+                honorScope.set(outer);
+                honoredNames.set(outerNames);
+            }
+            if (!names.isEmpty())
+                System.out.println("[TFR-RestrictedCards] " + where + ": " + names.size() + " banned named card(s) offered"
+                        + " as written, by design (" + String.join(", ", names) + ")");
+        }
+    }
+
+    /** A shop's stock: every entry generated as a shop always has, with its named banned cards honored (round 1129). */
+    public static Array<Reward> generateShopStock(Iterable<RewardData> rewards, String shopName) {
+        return honoringBannedNamedCards("shop " + shopName, () -> {
+            Array<Reward> ret = new Array<>();
+            if (rewards != null)
+                for (RewardData rdata : rewards)
+                    ret.addAll(rdata.generate(false, false));
+            return ret;
+        });
+    }
+
+    /** The rarity a banned card's substitute takes: the printed one when it is a regular rarity, else the first regular
+     *  rarity among its other prints (a promo's "Special"), else Rare. */
+    public static forge.card.CardRarity substituteRarity(forge.card.CardRarity printed, Iterable<forge.card.CardRarity> otherPrints) {
+        if (isRegularRarity(printed))
+            return printed;
+        if (otherPrints != null)
+            for (forge.card.CardRarity r : otherPrints)
+                if (isRegularRarity(r))
+                    return r;
+        return forge.card.CardRarity.Rare;
+    }
+
+    private static boolean isRegularRarity(forge.card.CardRarity r) {
+        return r == forge.card.CardRarity.Common || r == forge.card.CardRarity.Uncommon
+                || r == forge.card.CardRarity.Rare || r == forge.card.CardRarity.MythicRare;
+    }
+
+    /** A banned named card in a payout: a card like it from this reward's sets (the ban list never reaches the pool it
+     *  draws from), the card types dropped if none, else deckCardFallbackGold. One [TFR-RestrictedCards] line. */
+    private Reward bannedCardSubstitute(PaperCard named, boolean isNoSell, Random random) {
+        forge.card.CardRarity printed = named.getRarity();
+        forge.card.CardRarity rarity = printed;
+        if (!isRegularRarity(printed)) {
+            List<forge.card.CardRarity> others = new ArrayList<>();
+            for (PaperCard print : StaticData.instance().getCommonCards().getAllCards(named.getName()))
+                if (print != null)
+                    others.add(print.getRarity());
+            rarity = substituteRarity(printed, others);
+        }
+        String where = CardUtil.rewardPayoutName();
+        String what = "[TFR-RestrictedCards] " + (where != null ? where + ": " : "") + "named reward " + named.getName()
+                + " (" + named.getEdition() + ") is banned";
+        String from = this.editions == null || this.editions.length == 0 ? "the reward pool"
+                : "this reward's " + this.editions.length + " set(s)";
+        RewardData like = substituteSpec(rarity, named.getRules().getColor(), named.getRules().getType().getCoreTypes(),
+                this.editions);
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) {
+                if (like.cardTypes == null)
+                    break;
+                like.cardTypes = null;
+            }
+            for (PaperCard sub : CardUtil.generateCards(getAllCards(), like, 1, random)) {
+                if (sub == null)
+                    continue;
+                System.out.println(what + " - " + sub.getName() + " (" + sub.getEdition() + ", " + rarity.getLongName()
+                        + ", same colors" + (pass == 0 ? ", same type" : "") + ", from " + from + ") instead");
+                return new Reward(sub, isNoSell);
+            }
+        }
+        int gold = Math.max(1, Config.instance().getTuningData().deckCardFallbackGold);
+        System.out.println(what + " - nothing of its rarity and colors in " + from + ", " + gold + " gold instead");
         return Reward.cardFallbackGold(gold);
     }
 
@@ -482,6 +631,9 @@ public class RewardData implements Serializable {
                         }
                     }
                     ArrayList<PaperCard> finalPool = new ArrayList<>(pool);
+                    // Round 1129: only a cardUnion entry's cardName can put a banned card in this pool (the sourceDeck
+                    // and predicate entries draw from filtered pools); in a payout a pick of one pays a substitute.
+                    Set<String> banned = forge.adventure.util.CommanderCards.restricted();
 
                     if (finalPool.size() > 0){
                         // Shop dedup (2026-08-15, same opt-in flag/pattern as CardUtil.
@@ -496,6 +648,11 @@ public class RewardData implements Serializable {
                                     break;
                                 if (cardTemplate == null || !takenNames.add(cardTemplate.getCardName()))
                                     continue;
+                                if (namedBanVerdict(cardTemplate.getName(), isForEnemy, banned) == NamedBan.SUBSTITUTE) {
+                                    ret.add(bannedCardSubstitute(cardTemplate, isNoSell, rewardRandom)); // round 1129
+                                    added++;
+                                    continue;
+                                }
                                 PaperCard finished = finishUnionCard(cardTemplate, allCardVariants, rewardRandom);
                                 if (finished == null)
                                     continue; // round 1104: the player's Excluded Sets leave no print of it
@@ -505,6 +662,11 @@ public class RewardData implements Serializable {
                         } else {
                             for (int i = 0; i < count; i++) {
                                 PaperCard cardTemplate = finalPool.get(rewardRandom.nextInt(finalPool.size()));
+                                if (cardTemplate != null
+                                        && namedBanVerdict(cardTemplate.getName(), isForEnemy, banned) == NamedBan.SUBSTITUTE) {
+                                    ret.add(bannedCardSubstitute(cardTemplate, isNoSell, rewardRandom)); // round 1129
+                                    continue;
+                                }
                                 PaperCard finished = cardTemplate == null ? null : finishUnionCard(cardTemplate, allCardVariants, rewardRandom);
                                 if (finished != null)
                                     ret.add(new Reward(finished, isNoSell));
@@ -524,7 +686,7 @@ public class RewardData implements Serializable {
                         for (int i = 0; i < picks; i++) {
                             PaperCard card = StaticData.instance().getCommonCards().getCard(shuffledCards.get(i));
                             if (card != null) {
-                                ret.add(namedCardOrSubstitute(card, isNoSell, rewardRandom)); // rounds 373, 699
+                                ret.add(namedCardOrSubstitute(card, isForEnemy, isNoSell, rewardRandom)); // rounds 373, 699, 1129
                             } else {
                                 System.err.println("Missing card: " + shuffledCards.get(i));
                             }
@@ -545,14 +707,14 @@ public class RewardData implements Serializable {
                                 for (int i = 0; i < count + addedCount; i++) {
                                     PaperCard finalCard = CardUtil.getCardByNameAndEdition(request.cardName, card.getEdition());
                                     if (finalCard != null)
-                                        ret.add(namedCardOrSubstitute(finalCard, isNoSell, rewardRandom)); // rounds 373, 699
+                                        ret.add(namedCardOrSubstitute(finalCard, isForEnemy, isNoSell, rewardRandom)); // rounds 373, 699, 1129
                                 }
                             }
                         } else {
                             for (int i = 0; i < count + addedCount; i++) {
                                 PaperCard card = StaticData.instance().getCommonCards().getCard(cardName);
                                 if (card != null) {
-                                    ret.add(namedCardOrSubstitute(card, isNoSell, rewardRandom)); // rounds 373, 699
+                                    ret.add(namedCardOrSubstitute(card, isForEnemy, isNoSell, rewardRandom)); // rounds 373, 699, 1129
                                 } else
                                     System.err.println("Missing card: " + cardName);
                             }

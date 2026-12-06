@@ -14264,6 +14264,95 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1129: a reward that names a banned card pays a substitute; shops and a chosen reward keep it (2026-12-06)
+
+gnomedoom's Discord screenshot, 2026-12-05 (desktop 1.32): "how did I win Gaea's Cradle?" - a PRM Cradle from
+Garruk's boss win, though Cradle is on the ban list (`restricted_cards.json`). The user: "Yes, fix in code" - enemy
+named rewards give a substitute for a banned card, shops stay exempt (the High Roller's Club sells Black Lotus on
+purpose), and banned cards a player already owns stay.
+
+- **Premises checked in the code.** The ban list reaches the random reward/shop/booster pool
+  (`RewardData.initializeAllCards`), sourceDeck rewards (`filterRestrictedCards`), boosters (rounds 387, 856) and enemy
+  deck loot and ante (round 775), but `rollRewards`' named branches - `cardName` (both the all-variants and the plain
+  lookup), a `cardNames` pool (round 141) and a `cardUnion` entry's `cardName` - never read it. Shops reach the same
+  branches through `generate(false, false)`. Garruk's entry names `"Gaea's Cradle"` at 0.3. The brief held.
+- **The rule.** In a payout, a named card on the ban list (`CommanderCards.restricted()`: `restrictedCards` plus the
+  Commander-only cards) becomes a substitute by round 699's rule: the same rarity, exactly the same colors and the same
+  card types from the reward's sets (the whole reward pool when it has none, as a boss's dedicated loot does), the
+  types dropped next, then `deckCardFallbackGold`. A promo's "Special" rarity takes the card's regular rarity from its
+  other prints (else Rare). The substitute pool already leaves every banned card out. In a `Union`, a pick of a banned
+  entry pays the substitute, so the odds of the authored list stand.
+- **What is not a payout.**
+  - *Deck building.* Every generated deck passes `isForEnemy = true` (all four `generateAllCards` calls in
+    `CardUtil`), every reward call passes false; deck building keeps what its list names (round 387 keeps a
+    boss's Sol Ring in its deck on purpose).
+  - *A shop's stock* - told apart by a scope, not a data flag: the seven shop-generation sites (`ShopActor.getRewardData`,
+    `RewardScene` restock / Armory re-roll / Armory upgrade, `MapStage` map load / shop-type change / town restore) now
+    call `RewardData.generateShopStock(rewards, shopName)`, the same generation inside
+    `honoringBannedNamedCards("shop <name>", ...)` (a ThreadLocal that nests and ends in a `finally`). Why a scope: a
+    stamp on the clones would miss the two routes that never clone (`restrictShopRewardsForCurrentTown` returns the
+    originals for a Ring City shop and with edition progression off) and `ShopActor`'s lazy stock.
+  - *A dialog's pick-one choice* (`grantRewardsChoice`): the Warden's trade, "I want to trade in the five colored keys
+    for a mox of my choice", offers the five Moxen by name in Orazca, the restored Orazca and the Capitol. The words
+    promise a Mox, so it keeps them (an open question below). A dialog's plain `grantRewards` substitutes.
+- **Routes that now substitute:** boss and enemy wins (`EnemySprite.collectRewards`, both its standard list and a
+  map-placed enemy's extra rewards, champions' signature cards), dungeon chests and scrolls (`RewardSprite`,
+  `MapStage.takeAllLoot`), dialog and menu `grantRewards` (`SeededRolls.generateRewards`, quest givers' rewards
+  included), the Ring's gifts (`AdventurePlayer`), Chest events, the Arena's prizes and Inn event prizes (`AdventureEventData`) - every
+  `generate(false, ...)` outside the two scopes.
+- **Every named banned card in the plane's data, and what it does now** (a JSON-aware scan of `enemies.json`,
+  `shops.json` and every TFR `.tmx`; `common/maps/obj/scroll.tx`'s default Black Lotus is overridden by all 161 TFR
+  scroll objects):
+  - Substitute now (enemy payouts): Garruk (Gaea's Cradle 0.3), Griselbrand (Demonic Tutor 0.5), Sorin (Bazaar of
+    Baghdad, Mox Jet, Vampiric Tutor, 0.5 each), Jodah (Black Lotus, Mana Crypt, always), Meloku (2 picks from a pool
+    of 10 Power-class names, 9 of them banned), Emrakul (a 9-card `Union` of the Power Nine, always), Karona (Boss)
+    (Black Lotus|LEA), Urza Planeswalker (Mox Sapphire|LEA, Tolarian Academy|USG), Gaea, the Worldsoul (Mox
+    Emerald|LEA, Gaea's Cradle|USG), Serra the Benevolent (Mox Pearl|LEA), Bazaar Keeper (Bazaar of Baghdad|ARN),
+    General Jarkeld / Hakim / Ihsan's Shade / Marton Stromgald / Autumn Willow (one Mox each), and four Commander-only
+    Familiars (Sengir, Akroma and Keleth, Eligeth and Anara, Siani and Esior).
+  - Substitute now (chests): the Temple of Chandra treasure's `Union` (Mox Ruby among its entries), the Temple of
+    Liliana town treasure's `Union` (Mox Jet), and `debug_map.tmx`'s scroll (Black Lotus).
+  - Kept as named: the High Roller's Club (`PowerNine` in `shops.json`, the Power Nine at LEA) and the Warden's
+    five-key choice in `orazca.tmx`, `orazca_restored.tmx` and `player_capital.tmx`.
+  - `enemies.json` is unchanged, as briefed: the entries still say what each boss was meant to drop.
+- **Log.** `[TFR-RestrictedCards] Garruk: named reward Gaea's Cradle (OLGC) is banned - Shore Leave Planet (TRC,
+  Rare, same colors, same type, from the reward pool) instead`; when nothing fits, `... - nothing of its rarity and
+  colors in <sets>, N gold instead`. The payer's name comes from `CardUtil.beginRewardPayout(String)`. A scope that let
+  banned names through prints one line as it ends: `[TFR-RestrictedCards] shop RingWhite: 1 banned named card(s)
+  offered as written, by design (Black Lotus)`, `... dialog choice: 5 banned named card(s) ... (Mox Emerald, Mox Jet,
+  Mox Pearl, Mox Ruby, Mox Sapphire)`.
+- **Docs.** The `restricted_cards.json` header no longer calls named rewards an open gap (fixed "cardPack" and whole
+  "deck" rewards are what it still lists; the boosters were closed in rounds 387 and 856). The GUIDE's "Banned cards
+  and sets" paragraph (from `dev-tools/guide_ban_list.py`, GUIDE.html regenerated, `--check` OK) says a named reward
+  gives a like card or gold, names the High Roller's Club and the Warden's trade as the two exceptions, and that owned
+  banned cards stay.
+- **Not done.** No inventory or save is touched. Fixed `cardPack` and `deck` rewards and a chaos battle's copy of the
+  player's own deck (`copyPlayerDeck`) still ignore the list (not named-card paths).
+- **Proof.**
+  - `BannedNamedRewardTest` (8 tests): a banned name in a payout is SUBSTITUTE; the same name in a shop scope and in a
+    dialog choice is HONORED and the next payout substitutes again; a card that is not banned is AS_NAMED everywhere;
+    deck building keeps a banned card; scopes nest and a throw ends them; the substitute asks for the same rarity,
+    colors, types and sets; a promo's Special takes the regular rarity.
+  - The forge-gui-mobile suite (`mvn -o -pl forge-gui-mobile -am test`): 378 tests, 0 failures (370 + 8; the reactor's
+    other two runs 32 and 44, 0 failures), Maven exit 0, after the last code edit.
+  - Agent game (desktop, the round's classes ahead of round 1128's jar; agent copy only, `enemies.json` and
+    `shops.json` backed up to `C:\CLAUDE\PROJECTS\TFR1\notes\r1129\agent-res-backup` and restored byte for byte after;
+    duels at 50x). Garruk at life 1 with his Cradle forced to 1.0, best of 1: won, and the payout shows Shore Leave
+    Planet in Cradle's place (`C:\CLAUDE\PROJECTS\TFR1\notes\r1129\01-garruk-reward.png`), the line above in the log.
+    Emrakul at life 1: won (`02-emrakul-win.png`), the `Union` paid `Emrakul: named reward Mox Jet (30A) is banned -
+    H.E.R.B.I.E., Lovable Robot (MSC, Rare, same colors, same type, from the reward pool) instead`
+    (`03-emrakul-reward.png`). A named Black Lotus entry added to the 15 Ring City shop types, Benalia's shop: Black
+    Lotus for sale at 200,000 gold (`04-ring-shop.png`). Five keys by console, the Warden in the Capitol: the choice
+    offers all five Moxen (`05-warden-choice.png`). Logs: `forge-agent-garruk-emrakul.log`,
+    `forge-agent-shop-dialog.log` in the same folder.
+- **Open for the user.**
+  1. **Meloku and Jodah were your own spec (round 141):** "2 random power cards" and "Black Lotus, Mana Crypt". Under
+     this round they pay substitutes. If they should keep paying Power, a per-entry data flag is a small follow-up.
+  2. **The Warden's trade keeps its Moxen** (its words promise "a mox of my choice"). Say if it should substitute.
+  3. **The High Roller's Club is in no town's shop list or rotation** (a pool-hygiene round took `PowerNine` out of the
+     tier lists), so players cannot meet it today; and in a town with an edition restriction its LEA Power would be
+     swapped by the print gate (round 373) anyway. Only a Ring City shop sees every set.
+
 ## Round 1128: a save asks once to take a rule switched in Settings with no game running (2026-12-04)
 
 logs-1204 P3-61 (DESIGN; the user: "Yes, with Apply button"). ebb52f38 (1.32, Android) ticked Disable Notoriety in

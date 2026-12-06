@@ -373,11 +373,9 @@ public class ShopActor extends MapActor {
      */
     public Array<Reward> getRewardData() {
         if (rewardData == null && loadChanges != null) {
-            Array<Reward> generated = new Array<>();
             WorldSave.getCurrentSave().getWorld().getRandom().setSeed(loadChanges.getShopSeed(objectId));
-            for (RewardData rdata : new Array.ArrayIterator<>(shopData.rewards)) {
-                generated.addAll(rdata.generate(false, false));
-            }
+            // round 1129: a shop sells what it names, banned cards included (the High Roller's Club)
+            Array<Reward> generated = RewardData.generateShopStock(new Array.ArrayIterator<>(shopData.rewards), shopData.name);
             setRewardData(generated);
         }
         return rewardData;

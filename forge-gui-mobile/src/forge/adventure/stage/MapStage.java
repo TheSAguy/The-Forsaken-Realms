@@ -262,10 +262,8 @@ public class MapStage extends GameStage {
             actor.setShopData(newData);
             Array<Reward> ret = new Array<>();
             WorldSave.getCurrentSave().getWorld().getRandom().setSeed(changes.getShopSeed(objectId));
-            for (RewardData rdata : EditionProgression.restrictShopRewardsForCurrentTown(
-                    new Array.ArrayIterator<>(newData.rewards), changes, newData.name, trigger)) {
-                ret.addAll(rdata.generate(false, false));
-            }
+            ret.addAll(RewardData.generateShopStock(EditionProgression.restrictShopRewardsForCurrentTown( // round 1129
+                    new Array.ArrayIterator<>(newData.rewards), changes, newData.name, trigger), newData.name));
             EconomyBuildings.injectGuaranteedTorchIfOwed(ret, newData, changes);
             EconomyBuildings.excludeMythicItemsForNeutralArmory(ret, newData, changes);
             actor.setRewardData(ret);
@@ -794,10 +792,8 @@ public class MapStage extends GameStage {
             Array<Reward> ret = new Array<>();
             long shopSeed = changes.getShopSeed(shopActor.getObjectId());
             WorldSave.getCurrentSave().getWorld().getRandom().setSeed(shopSeed);
-            for (RewardData rdata : EditionProgression.restrictShopRewardsForCurrentTown(
-                    new Array.ArrayIterator<>(data.rewards), changes, data.name, trigger)) {
-                ret.addAll(rdata.generate(false, false));
-            }
+            ret.addAll(RewardData.generateShopStock(EditionProgression.restrictShopRewardsForCurrentTown( // round 1129
+                    new Array.ArrayIterator<>(data.rewards), changes, data.name, trigger), data.name));
             EconomyBuildings.injectGuaranteedTorchIfOwed(ret, data, changes);
             shopActor.setRewardData(ret);
         }
@@ -2269,9 +2265,7 @@ public class MapStage extends GameStage {
                         // resolving to this shop name also uses.
                         Iterable<RewardData> shopRewardSource = EditionProgression.restrictShopRewardsForCurrentTown(
                                 new Array.ArrayIterator<>(data.rewards), changes, data.name, "init");
-                        for (RewardData rdata : shopRewardSource) {
-                            ret.addAll(rdata.generate(false, false));
-                        }
+                        ret.addAll(RewardData.generateShopStock(shopRewardSource, data.name)); // round 1129: sold as named
                         EconomyBuildings.injectGuaranteedTorchIfOwed(ret, data, changes);
                         EconomyBuildings.excludeMythicItemsForNeutralArmory(ret, data, changes);
                         perfShopStockNanos += System.nanoTime() - perfStockStarted;

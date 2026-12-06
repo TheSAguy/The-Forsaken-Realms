@@ -513,10 +513,8 @@ public class RewardScene extends UIScene {
                     long shopSeed = changes.getWeeklyShopSeed(shopActor.getObjectId(),
                             WorldSave.getCurrentSave().getWorld().getCurrentDay());
                     WorldSave.getCurrentSave().getWorld().getRandom().setSeed(shopSeed);
-                    for (RewardData rdata : EditionProgression.restrictShopRewardsForCurrentTown(
-                            new Array.ArrayIterator<>(l2Data.rewards), changes, l2Data.name, "armory-upgrade")) {
-                        ret.addAll(rdata.generate(false, false));
-                    }
+                    ret.addAll(RewardData.generateShopStock(EditionProgression.restrictShopRewardsForCurrentTown( // round 1129
+                            new Array.ArrayIterator<>(l2Data.rewards), changes, l2Data.name, "armory-upgrade"), l2Data.name));
                     EconomyBuildings.injectGuaranteedTorchIfOwed(ret, l2Data, changes);
                     shopActor.setRewardData(ret);
                     loadRewards(ret, RewardScene.Type.Shop, shopActor);
@@ -564,10 +562,8 @@ public class RewardScene extends UIScene {
                     Array<Reward> ret = new Array<>();
                     long shopSeed = changes.getShopSeed(shopActor.getObjectId());
                     WorldSave.getCurrentSave().getWorld().getRandom().setSeed(shopSeed);
-                    for (RewardData rdata : EditionProgression.restrictShopRewardsForCurrentTown(
-                            new Array.ArrayIterator<>(data.rewards), changes, data.name, "armory-reroll")) {
-                        ret.addAll(rdata.generate(false, false));
-                    }
+                    ret.addAll(RewardData.generateShopStock(EditionProgression.restrictShopRewardsForCurrentTown( // round 1129
+                            new Array.ArrayIterator<>(data.rewards), changes, data.name, "armory-reroll"), data.name));
                     EconomyBuildings.injectGuaranteedTorchIfOwed(ret, data, changes);
                     shopActor.setRewardData(ret);
                     loadRewards(ret, RewardScene.Type.Shop, shopActor);
@@ -1020,10 +1016,8 @@ public class RewardScene extends UIScene {
 
         long shopSeed = changes.getShopSeed(shopActor.getObjectId());
         WorldSave.getCurrentSave().getWorld().getRandom().setSeed(shopSeed);
-        for (RewardData rdata : EditionProgression.restrictShopRewardsForCurrentTown(
-                new Array.ArrayIterator<>(data.rewards), changes, data.name, "restock")) {
-            ret.addAll(rdata.generate(false, false));
-        }
+        ret.addAll(RewardData.generateShopStock(EditionProgression.restrictShopRewardsForCurrentTown( // round 1129
+                new Array.ArrayIterator<>(data.rewards), changes, data.name, "restock"), data.name));
         shopActor.setRewardData(ret);
         loadRewards(ret, RewardScene.Type.Shop, shopActor);
         shopActor.warnOfExcludedCards(this);

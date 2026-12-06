@@ -35,6 +35,28 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1129 - a named reward pays a substitute for a banned card (gnomedoom's Discord screenshot, 2026-12-05)
+- `forge-gui-mobile/src/forge/adventure/data/RewardData.java` (STOCK, already TFR-edited): `namedCardOrSubstitute`
+  takes `isForEnemy` and first asks the new static `namedBanVerdict(name, isForEnemy, banned)`; a SUBSTITUTE goes to
+  the new `bannedCardSubstitute` (round 699's rule, the rarity a promo's "Special" maps to, gold last; one
+  `[TFR-RestrictedCards]` line). Round 699's spec building moved unchanged into a static `substituteSpec`. The `Union`
+  branch checks each pick the same way (both its loops). New statics: `NamedBan`, `honoringBannedNamedCards(where,
+  body)` (a ThreadLocal scope), `honorScope()`, `generateShopStock(rewards, shopName)`, `substituteRarity`.
+  **On a merge:** a conflict in `rollRewards` is in TFR's named-card lines; keep the verdict calls in the three named
+  branches and the two `Union` loops, and keep deck building (`isForEnemy` true) out of the ban.
+- `character/ShopActor.java`, `scene/RewardScene.java` (3 sites), `stage/MapStage.java` (3 sites) (STOCK): each
+  shop-stock loop `for (rdata : ...) ret.addAll(rdata.generate(false, false))` is now
+  `RewardData.generateShopStock(..., shopName)`, the same generation inside the honor scope. **On a merge:** a new
+  upstream shop-generation site must go through `generateShopStock` too, or a shop's named banned card (the High
+  Roller's Club) becomes a substitute.
+- `util/MapDialog.java` (STOCK): `grantRewardsChoice` rolls inside `honoringBannedNamedCards("dialog choice", ...)`
+  (the Warden's five keys for a Mox of the player's choice). `grantRewards` is unchanged (it substitutes).
+- `util/CardUtil.java` (STOCK, already TFR-edited): `beginRewardPayout(String payer)` overload and
+  `rewardPayoutName()`, so the swap line names the enemy; the no-argument form still works.
+- `character/EnemySprite.java` (STOCK, already TFR-edited): `collectRewards` opens its payout with the enemy's name.
+- TFR files: `BannedNamedRewardTest` (new), `dev-tools/guide_ban_list.py`, the plane's `restricted_cards.json`
+  header, `GUIDE.md` / `GUIDE.html`.
+
 ### Round 1128 - a save asks once to take a rule switched in Settings with no game (logs-1204 P3-61)
 - `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK, already TFR-edited): the three TFR rule rows
   (leveling, Disable Notoriety, the reload promise) call one new static `applyRule(field, value, source)` instead of
