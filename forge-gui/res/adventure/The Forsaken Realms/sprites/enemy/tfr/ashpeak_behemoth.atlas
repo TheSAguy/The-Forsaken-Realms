@@ -10,7 +10,13 @@ Idle
   xy: 0, 76
   size: 78, 111
 Idle
+  xy: 0, 76
+  size: 78, 111
+Idle
   xy: 78, 76
+  size: 78, 111
+Idle
+  xy: 156, 76
   size: 78, 111
 Idle
   xy: 156, 76
@@ -22,7 +28,13 @@ Walk
   xy: 0, 76
   size: 78, 111
 Walk
+  xy: 0, 76
+  size: 78, 111
+Walk
   xy: 78, 76
+  size: 78, 111
+Walk
+  xy: 156, 76
   size: 78, 111
 Walk
   xy: 156, 76

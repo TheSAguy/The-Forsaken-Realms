@@ -11,7 +11,13 @@ Idle
   size: 74, 111
   footprint: 0, 0, 74, 111
 Idle
+  xy: 0, 74
+  size: 74, 111
+Idle
   xy: 74, 74
+  size: 74, 111
+Idle
+  xy: 148, 74
   size: 74, 111
 Idle
   xy: 148, 74
@@ -23,7 +29,13 @@ Walk
   xy: 0, 74
   size: 74, 111
 Walk
+  xy: 0, 74
+  size: 74, 111
+Walk
   xy: 74, 74
+  size: 74, 111
+Walk
+  xy: 148, 74
   size: 74, 111
 Walk
   xy: 148, 74
