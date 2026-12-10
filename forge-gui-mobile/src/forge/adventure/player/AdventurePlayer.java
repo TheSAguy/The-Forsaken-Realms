@@ -4073,30 +4073,63 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     public void checkResearchCompletion(int currentDay) {
         if (researchInProgress.isEmpty())
             return;
-        // Several editions at once (2026-09-03): each completes researchDays() after its OWN start.
-        java.util.Iterator<java.util.Map.Entry<String, Integer>> it = researchInProgress.entrySet().iterator();
+        completeFinishedResearch(researchInProgress, code -> getResearchDaysLeft(code, currentDay),
+                done -> onResearchCompleted(done, currentDay), currentDay, AdventurePlayer::rebuildPoolAfterResearch);
+    }
+
+    /**
+     * Round 1134 (logs-1210 P3-66, gnomedoom: 98 sets finished in one day tick, the desktop game froze 11.5 s): every
+     * finished research gets its own effects ({@code onEach}), and the reward pool and printing index are rebuilt ONCE
+     * after the loop ({@code rebuild}), only when at least one set finished. The rebuild ran once per set (70-155 ms
+     * each, 10,575 ms for the 98). Nothing in {@code onEach} reads the pool: the pool's filters do not depend on the
+     * unlocked sets, the Scientist draws from the whole card database, and the achievement counts unlocked sets.
+     * Several editions at once (2026-09-03): each completes researchDays() after its OWN start.
+     * @return how many sets finished
+     */
+    static int completeFinishedResearch(java.util.Map<String, Integer> inProgress,
+            java.util.function.ToIntFunction<String> daysLeft, java.util.function.Consumer<String> onEach,
+            int currentDay, Runnable rebuild) {
+        int completed = 0;
+        java.util.Iterator<java.util.Map.Entry<String, Integer>> it = inProgress.entrySet().iterator();
         while (it.hasNext()) {
             java.util.Map.Entry<String, Integer> r = it.next();
-            if (getResearchDaysLeft(r.getKey(), currentDay) > 0) // round 751: the save's own clock, v2 or classic
+            if (daysLeft.applyAsInt(r.getKey()) > 0) // round 751: the save's own clock, v2 or classic
                 continue;
-            String done = r.getKey();
             it.remove();
-            forge.adventure.util.ResearchMeter.onCompleted(this, done); // round 751: an open set's meter is done
-            // Diagnostic-only logging - greppable in forge.log as "[TFR-Research]".
-            System.out.println("[TFR-Research] completed " + done + " on day " + currentDay
-                    + " - now unlocked (" + (unlockedEditions.size() + 1) + " total)");
-            unlockedEditions.add(done);
-            RewardData.invalidateCardPool();
-            forge.adventure.util.PrintingIndex.preload("after research"); // round 926: not on the next win
-            // Main-quest hook (2026-08-26, "Raise the Banner" - user decision: the objective
-            // completes when the 7-day research actually FINISHES, not when it starts). The
-            // matching quest stage must set worldMapOK:true AND anyPOI:true - completion can
-            // fire from the daily overworld tick or lazily on ResearchScene.enter().
-            setCharacterFlag("researchComplete", 1);
-            System.out.println("[TFR-MainQuest] researchComplete -> 1");
-            forge.adventure.util.Ascendance.onResearchComplete(done); // round 551: the Scientist perk
-            forge.adventure.util.TfrAchievements.onResearchComplete(done); // round 718: Scholar of the Realm
+            onEach.accept(r.getKey());
+            completed++;
         }
+        if (completed > 0) {
+            long started = System.nanoTime();
+            rebuild.run();
+            // Diagnostic-only logging - greppable in forge.log as "[TFR-Research]".
+            System.out.println("[TFR-Research] research batch: " + completed + " set(s) completed on day " + currentDay
+                    + " - pool and printing index rebuilt once in " + (System.nanoTime() - started) / 1000000 + " ms");
+        }
+        return completed;
+    }
+
+    /** One finished research's own effects (round 1134: the pool rebuild is no longer here, see completeFinishedResearch). */
+    private void onResearchCompleted(String done, int currentDay) {
+        forge.adventure.util.ResearchMeter.onCompleted(this, done); // round 751: an open set's meter is done
+        // Diagnostic-only logging - greppable in forge.log as "[TFR-Research]".
+        System.out.println("[TFR-Research] completed " + done + " on day " + currentDay
+                + " - now unlocked (" + (unlockedEditions.size() + 1) + " total)");
+        unlockedEditions.add(done);
+        // Main-quest hook (2026-08-26, "Raise the Banner" - user decision: the objective
+        // completes when the 7-day research actually FINISHES, not when it starts). The
+        // matching quest stage must set worldMapOK:true AND anyPOI:true - completion can
+        // fire from the daily overworld tick or lazily on ResearchScene.enter().
+        setCharacterFlag("researchComplete", 1);
+        System.out.println("[TFR-MainQuest] researchComplete -> 1");
+        forge.adventure.util.Ascendance.onResearchComplete(done); // round 551: the Scientist perk
+        forge.adventure.util.TfrAchievements.onResearchComplete(done); // round 718: Scholar of the Realm
+    }
+
+    /** After a batch of finished research: the reward pool, then the printing index (round 926: not on the next win). */
+    private static void rebuildPoolAfterResearch() {
+        RewardData.invalidateCardPool();
+        forge.adventure.util.PrintingIndex.preload("after research");
     }
 
     public void renameDeck(String text) {

@@ -14264,6 +14264,39 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1134: finished research rebuilds the reward pool once per day tick, not once per set (2026-12-10)
+
+logs-1210 P3-66 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1210.md`), the user approved the fix in code. gnomedoom
+(a057e7a8, desktop 1.32, custom knobs allowing 106 running research sets) froze for 11.5 s on the day-7 tick:
+98 sets finished in one `checkResearchCompletion` call, and each one ran `RewardData.invalidateCardPool()` and
+`PrintingIndex.preload("after research")` inside the loop. 98 index builds at 70-155 ms came to 10,575 ms
+(`[TFR-DayTick] day 7: economy=10662ms`), on the render thread from `EconomyBuildings.processPaydays`; `[TFR-Stall]`
+caught it with that stack.
+
+- **The fix** (`forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java`): the loop moved into
+  `completeFinishedResearch(inProgress, daysLeft, onEach, currentDay, rebuild)`. Each finished set still gets every
+  effect it had, in the same order (removed from the running map, `ResearchMeter.onCompleted`, the
+  `[TFR-Research] completed ...` line, unlocked, `researchComplete` flag and `[TFR-MainQuest]` line, the Scientist,
+  Scholar of the Realm), now in `onResearchCompleted`. The pool invalidate and the index preload run once after the loop,
+  only when at least one set finished (`rebuildPoolAfterResearch`).
+- **Nothing in the loop needs a fresh pool:** `RewardData.initializeAllCards`'s filters read the plane's config, the
+  ante preference and commander mode, not the unlocked sets; the Scientist (`AscendanceRewards.scientistRares`) draws
+  from the whole card database, and posts its reward screen to the next frame; Scholar of the Realm counts
+  `getUnlockedEditions()`. Callers (Grep): `EconomyBuildings` (the day tick), `ResearchScene.enter`, `ResearchMeter`
+  (twice, a feed that brings a research to 0 days). None reads the pool between two completions.
+- **New log line:** `[TFR-Research] research batch: N set(s) completed on day D - pool and printing index rebuilt once
+  in X ms`, one per call that finished anything. The `[TFR-Printings]` line from the build follows it once.
+- **Test:** `forge-gui-mobile/test/forge/adventure/player/ResearchBatchRebuildTest.java` (4 tests): 106 running, 98
+  finished in one call -> 98 per-set effects in order and **1 rebuild** (was 98), 8 still running; no finished set ->
+  0 rebuilds; a set is out of the running map before its effects run; the rebuild runs after the last set's effects.
+  `mvn -o -pl forge-gui-mobile -am test "-Dtest=forge.adventure.**.*Test"`: 366 tests, 0 failures, exit 0.
+- **Not done:** no agent-game check of `[TFR-DayTick] economy=` on a many-sets save. The agent game still runs the
+  previous package and this round does not package; the main thread packages after rounds 1134 and 1135. To check it
+  later: a save with many running sets due the same day, then one day tick; expect one `research batch` line and one
+  `[TFR-Printings]` line, and `economy=` near one index build (about 0.1-0.2 s) instead of 10.6 s.
+- `AdventurePlayer.java` is a stock file (already TFR-edited); the change is inside TFR's own research code, entry in
+  `CORE_ENGINE_CHANGES.md`. No save-format change.
+
 ## Round 1133: the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT) (2026-12-10)
 
 The user: "Please update to the official Forge: E:\GAMES\Forge_2". 80 first-parent commits, 318 files (227 `.java`)

@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1134 - finished research rebuilds the reward pool once per call (logs-1210 P3-66)
+- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, already TFR-edited): TFR's own
+  `checkResearchCompletion` now calls the new static `completeFinishedResearch` (the loop), the new
+  `onResearchCompleted` (one set's effects, unchanged) and the new `rebuildPoolAfterResearch` (invalidate and preload,
+  once after the loop). No stock method touched. **On a merge:** a conflict here is in TFR's research block; keep the
+  rebuild out of the per-set loop.
+- TFR files: `ResearchBatchRebuildTest` (new).
+
 ### Round 1133 - the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`. The next merge starts after `909943efef7`
   (upstream's next commit, `c900f0df1aa` #13251, is not in the daily).
