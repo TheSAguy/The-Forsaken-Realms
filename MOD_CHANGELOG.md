@@ -14264,6 +14264,44 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1135: a swipe that ends after the card zoom closed no longer throws (2026-12-10)
+
+logs-1210 P3-65 (CLEAR; the user approved the fix). 90ac729d (Android, 1.32) swiped at the very start of a duel with
+Walking Brain and got the bug-report dialog: `NullPointerException` in `HashMap.get` at
+`forge.card.CardZoom.getCardView(CardZoom.java:558)`, from `FGestureAdapter.touchUp` -> `Forge$MainInputProcessor.fling`
+-> `CardZoom.fling` -> `incrementCard` -> `getCardView`. The player quit the duel over the dialog (not charged: the next
+load judged it a quit after an error).
+
+- **Cause.** `Forge.MainInputProcessor` sends a gesture to the listeners it collected at touch-down. When the zoom
+  closed while the finger was still down, the closed zoom still got the fling. `finishHide` sets the static
+  `cardViewsToClearObject` to null but keeps `items`, so a sideways fling went `incrementCard` -> `getCardView`, whose
+  `InventoryItem` and `RewardActor` branches call `cardViewsToClearObject.get` and threw (the log's L558 was the
+  `RewardActor` branch). The same stale gesture had two quieter effects, proven by the test before the fix: a swipe up
+  ran `activateHandler.activate` (the "activate" swipe on a card that is no longer shown), and a tap on a closed
+  adventure zoom ran `requestClose`, which calls `Forge.back()`.
+- **Upstream.** `CardZoom.java` is stock and identical to upstream `909943efef7` (round 1133's merge parent); upstream
+  master (`ebd5c068f1f`, fetched 2026-12-10) has no later commit to it, so upstream still has the bug. Candidate to
+  offer upstream.
+- **Fix** (`forge-gui-mobile/src/forge/card/CardZoom.java`, stock, three lines): `tap` and `fling` return true (the
+  gesture is used up, as stock already does while the zoom is closing) when the zoom is not visible:
+  `if (closing || !isVisible())`; `incrementCard` returns when `items` or `cardViewsToClearObject` is null (the state
+  `finishHide` and `resetForMatchEnd` leave). The other entries need nothing: `pan` and `panStop` return before touching
+  state once `finishHide` has cleared `fanActive` and `dragging`, `zoom` and `longPress` only flip a preference, and
+  `keyDown`'s gamepad paths go through the guarded `fling` and `tap`. An open zoom is always visible (`show()` ends in
+  `cardZoom.show()`), so nothing changes while it is open.
+- **Proof.** `forge-gui-mobile/test/forge/card/CardZoomClosedInputTest.java` (4 tests) runs the real `CardZoom`: it
+  puts the singleton in the state `finishHide` leaves (hidden, the list of three non-card items kept, the view map
+  null) and sends a sideways fling both ways and a vertical one, a swipe up with an activate handler, a tap with
+  `isAdvBack`, and `incrementCard` directly (also with `items` null). No libGDX app runs, so the test sets do-nothing
+  proxies for `Gdx.app`, `Gdx.graphics` and the GUI (only when none is set, the GUI restored afterwards) and seeds the
+  overlay's two base colors. Before the fix all 4 failed: the log's NPE (`fling` L945 -> `incrementCard` ->
+  `getCardView`), the handler activated (`expected:<-1> but was:<0>`), and the tap reached `Forge.back()`. After: 4/4.
+  The forge-gui-mobile suite (`mvn -o -pl forge-gui-mobile -am test`): 412 tests, 0 failures (the reactor's two other
+  runs, 32 and 44, also 0), Maven exit 0. Not run: a real touch on Android (the exact timing is hard to reproduce by
+  hand) and no agent game.
+- **Files:** `forge-gui-mobile/src/forge/card/CardZoom.java`, `forge-gui-mobile/test/forge/card/
+  CardZoomClosedInputTest.java`, `CORE_ENGINE_CHANGES.md`.
+
 ## Round 1134: finished research rebuilds the reward pool once per day tick, not once per set (2026-12-10)
 
 logs-1210 P3-66 (`C:\CLAUDE\PROJECTS\TFR1\notes\logs-1210.md`), the user approved the fix in code. gnomedoom

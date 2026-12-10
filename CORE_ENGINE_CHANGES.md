@@ -35,6 +35,17 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1135 - a swipe that ends after the card zoom closed no longer throws (logs-1210 P3-65)
+- `forge-gui-mobile/src/forge/card/CardZoom.java` (STOCK, first TFR edit): `tap` and `fling` start with
+  `if (closing || !isVisible()) return true;` (stock had `if (closing)`), and `incrementCard` returns when `items` or
+  `cardViewsToClearObject` is null. Why: `Forge.MainInputProcessor` sends a gesture to the listeners collected at
+  touch-down, so a zoom that closed while the finger was down still got the fling after `finishHide` had set
+  `cardViewsToClearObject` to null, and `getCardView` threw a `NullPointerException` (the bug-report dialog on Android
+  1.32). Upstream has the same code (identical at `909943efef7`, no later commit on master `ebd5c068f1f`, 2026-12-10).
+  **A candidate to offer upstream** (the user's call). **On a merge:** if upstream reworks the zoom's input or guards
+  it its own way, take theirs and drop these lines; `CardZoomClosedInputTest` failing is the signal the guard was lost.
+- TFR files: `forge-gui-mobile/test/forge/card/CardZoomClosedInputTest.java`.
+
 ### Round 1134 - finished research rebuilds the reward pool once per call (logs-1210 P3-66)
 - `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, already TFR-edited): TFR's own
   `checkResearchCompletion` now calls the new static `completeFinishedResearch` (the loop), the new

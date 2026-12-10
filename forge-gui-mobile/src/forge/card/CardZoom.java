@@ -470,6 +470,7 @@ public class CardZoom extends FOverlay {
     }
 
     private static void incrementCard(int dir) {
+        if (items == null || cardViewsToClearObject == null) return; // TFR round 1135: closed (finishHide)
         if (dir > 0) {
             if (currentIndex == items.size() - 1) {
                 if (isAdvBack)
@@ -834,7 +835,7 @@ public class CardZoom extends FOverlay {
 
     @Override
     public boolean tap(float x, float y, int count) {
-        if (closing) return true;
+        if (closing || !isVisible()) return true; // TFR round 1135: a gesture that ends after the zoom closed
         if (btnHit[BTN_ROTATE].contains(x, y)) {
             toggleRotate();
             return true;
@@ -925,7 +926,7 @@ public class CardZoom extends FOverlay {
 
     @Override
     public boolean fling(float velocityX, float velocityY) {
-        if (closing) return true;
+        if (closing || !isVisible()) return true; // TFR round 1135: a gesture that ends after the zoom closed
         if (Math.abs(velocityX) > Math.abs(velocityY)) {
             if (fanActive) {
                 int dir = velocityX > 0 ? -1 : 1;
