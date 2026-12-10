@@ -368,9 +368,7 @@ public class TileMapScene extends HudScene {
     }
 
     public PointOfInterestChanges getPointOfInterestChanges(String targetMap) {
-        if (rootPoint.getID().endsWith(targetMap))
-            return getPointOfInterestChanges();
-        return WorldSave.getCurrentSave().getPointOfInterestChanges(rootPoint.getID() + targetMap);
+        return WorldSave.getCurrentSave().getPointOfInterestChanges(PointOfInterestChanges.changesKey(rootPoint.getID(), targetMap));
     }
 
     /** Round 331: the saved-changes key of the level the player is on - the place's own id for its first map, the
@@ -391,6 +389,7 @@ public class TileMapScene extends HudScene {
 
     public void loadNext(String targetMap, int entryTargetObject) {
         MapStage.getInstance().recordLevelLedger(); // round 443: the level being left, for PlaceLevels' whole-place clear
+        MapStage.getInstance().recordFloorProgress();
         nextMap = targetMap;
         nextSpawnPoint = entryTargetObject;
     }

@@ -116,8 +116,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     private final Matrix4 faceMatrix = new Matrix4(), faceWas = new Matrix4();
     int artIndex = 1;
     String imageKey = "";
-    public int renderedCount = 0; //Counter for cards that require rendering a preview.
     RewardImage toolTipImage;
+    // Engine merge 12.09: upstream bb40e3f85b7's ownedBuffers is round 920's list (below).
     RewardImage alternateToolTipImage;
     String description = "";
     private boolean shouldDisplayText = false;
@@ -201,6 +201,31 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             buffersMade++;
         }
         return buffer;
+    }
+
+    // Engine merge 12.09 (upstream bb40e3f85b7, the same leak round 920 fixed): upstream's name for a new owned buffer.
+    private FrameBuffer obtainBuffer(int w, int h, boolean isCard) {
+        return newOwnedBuffer(w, h, isCard);
+    }
+
+    /** Upstream bb40e3f85b7: disposes the buffer that texture is the color texture of, when a tile is drawn again, instead of
+     *  keeping it until dispose(). A texture of no buffer of ours is only disposed if asked to. */
+    private void releaseBuffer(Texture texture, boolean disposeIfNotOwned) {
+        if (texture == null) {
+            return;
+        }
+        for (int i = ownedBuffers.size() - 1; i >= 0; i--) {
+            FrameBuffer buffer = ownedBuffers.get(i);
+            if (buffer.getColorBufferTexture() == texture) {
+                ownedBuffers.remove(i);
+                Forge.safeDispose(buffer);
+                buffersFreed++;
+                return;
+            }
+        }
+        if (disposeIfNotOwned) {
+            texture.dispose();
+        }
     }
 
     @Override
@@ -950,15 +975,16 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     }
 
     private Texture renderPlaceholderUnguarded(PaperCard card, boolean alternate, boolean displayArt) {
-        if (renderedCount < 1) {
-            renderedCount++;
-            //The first time we find a card that has no art, render one out of view to fully initialize CardImageRenderer.
-            Forge.getGraphics().begin(preview_w, preview_h);
-            try {
-                CardImageRenderer.drawCardImage(Forge.getGraphics(), CardView.getCardForUi(reward.getCard()), false, -(preview_w + 20), 0, preview_w, preview_h, CardRenderer.CardStackPosition.Top, Forge.allowCardBG, false, false, true, displayArt, true);
-            } finally {
-                Forge.getGraphics().end(); // round 907, as in processSprite
-            }
+        // Engine merge 12.09 (upstream 942a93f8a2d): the out-of-view warm-up runs for every render, not once per actor.
+        //CardImageRenderer draws a card's frame into a buffer of its own the first time that card is drawn with these
+        //settings, and ending that buffer binds the screen, not ours. Drawn for the first time inside our buffer the card
+        //would go to the screen and our texture would stay black, so draw it once out of view first to fill that cache.
+        //Every face and text mode needs its own pass: the same card without art or on its back side is cached apart.
+        Forge.getGraphics().begin(preview_w, preview_h);
+        try {
+            CardImageRenderer.drawCardImage(Forge.getGraphics(), CardView.getCardForUi(card), alternate, -(preview_w + 20), 0, preview_w, preview_h, CardRenderer.CardStackPosition.Top, Forge.allowCardBG, false, false, true, displayArt, false);
+        } finally {
+            Forge.getGraphics().end();
         }
         FrameBuffer frameBuffer = newOwnedBuffer(preview_w, preview_h, true);
         // safety check: escape gracefully if the context is uninitialized
@@ -977,7 +1003,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             drawing = true;
             Forge.getGraphics().setProjectionMatrix(m);
             Forge.getGraphics().startClip();
-            CardImageRenderer.drawCardImage(Forge.getGraphics(), CardView.getCardForUi(card), alternate, 0, 0, preview_w, preview_h, CardRenderer.CardStackPosition.Top, Forge.allowCardBG, false, false, true, displayArt, true);
+            CardImageRenderer.drawCardImage(Forge.getGraphics(), CardView.getCardForUi(card), alternate, 0, 0, preview_w, preview_h, CardRenderer.CardStackPosition.Top, Forge.allowCardBG, false, false, true, displayArt, false); // upstream 942a93f8a2d
             Forge.getGraphics().endClip();
         } finally {
             if (drawing)
@@ -1056,6 +1082,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 Forge.getGraphics().end();
             frameBuffer.end();
         }
+        releaseBuffer(image, false); // upstream bb40e3f85b7: the tile is drawn again, its old buffer is not needed
         image = frameBuffer.getColorBufferTexture();
         image.bind();
         faceText = faceTextOver ? itemText : null;
@@ -1120,7 +1147,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         Sprite back = Config.instance().getItemSprite("CardBack");
         processDeckBox(back);
         if (generatedTooltip != null) {
-            generatedTooltip.dispose();
+            releaseBuffer(generatedTooltip, true);
             generatedTooltip = null;
         }
         setItemTooltips(null, back, false);
@@ -1137,7 +1164,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
         int pw = 192;
         int ph = 256;
-        FrameBuffer frameBuffer = Forge.getAssets().getItemFrameBuffer(pw, ph, false);
+        FrameBuffer frameBuffer = obtainBuffer(pw, ph, false);
         if (frameBuffer == null) {
             return;
         }
@@ -1156,6 +1183,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         Forge.getGraphics().endClip();
         Forge.getGraphics().end();
         frameBuffer.end();
+        releaseBuffer(image, false); //the tile is drawn again, the buffer of the old one is not needed any more
         image = frameBuffer.getColorBufferTexture();
         image.bind();
     }
@@ -1205,7 +1233,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         if (loaded && Reward.Type.CardPack.equals(reward.getType())) {
             // Let the engine dispose of the old texture pointer handle safely first
             if (generatedTooltip != null) {
-                generatedTooltip.dispose();
+                releaseBuffer(generatedTooltip, true);
                 generatedTooltip = null;
             }
         }

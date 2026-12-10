@@ -35,6 +35,46 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1133 - the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT)
+- Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`. The next merge starts after `909943efef7`
+  (upstream's next commit, `c900f0df1aa` #13251, is not in the daily).
+- `forge-gui-mobile/src/forge/adventure/scene/MapViewScene.java` (STOCK, TFR-reworked): upstream #13240, #13244, #13253
+  and #13260 ported onto TFR's map. `drawPins()` (TFR) rebuilds the quest pins (upstream's per-active-stage targets),
+  the navigation-target marker, cleared pins (only when the plane's atlas has a `Cleared` sprite,
+  `clearedMarksShown()`) and bookmark badges, then `layoutPins()`; upstream's `drawBookmarks()` and
+  `drawQuestMarkers()` call it. `poiAt` skips a place whose centre tile is unexplored (fog gate). `peekChanges(poi)`
+  replaces upstream's three peek calls (TFR's peek returns null). `enter()` keeps TFR's `refreshMap()`; upstream's grey
+  cleared markers are not drawn. Merge note: upstream's map code lands in these methods; keep TFR's pins and fog gate.
+- `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK): upstream #13225's removal of the classic
+  duplicate rows NOT taken (TFR hides General Settings on its plane, round 1049); the file is TFR's as before. Merge
+  note: the next merge sees the same removal as a conflict again; keep the rows while `isClassicLocked` hides the
+  classic settings.
+- `forge-gui-mobile/src/forge/adventure/scene/QuestLogScene.java` (STOCK): upstream's clickable `stageRow` takes
+  `(quest, stage, target, marked, width)` and shows TFR's stage text (rounds 240, 749, 893).
+- `forge-gui-mobile/src/forge/adventure/world/World.java` (STOCK, TFR-edited): upstream's `rebuildBiomeImage()` runs
+  TFR's `refreshWorldMapMarkers()`; `getBiomeImagePng()` clears its cache first, because TFR repaints `biomeImage` in
+  place; upstream's `drawTerrainMiniMap` not taken; one `getSeed()`.
+- `forge-gui-mobile/src/forge/adventure/world/WorldSave.java` (STOCK): `autoSave()` calls upstream's
+  `createAutoSavePreview()` before TFR's Iron-man slot line; TFR's `peekPointOfInterestChanges` (returns null) kept beside
+  upstream's `isPointOfInterestCleared`.
+- `forge-gui-mobile/src/forge/adventure/stage/MapStage.java` (STOCK): TFR's eager shops and `getShopSeed` kept
+  (upstream's `initShopSeed` not used); `exitDungeon` calls upstream's `recordFloorProgress()` after TFR's
+  `recordLevelLedger()`. `scene/TileMapScene.loadNext` likewise.
+- `forge-gui-mobile/src/forge/adventure/stage/WorldStage.java` (STOCK): `loadPOI` calls upstream's
+  `clearReachedDestination(poi)`.
+- `forge-gui-mobile/src/forge/adventure/stage/MapSprite.java` (STOCK): upstream's cleared tick at TFR's `markerLeft()`,
+  tinted with `markerTint`, before TFR's magnifier.
+- `forge-gui-mobile/src/forge/adventure/util/RewardActor.java` (STOCK): round 920's `ownedBuffers` kept; upstream's
+  `obtainBuffer` / `releaseBuffer` adapted to it; upstream's per-render warm-up and `useEditionLabel` false taken.
+- `forge-gui-mobile/src/forge/adventure/util/MapDialog.java` (STOCK): one `removesSelf()`, TFR's round 1101 rule.
+- `forge-gui-mobile/src/forge/assets/FSkinFont.java` (STOCK): upstream's styled draws inside round 995's
+  `GlyphPoolGuard` catches.
+- `forge-gui-mobile/src/forge/adventure/scene/PlayerStatisticScene.java` (STOCK): upstream #13184's buffer dispose in
+  TFR's `addAchievementRow`.
+- Combined: `PointOfInterestChanges`, `GameHUD`, `RewardData` (ours).
+- `forge-gui/res/adventure/The Forsaken Realms/ui/map.json`, `map_portrait.json`: upstream's `search` button.
+- `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-12.09`.
+
 ### Round 1129 - a named reward pays a substitute for a banned card (gnomedoom's Discord screenshot, 2026-12-05)
 - `forge-gui-mobile/src/forge/adventure/data/RewardData.java` (STOCK, already TFR-edited): `namedCardOrSubstitute`
   takes `isForEnemy` and first asks the new static `namedBanVerdict(name, isForEnemy, banned)`; a SUBSTITUTE goes to
@@ -6460,6 +6500,14 @@ from the plane's `config tables/settings.json`).
   0.25 -> 0.12.
 
 ## Upstream merge log
+
+- **2026-12-10 - merged upstream `master` @ `909943efef7` (Forge 2.0.17-SNAPSHOT, 12.09 daily; 80 first-parent commits
+  since `b6f011636d5`; round 1133).** Fifteen text conflicts and three silent ones - see "Round 1133" above and
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`. Base install `E:\GAMES\Forge_2`: `build.txt` `2026-12-09
+  18:16:59`, `CHANGES.txt` headed by #13282 (`909943efef7`; the install holds its `rogue_commander_banlist.txt`,
+  `RogueCustomDeckGenerator$CommanderInfo` and `getManaGroup`, which its parent lacks). The next upstream commit,
+  `c900f0df1aa` (#13251), is not in the install (its data files match `909943efef7`'s); the next merge starts after
+  `909943efef7`.
 
 - **2026-12-01 - merged upstream `master` @ `b6f011636d5` (Forge 2.0.17-SNAPSHOT, 12.01 daily; 35 first-parent commits
   since `6c75e33a404`; round 1121).** Two text conflicts, none from the compile - see "Round 1121" above and

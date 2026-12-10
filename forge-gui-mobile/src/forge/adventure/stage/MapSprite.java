@@ -1,6 +1,8 @@
 package forge.adventure.stage;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -16,7 +18,9 @@ import forge.adventure.world.World;
 import forge.adventure.world.WorldSave;
 import org.apache.commons.lang3.tuple.Pair;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Sprite actor that will render trees and rocks on the over world
@@ -27,8 +31,12 @@ public class MapSprite extends Actor {
     static public int SpriteLayer = 0;
     static private Sprite spriteStar = null;
     static private Sprite spriteMagnifier = null;
+    static private Sprite spriteCleared = null;
+    static private final Map<TextureRegion, Integer> leftEdges = new HashMap<>();
     TextureRegion texture;
     boolean isCaveDungeon, isOldorVisited, isBookmarked;
+    // Looked up on every draw: leaving a floor, a quest reset or a new game can change or replace the changes object
+    private String poiId;
     public MapSprite(Vector2 pos, TextureRegion sprite, PointOfInterest point) {
         // Lazy-initialize shared indicators exactly once
         if (spriteStar == null) {
@@ -37,9 +45,13 @@ public class MapSprite extends Actor {
         if (spriteMagnifier == null) {
             spriteMagnifier = Config.instance().getItemSprite("Magnifier");
         }
+        if (spriteCleared == null) {
+            spriteCleared = Config.instance().getItemSprite("Cleared");
+        }
 
         if (point != null) {
-            PointOfInterestChanges changes = WorldSave.getCurrentSave().getPointOfInterestChanges(point.getID());
+            poiId = point.getID();
+            PointOfInterestChanges changes = WorldSave.getCurrentSave().getPointOfInterestChanges(poiId);
             setBookmarked(changes.isBookmarked(), point);
             String poiType = point.getData().type;
             isCaveDungeon = "cave".equalsIgnoreCase(poiType) || "dungeon".equalsIgnoreCase(poiType)
@@ -64,6 +76,27 @@ public class MapSprite extends Actor {
         setPosition(pos.x, pos.y);
         setHeight(texture.getRegionHeight());
         setWidth(texture.getRegionWidth());
+    }
+
+    /** Transparent columns at the left of a region; mage towers have nine, most buildings none. */
+    private static int leftEdge(TextureRegion region) {
+        return leftEdges.computeIfAbsent(region, r -> {
+            TextureData data = r.getTexture().getTextureData();
+            if (!data.isPrepared())
+                data.prepare();
+            Pixmap pixmap = data.consumePixmap();
+            int edge = 0;
+            columns:
+            for (; edge < r.getRegionWidth(); edge++) {
+                for (int y = 0; y < r.getRegionHeight(); y++) {
+                    if ((pixmap.getPixel(r.getRegionX() + edge, r.getRegionY() + y) & 0xff) != 0)
+                        break columns;
+                }
+            }
+            if (data.disposePixmap())
+                pixmap.dispose();
+            return edge;
+        });
     }
 
     public void checkOut() {
@@ -255,7 +288,15 @@ public class MapSprite extends Actor {
         // full-bright on remembered ground. They take the batch's color (the haze while the icon is hazed), then go
         // back to white: Config.getItemSprite() hands out ONE cached Sprite per name, shared with every other user.
         Color markerTint = batch.getColor();
-        if (isCaveDungeon && !isOldorVisited && spriteMagnifier != null) {
+        // Engine merge 12.09 (upstream #13240): a cleared place's tick takes the magnifier's spot, at TFR's own marker edge
+        // (round 594's markerLeft, not upstream's leftEdge) and with the same haze tint. Inert on a plane whose items atlas
+        // has no Cleared cell (TFR's plane today).
+        if (poiId != null && spriteCleared != null && WorldSave.getCurrentSave().getPointOfInterestChanges(poiId).isCleared()) {
+            spriteCleared.setPosition(x + markerLeft() - 7, y + 2);
+            spriteCleared.setColor(markerTint.r, markerTint.g, markerTint.b, 1f);
+            spriteCleared.draw(batch, parentAlpha);
+            spriteCleared.setColor(Color.WHITE);
+        } else if (isCaveDungeon && !isOldorVisited && spriteMagnifier != null) {
             spriteMagnifier.setScale(0.7f, 0.7f);
             spriteMagnifier.setPosition(x + markerLeft() - 7, y + 2);
             spriteMagnifier.setColor(markerTint.r, markerTint.g, markerTint.b, 1f);

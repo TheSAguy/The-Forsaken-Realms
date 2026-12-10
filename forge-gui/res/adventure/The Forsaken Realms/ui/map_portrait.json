@@ -83,6 +83,16 @@
     },
     {
       "type": "TextButton",
+      "name": "search",
+      "text": "[%80]tr(lblSearch)",
+      "binding": "Search",
+      "width": 60,
+      "height": 20,
+      "x": 105,
+      "y": 5
+    },
+    {
+      "type": "TextButton",
       "name": "zoomIn",
       "text": "[%80]+",
       "width": 20,

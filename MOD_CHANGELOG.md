@@ -14264,6 +14264,67 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1133: the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT) (2026-12-10)
+
+The user: "Please update to the official Forge: E:\GAMES\Forge_2". 80 first-parent commits, 318 files (227 `.java`)
+since round 1121's `b6f011636d5` (Duel Commander #12090 to #13282). Merged on the branch `engine-merge-1133` in the
+worktree `C:\CLAUDE\PROJECTS\TFR1\repo-merge-1133`. Conflicts, impact, tests, AI checks and the agent check:
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`.
+
+- **Matched**: BASE_INSTALL's `build.txt` is 2026-12-09 18:16:59 and its `CHANGES.txt` is headed by #13282
+  (`909943efef7`). The install holds `909943efef7`'s `rogue_commander_banlist.txt` (its parent's differs),
+  `RogueCustomDeckGenerator$CommanderInfo` and `RoguePlaneboundDeckGenerator.getManaGroup` (absent from the parent) and
+  its `en-US.properties`. The next upstream commit, `c900f0df1aa` (#13251), is not in the install: its three changed
+  data files (two `quests.json`, `plains_town_tribal.tmx`) match `909943efef7` there. The next merge starts after
+  `909943efef7`.
+- **`engineBuildVersion` `2.0.17-SNAPSHOT-12.09`**, so the once-per-version backup runs once.
+- **Conflicts (15 files, 10 real)**, each with its impact in the notes:
+  - `MapViewScene` (the big one): upstream's map features (#13240 cleared marks, #13244 tooltips and notes, #13253
+    navigate to a place, #13260 search) were ported onto TFR's own map. TFR keeps its pins, zoom layout, overlays,
+    attacks, player ring and `refreshMap`; quest and bookmark pins are built in one place, `drawPins()`, which also draws
+    upstream's bouncing navigation-target marker. A tooltip, a note, the star and track toggles and a click work only on
+    a place whose tile is explored (TFR's fog gate). Upstream's cleared marks and their grey-out are not drawn: TFR's
+    `items.atlas` has no `Cleared` cell. TFR's `ui/map.json` and `map_portrait.json` gain upstream's Search button
+    (F or the Y button).
+  - `SettingsScene`: upstream #13225 removed about 20 Settings rows that duplicate classic settings (video and display
+    mode, volumes, overlays, card animation, Undo and more). Not taken: on TFR's plane the General Settings button is
+    hidden (round 1049), so those rows are the only way to reach them. TFR's file stays as it was.
+  - `QuestLogScene`: upstream's stage rows are clickable (navigate to the stage's objective); TFR's stage text (round
+    240's progress, round 749's unfilled-token check, round 893's prologue hint) moved into them.
+  - `World`: TFR's minimap drawing kept. Upstream's PNG cache of the minimap (71f1d262212) re-encodes on every save,
+    because TFR repaints `biomeImage` in place and a cached PNG would save a stale map. The console's "rebuild minimap"
+    (#13231) runs TFR's own re-bake. One duplicate `getSeed()` (TFR round 296 and upstream #13214) removed.
+  - `WorldSave`: TFR's null-returning `peekPointOfInterestChanges` kept. Upstream's map-crop slot preview taken for
+    the auto save (a 256 px crop of the fogged minimap with a red player square; manual saves keep the screenshot).
+  - `MapStage`: TFR's eager shops and saved shop seeds kept (they already keep town shop types stable, which is what
+    #13214 fixes upstream); upstream's floor progress (#13240) added to `exitDungeon` and `TileMapScene.loadNext`.
+  - `RewardActor`: round 920's owned-buffer list kept, upstream's buffer release (bb40e3f85b7) adapted to it, and the
+    black tooltip render fix (942a93f8a2d) taken.
+  - `FSkinFont`: upstream's styled fonts (#13137, #13202) with round 995's `GlyphPoolGuard` around them.
+  - `PlayerStatisticScene`: upstream's achievements fix (#13184) taken, its buffer dispose moved into TFR's row code.
+  - `MapSprite`: upstream's cleared tick placed at TFR's marker edge, tinted with TFR's haze; inert on TFR's plane.
+  - Combined (import or field noise): `PointOfInterestChanges`, `TileMapScene`, `WorldStage`, `GameHUD`, `RewardData`
+    (upstream's `resolveNamedCard` alias fix #13216 is in a method TFR does not call; round 1129's
+    `namedCardOrSubstitute` is untouched).
+- **Silent conflicts the compile and a read found**: `MapDialog.removesSelf()` existed on both sides (TFR's round 1101
+  rule kept, upstream's copy removed); `World.getSeed()` twice; the minimap PNG cache above.
+- **Checked against TFR's code**: round 1127's guard in `Player.mapEffectCard` is the only one (upstream did not touch
+  it; issue #13092 is still open). Rounds 1120 and 1129: upstream did not touch `CardUtil`; `CardDb` only gained
+  `getPreferredArt` (#13175); `RewardData`'s change is the unused method above. A line-survival scan of the 55 files both
+  sides changed found 22,038 TFR lines; the 19 missing are the moves and replacements above. Every save-bound class
+  keeps its `serialVersionUID`; the new save keys (`navigationTarget`, a place's `floorsCleared`, `note`, `talkedTo`)
+  read as empty in an old save.
+- **Upstream now running on TFR's plane**: map tooltips, notes, star, track and search; navigate to any place or
+  objective (the HUD arrow points there; a new save key); the Map button inside towns and dungeons ("Zoom" is now
+  "Map"); clickable quest-log stages; the auto save's map-crop preview; the duel menu's "Repeat Actions" macros
+  (#13234, #13267); the achievements fix; reward render fixes; font styles and font1/font2 glyphs; AI fixes (Flat Monte
+  Carlo #13232, Aristocrats #13070, Devour #13071, untap-all #13228, unblockable #13256, Equip and aggression #13250,
+  plays and plans #13205, #13195, #13272); rules (a negative maximum hand size discards the hand #13209, auto mana
+  payment keeps colors #13174, blanket-effect slowdown #12520, Scroll Rack, Grist, Tresserhorn's Lord, hideaway lands).
+- **Inert on TFR's plane**: cleared marks; Duel Commander (#12090) and Rogue Commander's content; the desktop font
+  selection (classic settings); upstream's lazy shop seed; `drawTerrainMiniMap` (not taken); the async auto save's
+  preview (TFR saves synchronously, round 769).
+
 ## Round 1129: a reward that names a banned card pays a substitute; shops and a chosen reward keep it (2026-12-06)
 
 gnomedoom's Discord screenshot, 2026-12-05 (desktop 1.32): "how did I win Gaea's Cradle?" - a PRM Cradle from

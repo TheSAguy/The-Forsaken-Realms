@@ -381,6 +381,10 @@ public class AdventureQuestStage implements Serializable {
         this.territoryMageColor = other.territoryMageColor;
     }
 
+    /** Compares by ID, because a loaded save holds its own copies of the quest's POIs. */
+    public boolean hasValidPOI(PointOfInterest poi) {
+        return poi != null && getValidPOIs().stream().anyMatch(valid -> valid.getID().equals(poi.getID()));
+    }
 
     public List<PointOfInterest> getValidPOIs() {
         if (worldMapOK)

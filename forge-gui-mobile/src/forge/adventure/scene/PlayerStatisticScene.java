@@ -258,6 +258,7 @@ public class PlayerStatisticScene extends UIScene {
         super.enter();
         GameHUD.getInstance().updateBGM();
         achievementContainer.clear();
+        achievements = FModel.getAchievements(GameType.Adventure); //always use the current collection
         recentlyEarned(); // round 727
         // Round 717: TFR's own achievements first, under their own heading, then Forge's duel ones.
         if (forge.adventure.util.TfrAchievements.isEnabled()) {
@@ -501,6 +502,7 @@ public class PlayerStatisticScene extends UIScene {
     }
 
     private void addAchievementRow(Achievement a) {
+        ((FBufferedImage) a.getImage()).dispose(); // engine merge 12.09 (upstream #13184): free the old buffer, rebuilt below
         a.updateTrophyImage();
         float alpha = a.isActive() ? 1f : 0.25f;
         if (((FBufferedImage) a.getImage()).getTexture() != null) {
@@ -552,7 +554,9 @@ public class PlayerStatisticScene extends UIScene {
     @Override
     public boolean back(){
         Adventure.getInstance().renderTransitionScreen = true;
-        Forge.switchScene(lastGameScene==null?GameScene.instance():lastGameScene);
+        Scene target = lastGameScene == null ? GameScene.instance() : lastGameScene;
+        if (!Forge.switchBackTo(target))
+            Forge.switchScene(target);
         return true;
     }
 

@@ -26,6 +26,7 @@ import forge.Forge;
 import forge.adventure.data.AdventureQuestData;
 import forge.adventure.data.AdventureQuestStage;
 import forge.adventure.character.EnemySprite;
+import forge.adventure.pointofintrest.PointOfInterest;
 import forge.adventure.stage.MapStage;
 import forge.adventure.stage.WorldStage;
 import forge.adventure.util.AdventureQuestController;
@@ -43,9 +44,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 public class QuestLogScene extends UIScene {
-    private static final String INK = "[#1f1b16]";
-    private static final String INK_SOFT = "[#5d5244]";
-    private static final String TRACKED = "[#12808f]";
+    static final String INK = "[#1f1b16]";
+    static final String INK_SOFT = "[#5d5244]";
+    static final String TRACKED = "[#12808f]";
     private static final Color INK_SOFT_COLOR = new Color(0.36f, 0.32f, 0.27f, 1);
     private static final String DONE = "[#3b8a33]";
     private static final Color DONE_COLOR = new Color(0.23f, 0.54f, 0.2f, 1);
@@ -60,6 +61,8 @@ public class QuestLogScene extends UIScene {
     private final Chevron completedChevron = new Chevron(INK_SOFT_COLOR, false);
     private final Button.ButtonStyle rowStyle = new Button.ButtonStyle(), selectedRowStyle = new Button.ButtonStyle();
     private final List<Button> rows = new ArrayList<>();
+    private final List<Button> stageRows = new ArrayList<>();
+    private final Button.ButtonStyle stageRowStyle = new Button.ButtonStyle();
     private final Font nameFont = new Font(Controls.getTextraFont()).adjustLineHeight(0.75f);
     private final Map<AdventureQuestData, NewTag> newTags = new HashMap<>();
     private List<AdventureQuestData> finished = new ArrayList<>();
@@ -85,6 +88,8 @@ public class QuestLogScene extends UIScene {
         rowStyle.focused = shade(0.08f);
         selectedRowStyle.up = shade(0.14f);
         selectedRowStyle.focused = shade(0.22f);
+        stageRowStyle.over = shade(0.14f);
+        stageRowStyle.focused = shade(0.14f);
 
         listScroll = scrollPane(listTable);
         root.add(listScroll).expand().fill().top();
@@ -151,6 +156,11 @@ public class QuestLogScene extends UIScene {
         if (lastGameScene != null)
             object.lastGameScene=lastGameScene;
         return object;
+    }
+
+    QuestLogScene showQuest(AdventureQuestData quest) {
+        selected = quest;
+        return this;
     }
 
     @Override
@@ -360,6 +370,7 @@ public class QuestLogScene extends UIScene {
             addToSelectable(trackButton);
             return;
         }
+        stageRows.forEach(this::addToSelectable);
         if (!selected.getCompletedStages().isEmpty())
             addToSelectable(completedLink);
         addToSelectable(trackButton);
@@ -370,6 +381,7 @@ public class QuestLogScene extends UIScene {
     private void fillDetails(AdventureQuestData quest) {
         float width = detailRoot.getWidth() - 4;
         completedLink.clearActions();
+        stageRows.clear();
         detailTable.clear();
         detailTable.top().left();
         detailTable.defaults().left().padBottom(3);
@@ -401,22 +413,14 @@ public class QuestLogScene extends UIScene {
             detailTable.add(fold(line, false, 2.5f)).width(width);
             detailTable.row();
         }
+        PointOfInterest destination = quest.isTracked ? WorldStage.getInstance().getNavigationPOI() : null;
         for (AdventureQuestStage stage : quest.getActiveStages()) {
-            detailTable.add(label(INK + "☐ " + stage.name + stage.getProgressText(), width)).width(width); // TFR round 240: " (2/5)"
+            PointOfInterest target = stage.getTargetPOI();
+            // An inactive POI is not on the map yet
+            boolean trackable = target != null && target.getActive();
+            boolean marked = stage.hasValidPOI(destination);
+            detailTable.add(stageRow(quest, stage, trackable ? target : null, marked, width)).width(width);
             detailTable.row();
-            if (!stage.description.isEmpty()) {
-                quest.logUnfilledTokens("the Quest Log", stage.description); // TFR round 749
-                detailTable.add(label("[%90]" + INK_SOFT + stage.description, width - 12)).width(width - 12).padLeft(12);
-                detailTable.row();
-            }
-            // TFR round 893 (the user: "that info is not on this card"): the where-to-look hint, shown once as the
-            // stage's prologue, stays here while the stage is active. The saved prologue already has its tokens filled.
-            if (stage.prologue != null && stage.prologue.text != null && !stage.prologue.text.isEmpty()
-                    && AdventureQuestController.instance().stageHintOnCard(quest.getID(), stage.id)) {
-                quest.logUnfilledTokens("the Quest Log", stage.prologue.text);
-                detailTable.add(label("[%90]" + INK_SOFT + stage.prologue.text, width - 12)).width(width - 12).padLeft(12);
-                detailTable.row();
-            }
         }
         List<AdventureQuestStage> completed = quest.getCompletedStages();
         if (!completed.isEmpty()) {
@@ -441,6 +445,63 @@ public class QuestLogScene extends UIScene {
         trackButton.setVisible(true);
         abandonButton.setVisible(!quest.storyQuest);
         markSeen(quest);
+    }
+
+    // The marker takes the place of the box on the objective the arrow points to, and previews on the one under the cursor
+    // Engine merge 12.09: upstream #13253's stage row carries TFR's progress count (round 240), the unfilled-token log
+    // (round 749) and the where-to-look hint (round 893) that the old stage lines had.
+    private Button stageRow(AdventureQuestData quest, AdventureQuestStage stage, PointOfInterest target, boolean marked, float width) {
+        TextraLabel box = Controls.newTextraLabel(INK + "☐ ");
+        TextraLabel marker = Controls.newTextraLabel("[%80][+GPS]");
+        if (!marked)
+            marker.getColor().a = 0.45f;
+        Button row = new Button(target == null ? new Button.ButtonStyle() : stageRowStyle) {
+            @Override
+            public void act(float delta) {
+                super.act(delta);
+                marker.setVisible(marked || target != null && (isOver() || hasKeyboardFocus()));
+                box.setVisible(!marker.isVisible());
+            }
+        };
+        float boxWidth = box.getPrefWidth();
+        float nameWidth = width - boxWidth;
+        row.stack(box, marker).width(boxWidth).top().left();
+        row.add(label(INK + stage.name + stage.getProgressText(), nameWidth)).width(nameWidth).top().left(); // TFR round 240: " (2/5)"
+        if (!stage.description.isEmpty()) {
+            quest.logUnfilledTokens("the Quest Log", stage.description); // TFR round 749
+            row.row();
+            row.add();
+            row.add(label("[%90]" + INK_SOFT + stage.description, nameWidth)).width(nameWidth).left();
+        }
+        // TFR round 893 (the user: "that info is not on this card"): the where-to-look hint, shown once as the stage's
+        // prologue, stays here while the stage is active. The saved prologue already has its tokens filled.
+        if (stage.prologue != null && stage.prologue.text != null && !stage.prologue.text.isEmpty()
+                && AdventureQuestController.instance().stageHintOnCard(quest.getID(), stage.id)) {
+            quest.logUnfilledTokens("the Quest Log", stage.prologue.text);
+            row.row();
+            row.add();
+            row.add(label("[%90]" + INK_SOFT + stage.prologue.text, nameWidth)).width(nameWidth).left();
+        }
+        if (target == null)
+            return row;
+        row.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (marked)
+                    return;
+                AdventureQuestController.trackQuest(selected);
+                Current.player().setNavigationTarget(target);
+                int focusedRow = row.hasKeyboardFocus() ? stageRows.indexOf(row) : -1;
+                float scrollY = detailScroll.getScrollY();
+                buildList();
+                detailScroll.setScrollY(scrollY);
+                // The rebuild replaces the rows, so keep a controller's place on the same objective
+                if (focusedRow >= 0)
+                    QuestLogScene.this.stage.setKeyboardFocus(stageRows.get(focusedRow));
+            }
+        });
+        stageRows.add(row);
+        return row;
     }
 
     private void setCompletedCount(int count) {
@@ -535,10 +596,7 @@ public class QuestLogScene extends UIScene {
     }
 
     private void toggleTracked(AdventureQuestData quest) {
-        quest.isTracked = !quest.isTracked;
-        if (quest.isTracked) {
-            AdventureQuestController.trackQuest(quest);
-        }
+        AdventureQuestController.trackQuest(quest.isTracked ? null : quest);
         float scrollY = detailScroll.getScrollY();
         buildList();
         detailScroll.setScrollY(scrollY);
@@ -562,7 +620,9 @@ public class QuestLogScene extends UIScene {
         disposeRaidMap(); // TFR round 865
         Adventure.getInstance().renderTransitionScreen = true;
         //Needed so long as quest log and stats are separate scenes that link to each other
-        Forge.switchScene(lastGameScene==null ? GameScene.instance() : lastGameScene);
+        Scene target = lastGameScene == null ? GameScene.instance() : lastGameScene;
+        if (!Forge.switchBackTo(target))
+            Forge.switchScene(target);
         return true;
     }
 

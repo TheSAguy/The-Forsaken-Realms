@@ -33,10 +33,12 @@ public class AdventureQuestController implements Serializable {
     private static final long serialVersionUID = 8650489637624890168L;
 
 
+    /** Tracks one quest, or none when null. The arrow then points to the quest's nearest objective. */
     public static void trackQuest(AdventureQuestData quest) {
         for (AdventureQuestData q: Current.player().getQuests()){
             q.isTracked = q.equals(quest);
         }
+        Current.player().setNavigationTarget(null);
     }
 
     /** Round 358: one quest's share of a spawn roll - the quest's name (for the log) and the creature picked from it. */

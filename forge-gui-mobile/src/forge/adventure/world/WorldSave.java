@@ -161,6 +161,11 @@ public class WorldSave {
     private static final String SAVE_OUT_OF_MEMORY = "The game ran out of memory.\nYour last save is safe, but nothing since it is saved.\nRestart the game soon.";
     private String saveFailure;
 
+    public boolean isPointOfInterestCleared(String id) {
+        PointOfInterestChanges changes = pointOfInterestChanges.get(id);
+        return changes != null && changes.isCleared();
+    }
+
     static public boolean load(int currentSlot) {
         forge.adventure.util.Ironman.awaitWrite("a load"); // TFR round 1114: never read a slot mid-write
         JSONStringLoader.clearCache();
@@ -734,7 +739,18 @@ public class WorldSave {
         return currentSave;
     }
 
+    private void createAutoSavePreview() {
+        try {
+            header.createMapPreview(world.getBiomeImage(),
+                    WorldStage.getInstance().getPlayerSprite().getX() / world.getWidthInPixels(),
+                    WorldStage.getInstance().getPlayerSprite().getY() / world.getHeightInPixels());
+        } catch (Exception e) {
+            e.printStackTrace(); // a preview problem must not stop the save
+        }
+    }
+
     public boolean autoSave() {
+        createAutoSavePreview(); // engine merge 12.09 (upstream 71f1d262212): the slot preview is a map crop
         int slot = forge.adventure.util.Ironman.autoSaveSlot(AUTO_SAVE_SLOT); // TFR round 1113: an Iron-man run's own slot
         return save(forge.adventure.util.Ironman.autoSaveName("auto save") + SaveLoadScene.instance().getSaveFileSuffix(), slot);
     }
@@ -894,6 +910,7 @@ public class WorldSave {
             // Capture all live game state on the calling thread. The world snapshot
             // copies the biome Pixmap and serializes the maps, but defers PNG encoding.
             header.name = text;
+            createAutoSavePreview();
             playerData = currentSave.player.save();
             capturedWorld = currentSave.world.snapshotForAsyncSave();
             worldStageData = WorldStage.getInstance().save();
