@@ -14326,6 +14326,18 @@ worktree `C:\CLAUDE\PROJECTS\TFR1\repo-merge-1133`. Conflicts, impact, tests, AI
 - **Inert on TFR's plane**: cleared marks; Duel Commander (#12090) and Rogue Commander's content; the desktop font
   selection (classic settings); upstream's lazy shop seed; `drawTerrainMiniMap` (not taken); the async auto save's
   preview (TFR saves synchronously, round 769).
+- **Tests** (full suite, `-Dmaven.test.failure.ignore=true`, Maven exit 0): forge-game 32, forge-gui 44,
+  forge-gui-mobile 404, forge-gui-desktop 3882 (13 skipped), 0 failures.
+- **AI checks**: `TfrAiPuzzleTest` 188 lines at off, lite and max, all `ok` (no RULES ON FAILS, RULES OFF FAILS or
+  RETIRE?; every TFR rule still live). The AI regression gate: **GATE PASS** (400 games each, no new exception kind, no
+  loop, hold streaks 44 vs 43; the stock `checkRemoveCounterCost` NPE on both builds; new on the merged build only one
+  `[TFR-LoopBreak]` for Long River's Pull and two veto kinds under their limits).
+- **Agent check** (a secret-free test copy `C:\CLAUDE\PROJECTS\TFR1\agent-r1133`, Excluded Sets `#Funny,#UniversesBeyond`,
+  two launches): start screen `v2.0.17-SNAPSHOT-12.09 | TFR v1.32 - 12.01`; the version backup and its notice once, on the
+  first launch only; Settings keeps Video Mode and Display Mode; the map's Search button; the Map button inside a town;
+  a Tolaria shop purchase; ten duels at 50x, seven won with every payout on its reward screen; a cave pickup; quest-log
+  stage rows that track a quest and set the HUD's [+GPS] Map; the auto save's map-crop preview; `errors=0` and no
+  exception in either log.
 
 ## Round 1129: a reward that names a banned card pays a substitute; shops and a chosen reward keep it (2026-12-06)
 
