@@ -72,6 +72,11 @@ md` already gets updated after every change.
 - `forge-gui-mobile/src/forge/adventure/scene/PlayerStatisticScene.java` (STOCK): upstream #13184's buffer dispose in
   TFR's `addAchievementRow`.
 - Combined: `PointOfInterestChanges`, `GameHUD`, `RewardData` (ours).
+- `forge-gui-mobile/test/forge/assets/FSkinFontStyleTest.java` (STOCK test, upstream #13137): upstream's test called
+  an earlier draft's API (`extraWidth(size, height)`, `accumulateYRange`, `shearVertices` without a start) and
+  upstream compiles no mobile tests; TFR's pom does (`<testSourceDirectory>test`), so the test failed to compile.
+  Its asserts now use the class as it shipped (`extraWidth(size, inkAbove, inkBelow)`, `accumulateInk`,
+  `shearVertices(vertices, start, count, baselineY, skew)`). Merge note: if upstream fixes its test, take theirs.
 - `forge-gui/res/adventure/The Forsaken Realms/ui/map.json`, `map_portrait.json`: upstream's `search` button.
 - `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-12.09`.
 

@@ -14307,7 +14307,9 @@ worktree `C:\CLAUDE\PROJECTS\TFR1\repo-merge-1133`. Conflicts, impact, tests, AI
     (upstream's `resolveNamedCard` alias fix #13216 is in a method TFR does not call; round 1129's
     `namedCardOrSubstitute` is untouched).
 - **Silent conflicts the compile and a read found**: `MapDialog.removesSelf()` existed on both sides (TFR's round 1101
-  rule kept, upstream's copy removed); `World.getSeed()` twice; the minimap PNG cache above.
+  rule kept, upstream's copy removed); `World.getSeed()` twice; the minimap PNG cache above; upstream's
+  `FSkinFontStyleTest` (#13137) called an earlier draft's API and only TFR's pom compiles mobile tests, so its asserts
+  were moved to the shipped API (the full suite's first run stopped there).
 - **Checked against TFR's code**: round 1127's guard in `Player.mapEffectCard` is the only one (upstream did not touch
   it; issue #13092 is still open). Rounds 1120 and 1129: upstream did not touch `CardUtil`; `CardDb` only gained
   `getPreferredArt` (#13175); `RewardData`'s change is the unused method above. A line-survival scan of the 55 files both

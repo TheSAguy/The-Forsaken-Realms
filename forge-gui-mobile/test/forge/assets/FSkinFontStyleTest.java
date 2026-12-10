@@ -1,9 +1,17 @@
 package forge.assets;
 
+import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
+import com.badlogic.gdx.graphics.g2d.BitmapFont.Glyph;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-/** The arithmetic behind the bold and italic styles of FSkinFont, which needs no GL context. */
+/**
+ * The arithmetic behind the bold and italic styles of FSkinFont, which needs no GL context.
+ * TFR engine merge 12.09 (round 1133): upstream's test (#13137) still called the API of an earlier draft
+ * (extraWidth(size, height), accumulateYRange, shearVertices without a start) and upstream compiles no mobile
+ * tests; TFR's pom does, so the asserts were moved to the class as it shipped (extraWidth with the ink above and
+ * below, accumulateInk, shearVertices(vertices, start, count, baselineY, skew)).
+ */
 public class FSkinFontStyleTest {
     private static final float EPS = 0.0001f;
 
@@ -36,49 +44,71 @@ public class FSkinFontStyleTest {
 
     @Test
     public void regularHasNoExtraWidth() {
-        Assert.assertEquals(FSkinFontStyle.REGULAR.extraWidth(20, 10), 0f, EPS);
+        Assert.assertEquals(FSkinFontStyle.REGULAR.extraWidth(20, 8, 2), 0f, EPS);
+    }
+
+    @Test
+    public void overhangsOnlyForItalic() {
+        Assert.assertEquals(FSkinFontStyle.ITALIC.leftOverhang(2), FSkinFontStyle.ITALIC_SKEW * 2, EPS);
+        Assert.assertEquals(FSkinFontStyle.ITALIC.rightOverhang(8), FSkinFontStyle.ITALIC_SKEW * 8, EPS);
+        Assert.assertEquals(FSkinFontStyle.ITALIC.leftOverhang(-3), 0f, EPS);
+        Assert.assertEquals(FSkinFontStyle.BOLD.leftOverhang(2), 0f, EPS);
+        Assert.assertEquals(FSkinFontStyle.BOLD.rightOverhang(8), 0f, EPS);
     }
 
     @Test
     public void extraWidthAddsBoldAndItalic() {
         final float bold = FSkinFontStyle.boldOffset(20);
-        final float italic = FSkinFontStyle.ITALIC_SKEW * 10 / 2;
-        Assert.assertEquals(FSkinFontStyle.BOLD.extraWidth(20, 10), bold, EPS);
-        Assert.assertEquals(FSkinFontStyle.ITALIC.extraWidth(20, 10), italic, EPS);
-        Assert.assertEquals(FSkinFontStyle.BOLD_ITALIC.extraWidth(20, 10), bold + italic, EPS);
+        final float italic = FSkinFontStyle.ITALIC_SKEW * (8 + 2);
+        Assert.assertEquals(FSkinFontStyle.BOLD.extraWidth(20, 8, 2), bold, EPS);
+        Assert.assertEquals(FSkinFontStyle.ITALIC.extraWidth(20, 8, 2), italic, EPS);
+        Assert.assertEquals(FSkinFontStyle.BOLD_ITALIC.extraWidth(20, 8, 2), bold + italic, EPS);
+    }
+
+    private static BitmapFontData fontData(final boolean flipped) {
+        //one visible glyph 12 high whose ink reaches 10 above the baseline and 2 below it, and a blank space
+        final BitmapFontData data = new BitmapFontData();
+        data.ascent = 0;
+        data.capHeight = 10;
+        data.scaleY = 1;
+        final Glyph a = new Glyph();
+        a.width = 5;
+        a.height = 12;
+        a.yoffset = flipped ? 0 : -12;
+        data.setGlyph('a', a);
+        final Glyph space = new Glyph();
+        space.width = 0;
+        space.height = 0;
+        data.setGlyph(' ', space);
+        return data;
     }
 
     @Test
-    public void yRangeCoversAllCornersAndIgnoresOtherFloats() {
-        //two quads, 4 corners of (x, y, color, u, v) each; the color is a huge float that must not count as y
-        final float[] v = new float[40];
-        final float[] ys = {10, 14, 14, 10, 12, 20, 20, 12};
-        for (int i = 0; i < 8; i++) {
-            v[i * 5] = i;
-            v[i * 5 + 1] = ys[i];
-            v[i * 5 + 2] = 1e9f;
+    public void inkCoversTheGlyphsAboveAndBelowTheBaseline() {
+        for (final boolean flipped : new boolean[] {false, true}) {
+            final float[] ink = {0, 0};
+            FSkinFontStyle.accumulateInk(fontData(flipped), flipped, " a ", 0, 3, ink);
+            Assert.assertEquals(ink[0], 10f, EPS, "above, flipped=" + flipped);
+            Assert.assertEquals(ink[1], 2f, EPS, "below, flipped=" + flipped);
         }
-        final float[] range = {Float.MAX_VALUE, -Float.MAX_VALUE};
-        FSkinFontStyle.accumulateYRange(v, 40, range);
-        Assert.assertEquals(range[0], 10f, EPS);
-        Assert.assertEquals(range[1], 20f, EPS);
     }
 
     @Test
-    public void yRangeOfNothingStaysEmpty() {
-        final float[] range = {Float.MAX_VALUE, -Float.MAX_VALUE};
-        FSkinFontStyle.accumulateYRange(new float[20], 0, range);
-        Assert.assertTrue(range[0] > range[1]);
+    public void inkOfBlanksStaysEmpty() {
+        final float[] ink = {0, 0};
+        FSkinFontStyle.accumulateInk(fontData(false), false, "  ", 0, 2, ink);
+        Assert.assertEquals(ink[0], 0f, EPS);
+        Assert.assertEquals(ink[1], 0f, EPS);
     }
 
     @Test
-    public void shearLeansTopRightAroundCenterWhenYPointsDown() {
-        //a corner above the center (smaller y) moves right, below it moves left, on the center stays
+    public void shearLeansTopRightAroundTheBaselineWhenYPointsDown() {
+        //a corner above the baseline (smaller y) moves right, below it moves left, on it stays
         final float[] v = new float[15];
         v[0] = 5; v[1] = 0;  //top
-        v[5] = 5; v[6] = 10; //center
+        v[5] = 5; v[6] = 10; //baseline
         v[10] = 5; v[11] = 20; //bottom
-        FSkinFontStyle.shearVertices(v, 15, 10, FSkinFontStyle.ITALIC_SKEW);
+        FSkinFontStyle.shearVertices(v, 0, 15, 10, FSkinFontStyle.ITALIC_SKEW);
         Assert.assertEquals(v[0], 5 + 2f, EPS);
         Assert.assertEquals(v[5], 5f, EPS);
         Assert.assertEquals(v[10], 5 - 2f, EPS);
@@ -92,18 +122,20 @@ public class FSkinFontStyleTest {
         final float[] v = new float[10];
         v[0] = 5; v[1] = 20; //top when y points up
         v[5] = 5; v[6] = 0;  //bottom
-        FSkinFontStyle.shearVertices(v, 10, 10, -FSkinFontStyle.ITALIC_SKEW);
+        FSkinFontStyle.shearVertices(v, 0, 10, 10, -FSkinFontStyle.ITALIC_SKEW);
         Assert.assertEquals(v[0], 5 + 2f, EPS);
         Assert.assertEquals(v[5], 5 - 2f, EPS);
     }
 
     @Test
-    public void shearOnlyTouchesTheGivenCount() {
-        final float[] v = new float[10];
-        v[0] = 5; v[1] = 0;
-        v[5] = 5; v[6] = 0; //beyond the count: left alone
-        FSkinFontStyle.shearVertices(v, 5, 10, FSkinFontStyle.ITALIC_SKEW);
-        Assert.assertEquals(v[0], 7f, EPS);
-        Assert.assertEquals(v[5], 5f, EPS);
+    public void shearOnlyTouchesTheGivenRange() {
+        final float[] v = new float[15];
+        v[0] = 5; v[1] = 0;  //before the start: left alone
+        v[5] = 5; v[6] = 0;
+        v[10] = 5; v[11] = 0; //beyond the count: left alone
+        FSkinFontStyle.shearVertices(v, 5, 5, 10, FSkinFontStyle.ITALIC_SKEW);
+        Assert.assertEquals(v[0], 5f, EPS);
+        Assert.assertEquals(v[5], 7f, EPS);
+        Assert.assertEquals(v[10], 5f, EPS);
     }
 }
