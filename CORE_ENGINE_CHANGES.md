@@ -48,7 +48,7 @@ md` already gets updated after every change.
 - `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK): upstream #13225's removal of the classic
   duplicate rows NOT taken (TFR hides General Settings on its plane, round 1049); the file is TFR's as before. Merge
   note: the next merge sees the same removal as a conflict again; keep the rows while `isClassicLocked` hides the
-  classic settings.
+  classic settings. The user, 2026-12-10: keep all of TFR's rows.
 - `forge-gui-mobile/src/forge/adventure/scene/QuestLogScene.java` (STOCK): upstream's clickable `stageRow` takes
   `(quest, stage, target, marked, width)` and shows TFR's stage text (rounds 240, 749, 893).
 - `forge-gui-mobile/src/forge/adventure/world/World.java` (STOCK, TFR-edited): upstream's `rebuildBiomeImage()` runs

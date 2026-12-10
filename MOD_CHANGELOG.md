@@ -14338,6 +14338,8 @@ worktree `C:\CLAUDE\PROJECTS\TFR1\repo-merge-1133`. Conflicts, impact, tests, AI
   a Tolaria shop purchase; ten duels at 50x, seven won with every payout on its reward screen; a cave pickup; quest-log
   stage rows that track a quest and set the HUD's [+GPS] Map; the auto save's map-crop preview; `errors=0` and no
   exception in either log.
+- **The user's calls** (2026-12-10, through the main thread): "Yes, package"; keep all of TFR's Settings rows (upstream
+  #13225's removal stays untaken); leave the cleared ticks off (no `Cleared` cell added to TFR's atlas).
 
 ## Round 1129: a reward that names a banned card pays a substitute; shops and a chosen reward keep it (2026-12-06)
 
