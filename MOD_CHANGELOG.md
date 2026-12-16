@@ -14264,6 +14264,48 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1137: an Arena champion and the Temple never pay a banned card (2026-12-16)
+
+logs-1216 P3-68 (CLEAR; the user's standing rule starts a clear fix from a checked review). 3ccfa9a6 (Android, 1.32,
+Insane) won a Level-2 Challenging bracket in the Capitol arena and beat Recaller of Ancestry in the final:
+`[TFR-ArenaChampion] Recaller of Ancestry beaten: one R from its deck - Mox Emerald`. Mox Emerald is on the ban list
+(`restricted_cards.json`), and the card went into the player's next deck. The Temple's weekly offering had the same gap:
+it paid the commander-only `Guild Artisan` (f9b7c044, 1.28) and `Scion of Halaster` (76f7ea0e, 1.30), 2 of 21 offerings
+in all review folders.
+
+- **Cause.** Round 311's `ArenaScene.BeatenChampion.rareFromDeck()` picks the rarest card of the deck the champion played
+  with no ban check; the world map's deck loot has one (`EnemySprite.withoutBannedCards`, round 775), but the Arena
+  payout does not go through it. `TempleOfferings.pay` builds its pool from every non-land card in the unlocked sets,
+  and `TempleOfferings.pool` (also the Wrath Hunt's prize, round 814) never read the list. Round 1129 covered named
+  rewards only and changed neither file.
+- **Fix.**
+  - `ArenaScene.BeatenChampion.rarestAllowed` (new, static; `rareFromDeck` calls it with `CommanderCards.restricted()`)
+    skips every banned name, so the next rarest card is paid; a deck of only banned cards pays nothing (the existing
+    "its deck held nothing to give" line). The champion still plays its own deck unchanged.
+  - `TempleOfferings.pool` drops banned names (a new overload takes the list; the old signature passes
+    `CommanderCards.restricted()`), so the weekly offering and the Wrath Hunt's prize both skip them. The mono-colored
+    first pass and the any-color fallback both skip.
+  - One line per skip: `[TFR-RestrictedCards] <champion>: kept N banned card(s) out of the arena champion's payout
+    (...) - the champion still plays them`, and `[TFR-RestrictedCards] Temple pool (<color> <rarity>): kept N banned
+    card(s) out (...)`.
+- **What the list covers.** `CommanderCards.restricted()` is `ConfigData.restrictedCards`, into which `Config` merges
+  the file's `commanderOnlyCards` when it loads (round 387). So it holds the 51 banned cards and the commander-only group:
+  `Guild Artisan` and `Scion of Halaster` are both in `commanderOnlyCards`, and Mox Emerald and Demonic Tutor in
+  `restrictedCards`. No new list.
+- **Unchanged.** Cards a player already owns stay theirs (round 1129's rule): 3ccfa9a6 keeps its Mox Emerald. Shops and
+  the Warden's key trade keep their round-1129 exceptions.
+- **Guide.** `dev-tools/guide_ban_list.py`'s paragraph names the two paths (a beaten Arena champion gives the next
+  rarest card of its deck; the Temple's offering and the Wrath Hunt's prize never hold a banned card);
+  `GUIDE.md` rewritten by it and `GUIDE.html` by `guide_html.py` (`--check` OK).
+- **Proof.** `forge-gui-mobile/test/forge/adventure/scene/BeatenChampionBanTest.java` (3 tests, real card scripts): a
+  champion deck of Mox Emerald (Rare) x2, Serra Angel (Uncommon) and Llanowar Elves x2 pays Serra Angel on 50 seeds;
+  with no ban list it pays the Mox; a deck of only Moxen pays nothing.
+  `forge-gui-mobile/test/forge/adventure/util/TemplePoolBanTest.java` (3 tests): a black rare pool from Demonic Tutor
+  (twice) and Sengir Vampire offers only Sengir Vampire; a pool of only the Tutor is empty; with no ban list both are
+  offered. The forge-gui-mobile suite (`mvn -o -pl forge-gui-mobile -am test`): 418 tests, 0 failures (412 before plus
+  these 6; the reactor's other runs, 32 and 44, also 0), Maven exit 0. Not run: an Arena bracket or a Temple week in
+  the agent game.
+
 ## Round 1135: a swipe that ends after the card zoom closed no longer throws (2026-12-10)
 
 logs-1210 P3-65 (CLEAR; the user approved the fix). 90ac729d (Android, 1.32) swiped at the very start of a duel with

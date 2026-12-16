@@ -35,6 +35,14 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
+### Round 1137 - an Arena champion never pays a banned card (logs-1216 P3-68)
+- `forge-gui-mobile/src/forge/adventure/scene/ArenaScene.java` (STOCK, already TFR-edited): TFR's own `BeatenChampion`
+  (round 311) is now package-visible; its `rareFromDeck` calls the new static `rarestAllowed`, which skips names in
+  `CommanderCards.restricted()` and logs one `[TFR-RestrictedCards]` line. No stock method touched. **On a merge:** a
+  conflict here is in TFR's champion block; keep the ban check in the payout, not in the champion's deck.
+- TFR files: `util/TempleOfferings.java` (`pool` skips banned names), tests `BeatenChampionBanTest`, `TemplePoolBanTest`
+  (new).
+
 ### Round 1135 - a swipe that ends after the card zoom closed no longer throws (logs-1210 P3-65)
 - `forge-gui-mobile/src/forge/card/CardZoom.java` (STOCK, first TFR edit): `tap` and `fling` start with
   `if (closing || !isVisible()) return true;` (stock had `if (closing)`), and `incrementCard` returns when `items` or
