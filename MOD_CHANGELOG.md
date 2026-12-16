@@ -14264,6 +14264,31 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1136 (follow-up): the merge's checks (2026-12-16)
+
+Round 1136's tests, AI checks and agent check, on the branch `engine-merge-1136` (merge `0ad6030f874`). Detail, logs
+and shots: `C:\CLAUDE\PROJECTS\TFR1\notes\r1136\conflicts.md`.
+
+- **Unit suite** (`-Dmaven.test.failure.ignore=true`, Maven's exit 0): forge-core 32, forge-game 44, forge-gui-mobile
+  412, forge-gui-desktop 4,001; 0 failures, 0 errors, 13 skipped. No test needed a fix for the merge.
+- **`TfrAiPuzzleTest`** at off, lite and max: 188 of 188 ok; no rule to retire.
+- **AI gate** (400 games a build, base = round 1133's package): **FAIL on two Flat MC veto kinds**,
+  `pump-outside-combat@discovery` 162.8 -> 215.0 per 100 games (limit 213.4) and `gift-exceeds-target@discovery`
+  34.0 -> 59.8 (limit 52.5). The same cards on both builds; the rises sit in a few long games where one card is re-vetoed
+  at every priority stop (Pongify 49 and 39 in two games, Angelic Ascension 60 in one, Frozen Shade 43 in one).
+  Upstream changed neither veto rule; its attack, combat and mana changes change which games run long. Everything
+  else level or better: 0 loops, 0 games at the cap, exception traces 619 -> 19 (the stock `checkRemoveCounterCost` NPE
+  on both builds), total vetoes 1901 -> 1756 per 100 games, hold streaks 46 -> 49. Read as noise; reported to the user.
+- **Agent check** (a secret-free test copy, Excluded Sets `#Funny,#UniversesBeyond`, two launches): the version backup
+  and its notice once; six pre-merge saves loaded with their quests (the old gate type converted on load, the three
+  temple gates logged with the new op text); four towns, a cave and a dungeon drew every tile, entered one after
+  another (the shared tileset cache); Tolaria's shop sold a card; Tolaria's board offered Find the Caravan (an
+  untagged quest upstream's rule would drop), accepted, its next stage fired on leaving town and it survived the
+  restart; the map scene and Settings' new UI Scaling and World Scale rows; a cave pickup; 13 duels, every one at 50x
+  (11 won, 2 lost). Launch 2 at UI Scaling 75%: start screen, world HUD, town, quest log and a duel fit; TFR's "Info"
+  button stretches wider than at 100% (cosmetic). No exception or `[TFR-Stall]` in either log.
+- **Not seen**: the map tooltip's picture and kind (the bridge cannot hover), the Dig Site's sketchbook wait, Android.
+
 ## Round 1136: the engine to the 12.16 daily (upstream `da421d4c337`, Forge 2.0.17-SNAPSHOT) (2026-12-16)
 
 The user: "update to the latest forge: E:\GAMES\Forge_2". 62 first-parent commits, 816 files (215 `.java`, 39 card
