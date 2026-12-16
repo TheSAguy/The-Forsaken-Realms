@@ -238,6 +238,12 @@ public class BiomeTexture implements Serializable {
         return images.get(biomeSubIndex).get(BigPictures.Center.value);
     }
 
+    /** Whether the full tile of this terrain completely hides whatever is drawn below it. Engine merge 12.16: upstream
+     *  #13300's question, answered by TFR's round 528 isCenterOpaque (its cache is transient: this class is saved). */
+    public boolean isOpaque(int biomeSubIndex) {
+        return isCenterOpaque(biomeSubIndex);
+    }
+
     public void drawPixmapOn(int biomeSubIndex, int neighbors, Pixmap subPixmap) {
 
         int id = (neighbors * 100);

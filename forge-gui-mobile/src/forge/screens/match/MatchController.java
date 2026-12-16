@@ -85,6 +85,8 @@ import forge.screens.match.views.VPlayerPanel;
 import forge.screens.match.views.VPlayerPanel.InfoTab;
 import forge.screens.match.views.VPrompt;
 import forge.screens.match.winlose.ViewWinLose;
+import forge.sound.SoundEffectType;
+import forge.sound.SoundSystem;
 import forge.toolbox.FButton;
 import forge.toolbox.FDisplayObject;
 import forge.toolbox.FOptionPane;
@@ -357,6 +359,7 @@ public class MatchController extends NetworkGuiGame {
         FThreads.invokeInEdtLater(() -> runCoinWhenClear(() -> {
             try {
                 new CoinFlipOverlay(heads, caption, tapToClose, latch::countDown).show();
+                SoundSystem.instance.play(SoundEffectType.FlipCoin, SoundEffectType.FlipCoin.isSynced()); // upstream #13291
             } catch (RuntimeException e) {
                 latch.countDown();
             }
@@ -733,6 +736,7 @@ public class MatchController extends NetworkGuiGame {
         // Round 1096 (upstream #13006): the screen work runs on the EDT, after a zoomed card is closed; whether this is
         // between games is still read here, when the game ends.
         FThreads.invokeInEdtNowOrLater(() -> {
+            DiceOverlay.getInstance().skipAll();
             CardZoom.resetForMatchEnd();
             if (betweenGames && !hasLocalPlayers()) {
                 System.out.println("[TFR-NextGame] " + gamesOverLabel() + ", no local seat: the match screen stays, scene "
@@ -814,6 +818,18 @@ public class MatchController extends NetworkGuiGame {
     @Override
     public void message(final String message, final String title) {
         SOptionPane.showMessageDialog(message, title);
+    }
+
+    @Override
+    public boolean showPlanarDiceResult(final CardView source, final String message, final String title) {
+        if (DiceOverlay.getInstance().consumePlanarDiceAnimationStarted()) {
+            return true;
+        }
+        if (source != null) {
+            return confirm(source, message, true, List.of(Forge.getLocalizer().getMessage("lblOK")));
+        }
+        message(message, title);
+        return true;
     }
 
     @Override

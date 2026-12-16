@@ -54,6 +54,58 @@ md` already gets updated after every change.
   rebuild out of the per-set loop.
 - TFR files: `ResearchBatchRebuildTest` (new).
 
+### Round 1136 - the engine to the 12.16 daily (upstream `da421d4c337`, Forge 2.0.17-SNAPSHOT)
+- Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1136\conflicts.md`. The next merge starts after `da421d4c337`
+  (upstream's tip on 2026-12-16).
+- `forge-gui-mobile/src/forge/adventure/data/AdventureQuestData.java` (STOCK, TFR-edited): `activateNextStages()`'s
+  stabilization loop calls upstream #13251's `completeIfConditionHolds()` on a stage as it activates (in place of the
+  Fetch poll) and on every active stage; a completion repeats the loop. Upstream's `resetTargetDungeons()` kept,
+  uncalled (round 973's `applyTargetEffects` resets at accept). Merge note: keep the retro-completions after it.
+- `forge-gui-mobile/src/forge/adventure/data/AdventureQuestStage.java` (STOCK): upstream's `completeIfConditionHolds`
+  and `conditionHolds` beside TFR's retro-completions.
+- `forge-gui-mobile/src/forge/adventure/util/AdventureQuestController.java` (STOCK, TFR-reworked):
+  `getQuestNPCResponse` keeps TFR's board pick; upstream #13251's `jobBoardQuests` (tagged quests only) and its
+  early "no quest for this board" return NOT taken; `allSideQuests` is every side quest; `tooManyQuests` counts every
+  side quest (upstream: board quests only). Merge note: #13251's filter auto-merges above TFR's code - keep it out.
+- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK): `addQuest` does NOT call upstream's
+  `resetTargetDungeons()`; upstream's `questsThatResetDungeons` field and save key kept (always empty on TFR).
+- `forge-gui-mobile/src/forge/adventure/pointofintrest/PointOfInterest.java` (STOCK, TFR-edited): round 970's
+  `gatesOf`, `closedBy` and `describe` take upstream #13286's `ConditionData.QueryQuestFlag` and test its op with
+  `MapDialog.checkFlagCondition`; upstream's gate rebuild in `load()` dropped (round 970 does it); upstream #13297's
+  `readObject` kept. `PointOfInterestData.questFlagsToActivate` is the new type.
+- `forge-gui-mobile/src/forge/adventure/world/World.java` (STOCK, TFR-reworked): upstream #13350's
+  `placeMissingPointsOfInterest` and its helpers (`randomPositionInBiome`, `isTown`, `nameTown`,
+  `clearCollisionOnPath`, `placePointOfInterest`, `occupiedArea`) added before `clearTerrain`, called from `load()`
+  after `loadBarrier`, and a no-op when `keepWorldPlacesOnLoad` (TFR's plane). TFR's generation keeps its own inline
+  placing (upstream refactored its copy into the helpers). `dispose()` calls `data.disposeSprites()` (#13300).
+- `forge-gui-mobile/src/forge/adventure/data/ConfigData.java` (TFR flag): `keepWorldPlacesOnLoad`.
+- `forge-gui-mobile/src/forge/adventure/world/BiomeTexture.java` (STOCK): upstream's `isOpaque` calls TFR's round 528
+  `isCenterOpaque`; upstream's non-transient `opaque` `IntMap` not taken (the class is saved).
+- `forge-gui-mobile/src/forge/adventure/world/BiomeSprites.java` (STOCK): `getSprite` and TFR's `getFrames` draw the
+  shared atlas from upstream's padded copy (`atlas()`), an entry's own atlas unpadded.
+- `forge-gui-mobile/src/forge/adventure/util/TemplateTmxMapLoader.java` (STOCK): TFR round 888's per-map texture
+  ownership removed for upstream #13300's shared cache (no map owns a tileset texture).
+- `forge-gui-mobile/src/forge/adventure/scene/TileMapScene.java` (STOCK): `padTilesets(map)` after TFR's
+  `resolveMapPath` load.
+- `forge-gui-mobile/src/forge/adventure/scene/SettingsScene.java` (STOCK): upstream #13269's UI Scaling and World Scale
+  rows after TFR's kept rows; TFR's `enter()` refreshes `worldScale`. Upstream's own `enter()` not taken.
+- `forge-gui-mobile/src/forge/adventure/scene/MapViewScene.java` (STOCK, TFR-reworked): upstream's tooltip inset and
+  type; `clearedMarksShown()` gates upstream's `progress` line; `enter()` refits for UI Scaling, then `refreshMap()`.
+- `forge-gui-mobile/src/forge/adventure/stage/GameStage.java` (STOCK): TFR's zoom limits (0.3, 2.0) kept; upstream's
+  `getWorldZoom` / `saveWorldZoom` and `enter()`'s saved zoom added.
+- `forge-gui-mobile/src/forge/adventure/stage/GameHUD.java` (STOCK): upstream's UI-size viewport; TFR's ability
+  buttons at `getWidth() - w`.
+- `forge-gui/src/main/java/forge/download/AutoUpdater.java` (STOCK): upstream's `attemptToUpdate(cf, canExit)`
+  signature; TFR's early `return false` before upstream's `Launcher` hand-off.
+- `forge-gui-mobile/src/forge/assets/AssetsDownloader.java` (STOCK, TFR-reworked): TFR's file as before; upstream
+  #13116 and #13347 (the launcher hand-off and the incremental resource update) NOT taken. Merge note: the next merge
+  sees them again.
+- `forge-gui-mobile/src/forge/adventure/scene/InventoryScene.java`, `RewardScene.java`, `UIScene.java`,
+  `forge-gui-mobile/src/forge/screens/match/MatchController.java` (STOCK): both sides.
+- `forge-gui-mobile/test/forge/adventure/pointofintrest/PointOfInterestGateTest.java` (TFR test): the new gate type.
+- `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-12.16`,
+  `keepWorldPlacesOnLoad` true.
+
 ### Round 1133 - the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`. The next merge starts after `909943efef7`
   (upstream's next commit, `c900f0df1aa` #13251, is not in the daily).
@@ -6524,6 +6576,13 @@ from the plane's `config tables/settings.json`).
   0.25 -> 0.12.
 
 ## Upstream merge log
+
+- **2026-12-16 - merged upstream `master` @ `da421d4c337` (Forge 2.0.17-SNAPSHOT, 12.16 daily; 62 first-parent commits
+  since `909943efef7`; round 1136).** Twenty-one text conflicts and four silent ones - see "Round 1136" above and
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1136\conflicts.md`. Base install `E:\GAMES\Forge_2`: `build.txt` `2026-12-16
+  18:14:21`, `CHANGES.txt` headed by #13354 (`da421d4c337`; the install's `en-US.properties` matches it and not its
+  parent, and its `MapViewScene.class` holds the commit's `typeLabel`). Upstream's tip after a fetch is `da421d4c337`;
+  the next merge starts after it.
 
 - **2026-12-10 - merged upstream `master` @ `909943efef7` (Forge 2.0.17-SNAPSHOT, 12.09 daily; 80 first-parent commits
   since `b6f011636d5`; round 1133).** Fifteen text conflicts and three silent ones - see "Round 1133" above and

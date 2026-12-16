@@ -217,6 +217,9 @@ public class ConfigData {
     // choice is ignored) and every switch to Classic is refused with a [TFR-Classic] line (Forge.isClassicLocked).
     // The start menu's Classic button is gone through the plane's own ui/start_menu*.json. False = stock.
     public boolean adventureOnly = false;
+    // Engine merge 12.16: upstream #13350 places, on every load, each listed place an older world has none of. True = never:
+    // the plane leaves places out of a world on purpose (level-gated, rotation reserve, retired). False = stock.
+    public boolean keepWorldPlacesOnLoad = false;
     // Round 957: a playlist with tracks in the plane's music/<playlist>/ folder plays them AND common's
     // (SoundSystem.findMusicFiles), so the plane adds music without copying the stock tracks. False = stock: the plane's
     // folder replaces common's.

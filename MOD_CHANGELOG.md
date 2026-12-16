@@ -14264,6 +14264,72 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1136: the engine to the 12.16 daily (upstream `da421d4c337`, Forge 2.0.17-SNAPSHOT) (2026-12-16)
+
+The user: "update to the latest forge: E:\GAMES\Forge_2". 62 first-parent commits, 816 files (215 `.java`, 39 card
+scripts) since round 1133's `909943efef7` (#13251 quest logic fixes to #13354). Merged on the branch
+`engine-merge-1136` in the worktree `C:\CLAUDE\PROJECTS\TFR1\repo-merge-1136`. Conflicts, impact, tests, AI checks
+and the agent check: `C:\CLAUDE\PROJECTS\TFR1\notes\r1136\conflicts.md`.
+
+- **Matched**: BASE_INSTALL's `build.txt` is 2026-12-16 18:14:21 and its `CHANGES.txt` is headed by #13354
+  (`da421d4c337`). The install's `en-US.properties` matches `da421d4c337` (its parent's differs) and its
+  `MapViewScene.class` holds the commit's new `typeLabel`. Upstream's tip after a fetch is `da421d4c337` itself; the
+  next merge starts after it.
+- **`engineBuildVersion` `2.0.17-SNAPSHOT-12.16`**, so the once-per-version backup runs once.
+- **Conflicts (21 files, 11 real)**, each with its impact in the notes:
+  - Quests (`AdventureQuestData`, `AdventureQuestStage`, `AdventureQuestController`, `AdventurePlayer`), upstream
+    #13251: taken - a Fetch stage with no `count1` needs one item (TFR's quest 48 "The Dig Site" now waits for the
+    Landscape Sketchbook), advancing a quest or character flag updates the quests, and every active stage checks its
+    condition after each quest event (`completeIfConditionHolds`, run inside TFR's stabilization loop in place of the
+    old Fetch poll, before TFR's retro-completions; a stage it completes repeats the loop). Not taken - job boards
+    offering only quests whose `questSourceTags` name them (TFR's boards keep round 432's comma pools and round 462's
+    untagged town quests: Wanderlust, Eviction Notice, Find the Caravan), the side-quest cap counting board quests only,
+    and upstream's dungeon reset at accept (`resetTargetDungeons`, uncalled: round 973's `applyTargetEffects` already
+    resets at accept, with round 844's gates).
+  - `PointOfInterest` / `PointOfInterestData`, upstream #13286 and #13297: a place's quest gates are
+    `ConditionData.QueryQuestFlag` with an op; round 970's gate code (`closedBy`, `describe`, `[TFR-QuestGate]`) moved
+    to the new type and tests the op through `MapDialog.checkFlagCondition` (">=" when none is named). Upstream converts
+    the old type when an old save loads. `PointOfInterestGateTest` moved to the new type, with an op case.
+  - `World`: TFR's file kept; upstream #13350's placing of places an older world lacks ported in whole and **off on
+    TFR's plane** (`ConfigData.keepWorldPlacesOnLoad`, true in TFR's `config.json`): it would drop round 668's level-20
+    legend dungeons, DungeonRotation's reserve and retired places onto the map at the next load. #13300's terrain
+    drawing was already TFR's since round 528; upstream's `BiomeTexture.isOpaque` answers through `isCenterOpaque`
+    (upstream's new `IntMap` field would have gone into the saved `BiomeTexture`). `dispose()` frees the padded sprite
+    atlases.
+  - `TemplateTmxMapLoader` (#13300): upstream keeps one copy of each tileset image in `Assets.tmxMap()`, owned by no
+    map. TFR's round 888 ownership list would have disposed the first map's tileset and left a dead texture in the cache
+    for the next map, so it is gone; round 888's case (a map loaded to read its objects freed the tilesets on screen)
+    cannot happen with no map owning any. `TileMapScene.loadMap` calls `padTilesets` after TFR's Ring City path.
+  - `BiomeSprites` (#13300): the shared atlas draws from upstream's padded copy; TFR's per-sprite atlas override and
+    round 391's animated frames kept.
+  - `SettingsScene` (#13269): upstream's UI Scaling and World Scale rows added after TFR's Video Mode and Display Mode
+    rows (the ~20 rows the user kept in round 1133 stay); the World Scale value refreshes in TFR's `enter()`.
+  - `MapViewScene` (#13270, #13354): the tooltip's place picture and kind taken; round 1133's gate on the cleared and
+    floor lines moved onto upstream's new line, so they stay off on TFR's plane; `enter()` keeps `refreshMap()` and
+    gains the UI Scaling refit.
+  - `GameStage` (#13269): TFR's zoom range kept (0.3 in, 2.0 out, round 292); upstream's saved world zoom taken.
+    `GameHUD`: the HUD follows UI Scaling; TFR's three ability buttons sit at upstream's right edge (`getWidth() - 45`).
+  - `AutoUpdater` / `AssetsDownloader` (#13116 launcher, #13347 incremental downloads): TFR's kept - the desktop updater
+    still returns false first (it would install stock Forge), and `AssetsDownloader` is TFR's file as it was (its
+    upstream changes are all the incremental path, which reads stock's manifest).
+  - Both kept (UI Scaling refits beside TFR's lines): `InventoryScene`, `RewardScene`, `UIScene`; `MatchController`
+    (TFR's `tapToClose` and upstream's coin-flip sound, #13291).
+- **Silent conflicts found by reading** (the compile was clean): upstream's job-board filter auto-merged above TFR's
+  board code (TFR's boards would have offered nothing); the tileset ownership above; `BiomeTexture`'s saved `IntMap`;
+  #13350 running on TFR's plane.
+- **Checked against TFR's code**: upstream did not touch `Player`, `CardDb`, `StaticData`, `CardUtil`, `RewardData` or
+  `CardZoom`; rounds 1120, 1127, 1129, 1134 and 1135's lines are all there. A line-survival scan of the 57 files both
+  sides changed: 20,069 TFR lines, 21 missing, all the replacements above. No `serialVersionUID` changed; the new save
+  key `questsThatResetDungeons` saves an empty list on TFR.
+- **Upstream now running on TFR's plane**: UI Scaling and World Scale; the map tooltip's picture and kind; the quest
+  fixes above; padded tilesets and map sprites (no seams); Android's `MapStage.gdxWorld` double dispose on pause
+  (#13372); reward and shop card render fixes (8826a7c317e, 47634576e09); AI fixes (#13374, #13357, #13355, #13327,
+  #13326, #13238, #13285, #13284, #13303, #13281, #13069); rules fixes (#13324, #13323, #13309, #13298, #13318, #13263,
+  #13290, #13312; #13325 and #13245 reverted upstream).
+- **Inert on TFR's plane**: the launcher and incremental downloads; upstream's board tags, dungeon reset bookkeeping
+  and place backfill; Rogue Commander, Duel Commander, network events and classic deck screens.
+- **Tests, AI checks, agent check**: see round 1136 (follow-up).
+
 ## Round 1135: a swipe that ends after the card zoom closed no longer throws (2026-12-10)
 
 logs-1210 P3-65 (CLEAR; the user approved the fix). 90ac729d (Android, 1.32) swiped at the very start of a duel with

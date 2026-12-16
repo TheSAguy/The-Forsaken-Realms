@@ -104,6 +104,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     // Round 336: uses left per item with a `uses` count (the Bonfire kit), keyed by item name - see usesLeft().
     private final Map<String, Integer> itemUses = new HashMap<>();
     private final Map<String, Byte> tutorialFlags = new HashMap<>();
+    private final Set<Integer> questsThatResetDungeons = new HashSet<>();
 
     private final ArrayList<ItemData> inventoryItems = new ArrayList<>();
     // Round 163 (MOD_SCOPE #118): the Armory storage - wearables the player has put aside for the roaming
@@ -1038,6 +1039,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         characterFlags.clear();
         itemUses.clear(); // round 336
         questFlags.clear();
+        questsThatResetDungeons.clear();
         quests.clear();
         unseenFinishedQuests.clear();
         events.clear();
@@ -1299,7 +1301,6 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     public void setSelectedDeckSlot(int slot) {
         setSelectedDeckSlot(slot, true);
     }
-
     public void setSelectedDeckSlot(int slot, boolean switchLoadout) {
         if (slot >= 0 && slot < getDeckCount()) {
             boolean bindLoadouts = Config.instance().getSettingData().bindEquipmentLoadoutsToDecks;
@@ -1631,7 +1632,6 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         resetToMaxLife();
     }
 
-    //Getters
     public int getSelectedDeckIndex() {
         return selectedDeckIndex;
     }
@@ -2353,6 +2353,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                 questFlags.put(keys[i], values[i]);
             }
         }
+        if (data.containsKey("questsThatResetDungeons"))
+            questsThatResetDungeons.addAll(Arrays.asList((Integer[]) data.readObject("questsThatResetDungeons")));
         if (data.containsKey("quests")) {
             quests.clear();
             Object[] q = (Object[]) data.readObject("quests");
@@ -2861,6 +2863,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         }
         data.storeObject("questFlagsKey", questFlagsKey.toArray(new String[0]));
         data.storeObject("questFlagsValue", questFlagsValue.toArray(new Byte[0]));
+        data.storeObject("questsThatResetDungeons", questsThatResetDungeons.toArray(new Integer[0]));
         data.storeObject("quests", quests.toArray());
         data.storeObject("unseenFinishedQuests", unseenFinishedQuests.toArray());
         if (navigationTargetId != null)
@@ -4726,6 +4729,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         } else {
             characterFlags.put(key, (byte) 1);
         }
+        AdventureQuestController.instance().updateQuestsCharacterFlag(key, characterFlags.get(key));
     }
 
     public boolean checkCharacterFlag(String key) {
@@ -4765,6 +4769,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         } else {
             questFlags.put(key, (byte) 1);
         }
+        AdventureQuestController.instance().updateQuestsQuestFlag(key, questFlags.get(key));
     }
 
     public boolean checkQuestFlag(String key) {
@@ -4786,6 +4791,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     /** Forget all global quest progress so every quest can be offered again (New Game+, resetQuests) */
     public void resetQuestFlags() {
         questFlags.clear();
+        questsThatResetDungeons.clear();
         for (String flag : QUEST_GATE_CHARACTER_FLAGS) {
             setCharacterFlag(flag, 0);
         }
@@ -4876,6 +4882,15 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             }
         }
         return deckNumber;
+    }
+
+    /** Records a dialog quest resetting its dungeons. False if it already did, and the player has not completed it since. */
+    public boolean claimDungeonReset(int questID) {
+        return questsThatResetDungeons.add(questID);
+    }
+
+    public void releaseDungeonReset(int questID) {
+        questsThatResetDungeons.remove(questID);
     }
 
     public void removeQuest(AdventureQuestData quest) {

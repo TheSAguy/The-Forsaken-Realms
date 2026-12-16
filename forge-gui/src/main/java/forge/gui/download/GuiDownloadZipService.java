@@ -151,7 +151,8 @@ public class GuiDownloadZipService extends GuiDownloadService {
                 output.flush();
             }
 
-            if (cancel) {
+            // A dropped connection can end the stream early without an error.
+            if (cancel || (contentLength > 0 && new File(destFile).length() != contentLength)) {
                 new File(destFile).delete();
                 return null;
             }
@@ -167,7 +168,8 @@ public class GuiDownloadZipService extends GuiDownloadService {
         }
     }
 
-    public void extract(String zipFilename) {
+    // Returns false if the files could not all be written.
+    public boolean extract(String zipFilename) {
         //if assets.zip downloaded successfully, unzip into destination folder
         try {
             GuiBase.getInterface().preventSystemSleep(true); //prevent system from going into sleep mode while unzipping
@@ -216,6 +218,7 @@ public class GuiDownloadZipService extends GuiDownloadService {
 
             int count = 0;
             int failedCount = 0;
+            boolean writeFailed = false;
             while (entries.hasMoreElements()) {
                 if (cancel) { break; }
 
@@ -235,6 +238,7 @@ public class GuiDownloadZipService extends GuiDownloadService {
                     filesExtracted++;
                 }
                 catch (final Exception e) { //don't quit out completely if an entry is not UTF-8
+                    writeFailed |= e instanceof IOException;
                     if (progressBar != null)
                         progressBar.setValue(++count);
                     failedCount++;
@@ -247,9 +251,11 @@ public class GuiDownloadZipService extends GuiDownloadService {
 
             zipFile.close();
             new File(zipFilename).delete();
+            return !cancel && !writeFailed;
         }
         catch (final Exception e) {
             e.printStackTrace();
+            return false;
         }
         finally {
             GuiBase.getInterface().preventSystemSleep(false);

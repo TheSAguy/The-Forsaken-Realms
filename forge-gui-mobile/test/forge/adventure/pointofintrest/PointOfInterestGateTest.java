@@ -30,8 +30,8 @@ import java.util.stream.Stream;
 public class PointOfInterestGateTest {
     private static final File PLANE = new File("../forge-gui/res/adventure/The Forsaken Realms");
 
-    private static DialogData.ActionData.QuestFlag flag(String key, int val) {
-        DialogData.ActionData.QuestFlag f = new DialogData.ActionData.QuestFlag();
+    private static DialogData.ConditionData.QueryQuestFlag flag(String key, int val) {
+        DialogData.ConditionData.QueryQuestFlag f = new DialogData.ConditionData.QueryQuestFlag();
         f.key = key;
         f.val = val;
         return f;
@@ -40,8 +40,8 @@ public class PointOfInterestGateTest {
     @Test
     public void gatesAreRebuiltFromTheTemplate() {
         PointOfInterestData template = new PointOfInterestData();
-        template.questFlagsToActivate = new DialogData.ActionData.QuestFlag[]{flag("mainQuest", 2)};
-        List<DialogData.ActionData.QuestFlag> gates = PointOfInterest.gatesOf(template);
+        template.questFlagsToActivate = new DialogData.ConditionData.QueryQuestFlag[]{flag("mainQuest", 2)};
+        List<DialogData.ConditionData.QueryQuestFlag> gates = PointOfInterest.gatesOf(template);
         AssertJUnit.assertEquals(1, gates.size());
         AssertJUnit.assertEquals("mainQuest", gates.get(0).key);
         AssertJUnit.assertEquals(2, gates.get(0).val);
@@ -53,17 +53,24 @@ public class PointOfInterestGateTest {
 
     @Test
     public void aGateOpensAtItsValue() {
-        List<DialogData.ActionData.QuestFlag> gates = new ArrayList<>();
+        List<DialogData.ConditionData.QueryQuestFlag> gates = new ArrayList<>();
         gates.add(flag("mainQuest", 2));
         Map<String, Integer> flags = new HashMap<>();
-        AssertJUnit.assertEquals("mainQuest 0 < 2", PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
+        AssertJUnit.assertEquals("mainQuest 0 not >= 2", PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
         flags.put("mainQuest", 1);
-        AssertJUnit.assertEquals("mainQuest 1 < 2", PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
+        AssertJUnit.assertEquals("mainQuest 1 not >= 2", PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
         flags.put("mainQuest", 2);
         AssertJUnit.assertNull(PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
         flags.put("mainQuest", 3);
         AssertJUnit.assertNull(PointOfInterest.closedBy(gates, k -> flags.getOrDefault(k, 0)));
         AssertJUnit.assertNull(PointOfInterest.closedBy(new ArrayList<>(), k -> 0));
+        DialogData.ConditionData.QueryQuestFlag below = flag("mainQuest", 3);
+        below.op = "<"; // engine merge 12.16: upstream #13286 gates carry an op
+        List<DialogData.ConditionData.QueryQuestFlag> belowGates = new ArrayList<>();
+        belowGates.add(below);
+        AssertJUnit.assertNull(PointOfInterest.closedBy(belowGates, k -> 2));
+        AssertJUnit.assertEquals("mainQuest 3 not < 3", PointOfInterest.closedBy(belowGates, k -> 3));
+        AssertJUnit.assertEquals("mainQuest < 3", PointOfInterest.describe(belowGates));
         AssertJUnit.assertEquals("mainQuest >= 2", PointOfInterest.describe(gates));
     }
 

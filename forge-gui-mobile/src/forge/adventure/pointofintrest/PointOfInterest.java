@@ -10,6 +10,8 @@ import forge.adventure.data.DialogData;
 import forge.adventure.data.PointOfInterestData;
 import forge.adventure.util.*;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,11 +59,6 @@ public class PointOfInterest implements Serializable, SaveFileContent {
         {
             displayName = data==null?"":data.getDisplayName();
         }
-        // Quest flags that activate this POI come from its definition, so they also apply after loading a save.
-        questFlagsToActivate.clear();
-        if (data != null)
-            questFlagsToActivate.addAll(Arrays.asList(data.questFlagsToActivate));
-
         // Round 970 (Fable P2-16): the quest-flag gates come back from the template. Stock never read them back (saved
         // below since 2023), so after any load every gated place was open. Not read from the save: a gate a later
         // version drops (round 970 dropped the seven Quest_* gates) is gone from old saves too.
@@ -80,6 +77,17 @@ public class PointOfInterest implements Serializable, SaveFileContent {
         // a place whose art changed size since (the six 48-px landmark caves were 32) kept the old box, its map label, pin
         // and reveal centre half a tile off. Every constructor sets it from the sprite; so does a load now.
         rectangle.setSize(sprite.getWidth(), sprite.getHeight());
+    }
+
+    // A POI saved in a quest holds stale flags, possibly of the old type, so take them from its definition as load() does
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        PointOfInterestData definition = data == null ? null : PointOfInterestData.getPointOfInterest(data.name);
+        if (definition == null)
+            definition = data;
+        questFlagsToActivate = new ArrayList<>();
+        if (definition != null && definition.questFlagsToActivate != null)
+            questFlagsToActivate.addAll(Arrays.asList(definition.questFlagsToActivate));
     }
 
     @Override
@@ -104,7 +112,7 @@ public class PointOfInterest implements Serializable, SaveFileContent {
     String oldMapId="";
     boolean active = true;
     private String displayName;
-    public ArrayList<DialogData.ActionData.QuestFlag> questFlagsToActivate=new ArrayList<>();
+    public ArrayList<DialogData.ConditionData.QueryQuestFlag> questFlagsToActivate=new ArrayList<>();
     /** Round 970: the gate's last state, for the [TFR-QuestGate] line (0 not yet seen, 1 closed, 2 open, 3 held open). */
     private transient int gateState;
     public PointOfInterest() {
@@ -239,26 +247,31 @@ public class PointOfInterest implements Serializable, SaveFileContent {
     }
 
     /** Round 970: the template's gates, as the constructor takes them. */
-    static List<DialogData.ActionData.QuestFlag> gatesOf(PointOfInterestData d) {
+    static List<DialogData.ConditionData.QueryQuestFlag> gatesOf(PointOfInterestData d) {
         if (d == null || d.questFlagsToActivate == null)
             return new ArrayList<>();
         return new ArrayList<>(Arrays.asList(d.questFlagsToActivate));
     }
 
-    /** Round 970: the first gate not reached, as "mainQuest 1 < 2", or null when every gate is open. */
-    static String closedBy(List<DialogData.ActionData.QuestFlag> gates, ToIntFunction<String> questFlag) {
-        for (DialogData.ActionData.QuestFlag flag : gates) {
+    /** Round 970: the first gate not reached, as "mainQuest 1 not >= 2", or null when every gate is open. Engine merge
+     *  12.16: a gate carries upstream #13286's op (">=" when the data names none), tested by MapDialog.checkFlagCondition. */
+    static String closedBy(List<DialogData.ConditionData.QueryQuestFlag> gates, ToIntFunction<String> questFlag) {
+        for (DialogData.ConditionData.QueryQuestFlag flag : gates) {
             int now = questFlag.applyAsInt(flag.key);
-            if (now < flag.val)
-                return flag.key + " " + now + " < " + flag.val;
+            if (!MapDialog.checkFlagCondition(now, opOf(flag), flag.val))
+                return flag.key + " " + now + " not " + opOf(flag) + " " + flag.val;
         }
         return null;
     }
 
-    static String describe(List<DialogData.ActionData.QuestFlag> gates) {
+    private static String opOf(DialogData.ConditionData.QueryQuestFlag flag) {
+        return flag.op == null ? ">=" : flag.op;
+    }
+
+    static String describe(List<DialogData.ConditionData.QueryQuestFlag> gates) {
         StringBuilder sb = new StringBuilder();
-        for (DialogData.ActionData.QuestFlag flag : gates)
-            sb.append(sb.length() == 0 ? "" : ", ").append(flag.key).append(" >= ").append(flag.val);
+        for (DialogData.ConditionData.QueryQuestFlag flag : gates)
+            sb.append(sb.length() == 0 ? "" : ", ").append(flag.key).append(" ").append(opOf(flag)).append(" ").append(flag.val);
         return sb.toString();
     }
 
@@ -293,7 +306,7 @@ public class PointOfInterest implements Serializable, SaveFileContent {
         return forge.Forge.getLocalizer().getMessageorUseDefault(
             "adv.poi." + englishName.replaceAll("[^A-Za-z0-9]", "") + ".displayName", englishName);
     }
-    private String getEnglishDisplayName() {
+    public String getEnglishDisplayName() {
         if (displayName == null || displayName.isEmpty())
             displayName = data.getDisplayName();
         return displayName;

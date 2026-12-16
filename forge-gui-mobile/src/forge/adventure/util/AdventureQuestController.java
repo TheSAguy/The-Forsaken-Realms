@@ -613,7 +613,7 @@ public class AdventureQuestController implements Serializable {
         }
 
         for (AdventureQuestData q : allQuests){
-            if (q.storyQuest) continue;
+            if (q.storyQuest) continue; // engine merge 12.16: TFR's boards also offer untagged side quests (round 462)
             allSideQuests.add(q);
         }
     }
@@ -995,6 +995,9 @@ public class AdventureQuestController implements Serializable {
                 return ret;
             }
         }
+        // Engine merge 12.16: upstream #13251 offers only quests whose questSourceTags name this board, and a quest with no
+        // tags only from a dialog. Not taken: TFR's boards pick below (round 432's comma pools, round 462's untagged
+        // town-board quests - Eviction Notice, Find the Caravan, Wanderlust - with no tags in TFR's own quests.json).
         if (nextQuestDate.containsKey(pointID) && nextQuestDate.get(pointID) >= LocalDate.now().toEpochDay()){
             //No more side quests available here today due to previous activity
             DialogData response = new DialogData();
@@ -1126,6 +1129,7 @@ public class AdventureQuestController implements Serializable {
         int sideQuests = 0;
 
         for (AdventureQuestData quest : existing){
+            // engine merge 12.16: upstream #13251 counts only board quests (sourceID); TFR keeps counting every side quest
             if (quest.storyQuest || quest.completed || quest.failed)
                 continue;
             sideQuests++;

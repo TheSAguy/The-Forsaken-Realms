@@ -210,7 +210,7 @@ public class UIScene extends Scene {
     public UIScene(String uiFilePath) {
         textboxOpen = false;
         uiFile = uiFilePath;
-        stage = new Stage(new ScalingViewport(Scaling.stretch, getIntendedWidth(), getIntendedHeight()), Forge.getGraphics().getBatch()) {
+        stage = new Stage(new ScalingViewport(Scaling.stretch, getUIWidth(), getUIHeight()), Forge.getGraphics().getBatch()) {
             @Override
             public boolean keyUp(int keycode) {
                 keyReleased(keycode);
@@ -758,6 +758,7 @@ public class UIScene extends Scene {
         // (2026-08-26 log-review cleanup; behavior unchanged, the trace was already non-fatal).
         // Round 165 merge note: upstream's 09.09 daily replaced the body below with a pixelating
         // shader drawable (b09a3d3f009); the null guard is the mod's and stays on top of it.
+        ui.fitToUICanvas(); // engine merge 12.16 (upstream #13269, UI Scaling)
         if (screenImage != null && Forge.lastPreview != null) {
             try {
                 if (Forge.lastPreview != null) {

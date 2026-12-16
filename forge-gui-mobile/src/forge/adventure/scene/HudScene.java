@@ -44,6 +44,7 @@ public abstract class HudScene extends Scene implements InputProcessor, IAfterMa
     public boolean leave() {
         forge.adventure.util.TfrPlates.releaseStick(); // round 719: a duel can swallow R3's release
         stage.leave();
+        stage.saveWorldZoom();
         return super.leave();
     }
 

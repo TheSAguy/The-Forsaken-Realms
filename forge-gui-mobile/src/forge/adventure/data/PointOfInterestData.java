@@ -54,7 +54,7 @@ public class PointOfInterestData implements Serializable {
     public int appearsAtLevel;
     /** Round 668: the land (BiomeData.name, e.g. "waste") an appearsAtLevel place is put in. */
     public String appearsInBiome;
-    public DialogData.ActionData.QuestFlag[] questFlagsToActivate = new DialogData.ActionData.QuestFlag[0];
+    public DialogData.ConditionData.QueryQuestFlag[] questFlagsToActivate = new DialogData.ConditionData.QueryQuestFlag[0];
     public String displayName;
     public boolean ignoreExcludedSets = false;
 

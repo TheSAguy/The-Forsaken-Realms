@@ -1316,6 +1316,14 @@ public class World implements Disposable, SaveFileContent {
         if (seed != seedBefore) // round 906: a reload of the same world keeps its patterns (seconds of background work)
             resetSeedCaches();
         loadBarrier(saveFileData); // round 294
+        // Engine merge 12.16 (upstream #13350): WorldSave replaces the whole world when load throws, so a failure here
+        // must not escape. Off on TFR's plane (keepWorldPlacesOnLoad, see placeMissingPointsOfInterest).
+        try {
+            if (placeMissingPointsOfInterest())
+                rebuildBiomeImage();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         Object exploredObj = saveFileData.readObject("explored");
         if (exploredObj instanceof boolean[][] && ((boolean[][]) exploredObj).length == width) {
@@ -2963,6 +2971,143 @@ public class World implements Disposable, SaveFileContent {
      *  town, capital and castle, sized to each one's icon plus this margin. */
     private static final int ORAZCA_CLEAR_TILES = 6;
     private static final int CLEAR_MARGIN_TILES = 2;
+
+    // Engine merge 12.16: upstream #13350 places, on load, the listed points of interest an older world has none of.
+    // Off on a plane with keepWorldPlacesOnLoad (TFR): its generation leaves places out on purpose - round 668's
+    // appearsAtLevel legend dungeons, DungeonRotation's reserve and rotationGroup kinds, places retired by a quest flag.
+    /** A random position for the point of interest in world units, or null if it falls outside the biome. */
+    private Vector2 randomPositionInBiome(BiomeData biome, int biomeIndex, PointOfInterestData poi, Random random) {
+        float radius = (float) Math.sqrt(((random.nextDouble()) / 2 * poi.radiusFactor));
+        float theta = (float) (random.nextDouble() * 2 * Math.PI);
+        float x = (float) (radius * Math.cos(theta));
+        x *= (biome.width * width / 2);
+        x += (biome.startPointX * width);
+        float y = (float) (radius * Math.sin(theta));
+        y *= (biome.height * height / 2);
+        y += (height - (biome.startPointY * height));
+
+        y += (poi.offsetY * (biome.height * height));
+        x += (poi.offsetX * (biome.width * width));
+
+        if ((int) x < 0 || (int) y <= 0 || (int) y >= height || (int) x >= width || biomeIndex != highestBiome(getBiome((int) x, (int) y)))
+            return null;
+        return new Vector2(x * data.tileSize, y * data.tileSize);
+    }
+
+    private static boolean isTown(PointOfInterestData poi) {
+        return poi.type != null && (poi.type.equals("town") || poi.type.equals("capital"));
+    }
+
+    private void nameTown(PointOfInterest town, BiomeData biome) {
+        if (town.hasDisplayName())
+            return;
+        PointOfInterestData poi = town.getData();
+        if (poi.displayName == null || poi.displayName.isEmpty())
+            town.setDisplayName(biome.getNewTownName());
+        else
+            town.setDisplayName(poi.getDisplayName());
+    }
+
+    private void clearCollisionOnPath(PointOfInterest from, PointOfInterest to) {
+        int startX = (int) from.getTilePosition(data.tileSize).x;
+        int startY = (int) from.getTilePosition(data.tileSize).y;
+        int x1 = (int) to.getTilePosition(data.tileSize).x;
+        int y1 = (int) to.getTilePosition(data.tileSize).y;
+        int dx = Math.abs(x1 - startX);
+        int dy = Math.abs(y1 - startY);
+        int sx = startX < x1 ? 1 : -1;
+        int sy = startY < y1 ? 1 : -1;
+        int err = dx - dy;
+        int e2;
+        for (int i = 0; i < 1000; i++) {
+            if (startX < 0 || startY <= 0 || startX >= width || startY > height) continue;
+            if ((terrainMap[startX][height - startY] & collisionBit) != 0)//clear terrain if it has collision
+                terrainMap[startX][height - startY] = 0;
+
+            if (startX == x1 && startY == y1)
+                break;
+            e2 = 2 * err;
+            if (e2 > -dy) {
+                err = err - dy;
+                startX = startX + sx;
+            } else if (e2 < dx) {
+                err = err + dx;
+                startY = startY + sy;
+            }
+        }
+    }
+
+    /** Places the listed points of interest that this world has none of. */
+    private boolean placeMissingPointsOfInterest() {
+        if (Config.instance().getConfigData().keepWorldPlacesOnLoad)
+            return false;
+        Set<String> existingNames = new HashSet<>();
+        List<Rectangle> occupied = new ArrayList<>();
+        List<PointOfInterest> towns = new ArrayList<>();
+        for (PointOfInterest poi : mapPoiIds.getAllPointOfInterest()) {
+            existingNames.add(poi.getData().name);
+            occupied.add(occupiedArea(poi.getPosition().x, poi.getPosition().y));
+            if (isTown(poi.getData()))
+                towns.add(poi);
+        }
+        // The saved towns never drew their names from these lists, so a new town could repeat one
+        List<String> townNames = new ArrayList<>();
+        for (PointOfInterest town : towns)
+            townNames.add(town.getEnglishDisplayName());
+        for (BiomeData biome : data.GetBiomes())
+            biome.getUnusedTownNames().removeAll(townNames);
+
+        List<PointOfInterest> placed = new ArrayList<>();
+        int biomeIndex = -1;
+        for (BiomeData biome : data.GetBiomes()) {
+            biomeIndex++;
+            for (PointOfInterestData poi : biome.getPointsOfInterest()) {
+                if (existingNames.contains(poi.name))
+                    continue;
+                // Seeded from the world, so loading the same save again places it in the same spot
+                Random random = new Random(seed + 31L * poi.name.hashCode() + biomeIndex);
+                for (int i = 0; i < poi.count; i++) {
+                    PointOfInterest newPoint = placePointOfInterest(biome, biomeIndex, poi, random, occupied);
+                    if (newPoint == null) {
+                        System.err.println("Can not place new POI " + poi.name + " in an existing world");
+                        break;
+                    }
+                    if (isTown(poi)) {
+                        nameTown(newPoint, biome);
+                        towns.add(newPoint);
+                    }
+                    placed.add(newPoint);
+                }
+            }
+        }
+
+        for (PointOfInterest newPoint : placed) {
+            towns.stream().filter(town -> town != newPoint)
+                    .min(Comparator.comparingDouble(town -> town.getPosition().dst(newPoint.getPosition())))
+                    .ifPresent(town -> clearCollisionOnPath(newPoint, town));
+        }
+        return !placed.isEmpty();
+    }
+
+    private PointOfInterest placePointOfInterest(BiomeData biome, int biomeIndex, PointOfInterestData poi, Random random, List<Rectangle> occupied) {
+        // Gives up instead of rerunning all placement as generation does, because the save fixes where the others are
+        for (int attempt = 0; attempt < 500; attempt++) {
+            Vector2 position = randomPositionInBiome(biome, biomeIndex, poi, random);
+            if (position == null || occupied.stream().anyMatch(area -> area.contains(position)))
+                continue;
+            PointOfInterest newPoint = new PointOfInterest(poi, position, random);
+            if (!mapPoiIds.add(newPoint))
+                continue;
+            occupied.add(occupiedArea(position.x, position.y));
+            clearTerrain((int) (position.x / data.tileSize), (int) (position.y / data.tileSize), 3);
+            return newPoint;
+        }
+        return null;
+    }
+
+    private Rectangle occupiedArea(float x, float y) {
+        return new Rectangle(x - data.tileSize * 4, y - data.tileSize * 4, data.tileSize * 8, data.tileSize * 8);
+    }
 
     private void clearTerrain(int x, int y, int size) {
 
@@ -7941,6 +8086,8 @@ public class World implements Disposable, SaveFileContent {
         // pixmaps this plane adds too.
         // Round 289: globalTileDrawing is deliberately absent - this plane does not use upstream's shared tile
         // pixmap (see generateBiomeSprite). globalTexture is upstream's marker sheet and still belongs here.
+        if (data != null) // engine merge 12.16 (upstream #13300): the padded map-sprite atlases
+            data.disposeSprites();
         Forge.safeDispose(biomeImage, fogOfWarPixmap, fogTilePixmap, globalTexture);
     }
 

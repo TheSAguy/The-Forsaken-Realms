@@ -523,6 +523,24 @@ public class AdventureQuestData implements Serializable {
         }
     }
 
+    /** Respawns the quest's target dungeons. A dialog quest does this once until completed, so abandoning it cannot farm a dungeon.
+     *  Engine merge 12.16: upstream #13251 calls this from AdventurePlayer.addQuest(); TFR does not - round 973's
+     *  applyTargetEffects() already resets each bound dungeon at accept, with its gates (round 844). Kept for merges. */
+    public void resetTargetDungeons() {
+        if (sourceID.isEmpty() && !Current.player().claimDungeonReset(getID()))
+            return;
+        PointOfInterest here = MapStage.getInstance().isInMap() ? TileMapScene.instance().rootPoint : null;
+        Set<String> resetIDs = new HashSet<>();
+        for (AdventureQuestStage stage : stages) {
+            PointOfInterest target = stage.getTargetPOI();
+            if (target == null || !target.getData().isDungeon() || stage.hasRequiredFetchItems())
+                continue;
+            if (here != null && target.getID().equals(here.getID()) || !resetIDs.add(target.getID()))
+                continue;
+            PointOfInterestChanges.resetDeletedObjectsRecursive(target.getID(), target.getData().map);
+        }
+    }
+
     public void replaceTokens(){
         replaceTokens(offerDialog);
         replaceTokens(prologue);
@@ -835,6 +853,9 @@ public class AdventureQuestData implements Serializable {
         // or retro-completes. Bounded by the stage count; a player who already built their
         // Capitol, hired a guard, and built a mine before "Raise the Banner" is issued sails
         // straight through those stages the moment the quest activates.
+        // Engine merge 12.16: upstream #13251's completeIfConditionHolds() (Fetch held, a quest or character flag
+        // reached, a map flag or reputation at the target) runs on a stage as it activates, in place of the old
+        // Fetch poll, and on every active stage after each quest event; a stage it completes repeats the pass.
         boolean changedThisPass = true;
         while (changedThisPass) {
             changedThisPass = false;
@@ -845,9 +866,9 @@ public class AdventureQuestData implements Serializable {
                         changedThisPass = true;
                         // Round 481: an invasion's leader, one rank above the toughest troop beaten - before its sprite.
                         forge.adventure.util.InvasionQuests.onStageActivated(this, s);
-                        if (s.hasRequiredFetchItems()) {
-                            s.handleEvent(new AdventureQuestEvent());
-                        }
+                        s.completeIfConditionHolds();
+                        if (s.getStatus() == COMPLETE)
+                            continue;
                         if (s.retroCompleteIfFlagSatisfied())
                             continue; // completed instantly - no sprites/notification for it
                         // Round 208: same safeguard for "go there" objectives. A castle the player
@@ -866,6 +887,10 @@ public class AdventureQuestData implements Serializable {
                         AdventureQuestController.instance().addQuestSprites(s);
                         showNotification = true;
                     }
+                } else if (s.getStatus() == ACTIVE) {
+                    s.completeIfConditionHolds();
+                    if (s.getStatus() == COMPLETE)
+                        changedThisPass = true;
                 }
             }
         }

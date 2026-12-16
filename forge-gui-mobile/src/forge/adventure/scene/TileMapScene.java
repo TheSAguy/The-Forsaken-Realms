@@ -2,6 +2,7 @@ package forge.adventure.scene;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import forge.Forge;
 import forge.adventure.data.EffectData;
@@ -97,10 +98,11 @@ public class TileMapScene extends HudScene {
 
         float camX = stage.getCamera().position.x;
         float camY = stage.getCamera().position.y;
-        float intWidth = Scene.getIntendedWidth();
-        float intHeight = Scene.getIntendedHeight();
+        float zoom = ((OrthographicCamera) stage.getCamera()).zoom;
+        float viewWidth = Scene.getIntendedWidth() * zoom;
+        float viewHeight = Scene.getIntendedHeight() * zoom;
 
-        getTiledMapRenderer().setView(stage.getCamera().combined, camX - intWidth / 2.0f, camY - intHeight / 2.0f, intWidth, intHeight);
+        getTiledMapRenderer().setView(stage.getCamera().combined, camX - viewWidth / 2.0f, camY - viewHeight / 2.0f, viewWidth, viewHeight);
         if (!Forge.isLandscapeMode()) {
             stage.getCamera().position.x = stage.getPlayerSprite().getX();
         }
@@ -302,6 +304,7 @@ public class TileMapScene extends HudScene {
         oldMap = mapPath;
         disposePreviousMap(); // round 123 review S4-1
         map = new TemplateTmxMapLoader().load(Config.instance().getCommonFilePath(mapPath));
+        TemplateTmxMapLoader.padTilesets(map); // engine merge 12.16 (upstream #13300)
         ((MapStage) stage).setPointOfInterest(getPointOfInterestChanges());
         // Sell prices follow the town you are STANDING IN (2026-08-31 fix). This field previously
         // had exactly one writer - the Inn Sell Cards button - and was never cleared, so every
@@ -336,6 +339,7 @@ public class TileMapScene extends HudScene {
     private void load(String targetMap, int nextSpawnPoint) {
         disposePreviousMap(); // round 123 review S4-1
         map = new TemplateTmxMapLoader().load(Config.instance().getFilePath(targetMap));
+        TemplateTmxMapLoader.padTilesets(map);
         ((MapStage) stage).setPointOfInterest(getPointOfInterestChanges(targetMap));
         stage.getPlayerSprite().setPosition(0, 0);
         WorldSave.getCurrentSave().getWorld().setSeed(rootPoint.getSeedOffset());

@@ -163,7 +163,6 @@ public class GameHUD extends Stage {
     private String lifepointsTextColor = "";
     private final ScrollPane notificationPane;
     private final Group mapGroup = new Group();
-    private final float openMapY;
     private final Group hudGroup = new Group();
     private final Group menuGroup = new Group();
     private final Group avatarGroup = new Group();
@@ -172,7 +171,8 @@ public class GameHUD extends Stage {
     private final Vector2 touchDraggedDirection = new Vector2();
 
     private GameHUD(GameStage gameStage) {
-        super(new ScalingViewport(Scaling.stretch, Scene.getIntendedWidth(), Scene.getIntendedHeight()), Forge.getGraphics().getBatch()); // round 316: upstream's shared batch (#12011)
+        // round 316: upstream's shared batch (#12011); engine merge 12.16: the UI size follows upstream #13269's UI Scaling
+        super(new ScalingViewport(Scaling.stretch, Scene.getUIWidth(), Scene.getUIHeight()), Forge.getGraphics().getBatch());
         instance = this;
         this.gameStage = gameStage;
 
@@ -187,7 +187,6 @@ public class GameHUD extends Stage {
         avatarborder = ui.findActor("avatarborder");
         deckActor = ui.findActor("deck");
         openMapActor = ui.findActor("openmap");
-        openMapY = openMapActor.getY();
         ui.onButtonPress("openmap", this::openMap);
         menuActor = ui.findActor("menu");
         referenceX = menuActor.getX();
@@ -377,7 +376,6 @@ public class GameHUD extends Stage {
         addActor(enemyCounterBackground);
         addActor(enemyCounterText);
         console = new Console();
-        console.setBounds(0, GuiBase.isAndroid() ? getHeight() : 0, getWidth(), getHeight() / 2);
         console.setVisible(false);
         ui.addActor(console);
         avatar.addListener(new ConsoleToggleListener());
@@ -771,6 +769,8 @@ public class GameHUD extends Stage {
     }
 
     public void enter() {
+        ui.fitToUICanvas();
+        console.setBounds(0, GuiBase.isAndroid() ? getHeight() : 0, getWidth(), getHeight() / 2);
         updateKeys();
         refreshMiniMap();
         avatar.setDrawable(new TextureRegionDrawable(Current.player().avatar()));
@@ -991,9 +991,9 @@ public class GameHUD extends Stage {
         clearAbility();
         for (ItemData worn : AdventurePlayer.current().getEquippedAbilities()) // round 340: Ability1, 2 and 3
             setAbilityButton(worn);
-        float x = Forge.isLandscapeMode() ? 426f : 216f;
-        float y = Forge.isLandscapeMode() ? 10f : 60f;
         float w = 45f;
+        float x = getWidth() - w; // engine merge 12.16 (upstream #13269): the right edge at any UI Scaling (was 426 / 216)
+        float y = Forge.isLandscapeMode() ? 10f : 60f;
         float h = 35f;
         // Round 160 (code review): round 158 hid these inside town maps in showHideMap(), but
         // HudScene.enter() calls this right after and rebuilt them visible - so the hiding never
@@ -1374,8 +1374,8 @@ public class GameHUD extends Stage {
         transluscent = !visible;
         setAlpha(mapGroup, visible);
         mapGroup.setVisible(visible);
-        // Inside a location the button moves up into the minimap's empty corner
-        openMapActor.setY(visible ? openMapY : miniMap.getTop() - openMapActor.getHeight());
+        // under the minimap, or up in its empty corner inside a location
+        openMapActor.setY((visible ? miniMap.getY() : miniMap.getTop()) - openMapActor.getHeight());
         setAlpha(hudGroup, visible);
         setAlpha(menuGroup, visible);
         setAlpha(avatarGroup, visible);

@@ -9,6 +9,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.controllers.Controllers;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -136,6 +137,7 @@ public class MapViewScene extends UIScene {
     private boolean tooltipPinned;
     private TextArea noteField;
     private static final float NOTE_WIDTH = 180;
+    private static final float INSET_SIZE = 44;
     private final IntSet swallowKeyUp = new IntSet();
     private static final int SEARCH_RESULTS = 5;
     // Height of a row of map buttons plus a margin
@@ -146,6 +148,7 @@ public class MapViewScene extends UIScene {
     private final Table searchBox = new Table();
     private final Table searchResults = new Table();
     private final Drawable searchShade = Controls.getSkin().newDrawable("white-pixel", new Color(0, 0, 0, 0.12f));
+    private final Drawable insetFrame = Controls.getSkin().newDrawable("pressedMap", new Color(0.85f, 0.85f, 0.85f, 1));
     private final TextraLabel searchTagLabel = Controls.newTextraLabel("");
     private final Container<Container<TextraLabel>> searchTag = new Container<>(new Container<>(searchTagLabel));
     private final List<PointOfInterest> searchMatches = Lists.newArrayList();
@@ -297,7 +300,41 @@ public class MapViewScene extends UIScene {
         tooltip.setTouchable(pinned ? Touchable.enabled : Touchable.disabled);
         String title = changes.isVisited() ? poi.getDisplayName() : "[/]" + Forge.getLocalizer().getMessage("lblMapUnexplored");
         TextraLabel titleLabel = Controls.newTextraLabel("[BLACK]" + title);
-        tooltip.add(titleLabel).left();
+        Container<?> inset;
+        Table text = new Table();
+        text.add(titleLabel).left();
+        if (changes.isVisited()) {
+            Sprite sprite = poi.getSprite();
+            float largest = Math.max(sprite.getRegionWidth(), sprite.getRegionHeight());
+            // whole-number scales keep the pixel art even
+            float scale = largest <= 16 ? 2 : largest > INSET_SIZE - 8 ? 0.5f : 1;
+            inset = new Container<>(new Image(sprite)).size(sprite.getRegionWidth() * scale, sprite.getRegionHeight() * scale);
+            String type = typeLabel(poi);
+            if (type != null) {
+                text.row();
+                text.add(Controls.newTextraLabel("[%80]" + QuestLogScene.INK_SOFT + type)).left();
+            }
+        } else {
+            inset = new Container<>(Controls.newTextraLabel("[%200]" + QuestLogScene.INK_SOFT + "?"));
+        }
+        TextraLabel progress = null;
+        // Engine merge 12.09: the cleared and floor lines only where the plane shows cleared marks (clearedMarksShown)
+        boolean showCleared = clearedMarksShown();
+        if (showCleared && WorldSave.getCurrentSave().isPointOfInterestCleared(poi.getID())) {
+            progress = Controls.newTextraLabel("[%80][+Cleared] " + QuestLogScene.INK_SOFT + Forge.getLocalizer().getMessage("lblMapCleared"));
+        } else if (showCleared && changes.getFloorCount() > 1 && changes.getClearedFloorCount() < changes.getFloorCount()) {
+            progress = Controls.newTextraLabel("[%80]" + QuestLogScene.INK_SOFT + Forge.getLocalizer().getMessage("lblMapFloorsCleared",
+                    changes.getClearedFloorCount(), changes.getFloorCount()));
+        }
+        if (progress != null) {
+            text.row();
+            text.add(progress).left().padTop(1);
+        }
+        inset.setBackground(insetFrame);
+        Table heading = new Table();
+        heading.add(inset).size(INSET_SIZE);
+        heading.add(text).padLeft(6);
+        tooltip.add(heading).left();
         TextraLabel star = null;
         if (pinned || changes.isBookmarked()) {
             star = Controls.newTextraLabel(changes.isBookmarked() ? "[+Star]" : "[#7a7a7a][+Star]");
@@ -326,18 +363,7 @@ public class MapViewScene extends UIScene {
             track.pack();
         }
         TextraLabel starLabel = star, trackLabel = track;
-        float minWidth = 8 + titleLabel.getPrefWidth() + 8 + (star == null ? 0 : star.getWidth() + 2) + (track == null ? 0 : track.getWidth() + 2) + 8;
-        // Engine merge 12.09: the cleared and floor lines only where the plane shows cleared marks (clearedMarksShown)
-        boolean showCleared = clearedMarksShown();
-        boolean cleared = showCleared && WorldSave.getCurrentSave().isPointOfInterestCleared(poi.getID());
-        if (cleared) {
-            tooltip.row();
-            tooltip.add(Controls.newTextraLabel("[%80][+Cleared] " + QuestLogScene.INK_SOFT + Forge.getLocalizer().getMessage("lblMapCleared"))).left().padTop(1);
-        } else if (showCleared && changes.getFloorCount() > 1 && changes.getClearedFloorCount() < changes.getFloorCount()) {
-            tooltip.row();
-            tooltip.add(Controls.newTextraLabel("[%80]" + QuestLogScene.INK_SOFT + Forge.getLocalizer().getMessage("lblMapFloorsCleared",
-                    changes.getClearedFloorCount(), changes.getFloorCount()))).left().padTop(1);
-        }
+        float minWidth = 8 + INSET_SIZE + 6 + text.getPrefWidth() + 8 + (star == null ? 0 : star.getWidth() + 2) + (track == null ? 0 : track.getWidth() + 2) + 8;
         if (pinned) {
             noteField = newNoteField(changes, () -> layoutTooltip(minWidth, starLabel, trackLabel));
             tooltip.row();
@@ -374,6 +400,24 @@ public class MapViewScene extends UIScene {
             stage.setKeyboardFocus(noteField);
             noteField.setCursorPosition(noteField.getText().length());
         }
+    }
+
+    private static String typeLabel(PointOfInterest poi) {
+        String type = poi.getData().type;
+        if (type == null)
+            return null;
+        String key = switch (type) {
+            case "town" -> "lblMapTown";
+            case "capital" -> "lblMapCapital";
+            case "castle" -> "lblMapCastle";
+            case "cave" -> "lblMapCave";
+            case "dungeon" -> "lblMapDungeon";
+            case "sidebosseasy" -> "lblMapSideBossEasy";
+            case "sidebossmoderate" -> "lblMapSideBossModerate";
+            case "sidebosshard" -> "lblMapSideBossHard";
+            default -> null;
+        };
+        return key == null ? null : Forge.getLocalizer().getMessage(key);
     }
 
     private void layoutTooltip(float minWidth, TextraLabel star, TextraLabel track) {
@@ -1843,6 +1887,10 @@ public class MapViewScene extends UIScene {
 
     @Override
     public void enter() {
+        ui.fitToUICanvas(); // engine merge 12.16 (upstream #13269): the pane added in code follows the layout's map element
+        Actor mapArea = ui.findActor("map");
+        if (mapArea != null)
+            scroll.setSize(mapArea.getWidth(), mapArea.getHeight());
         refreshMap();
         miniMapPlayer.setDrawable(new TextureRegionDrawable(Current.player().avatar()));
         // Round 538: a card-art portrait is 256 px - the marker keeps the 16-unit size of the pixel portraits.

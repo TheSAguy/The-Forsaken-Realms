@@ -908,7 +908,12 @@ public class InventoryScene extends UIScene {
         if (treasureMapsButton != null) // round 478
             treasureMapsButton.setVisible(TreasureHunt.anyPieces(Current.world()));
         refreshSetsButton();
+        // the text was moved into a pane made in code, so the pane takes any move a UI Scaling change gives the text
+        float textX = itemDescription.getX();
+        float textY = itemDescription.getY();
         super.enter();
+        itemDescriptionPane.moveBy(itemDescription.getX() - textX, itemDescription.getY() - textY);
+        itemDescription.setPosition(textX, textY);
     }
 
     public Button createInventorySlot() {
