@@ -180,20 +180,39 @@ public final class TempleOfferings {
 
     /** One color's cards of a rarity in the unlocked sets, one printing a name - mono-colored first, else any with it. */
     static List<PaperCard> pool(List<PaperCard> inSets, byte color, CardRarity rarity) { // round 814: WrathHunt's prize
-        for (boolean monoOnly : new boolean[]{true, false}) {
-            List<PaperCard> pool = new ArrayList<>();
-            Set<String> names = new HashSet<>();
-            for (PaperCard card : inSets) {
-                ColorSet colors = card.getRules().getColor();
-                if (card.getRarity() != rarity || !colors.hasAnyColor(color) || (monoOnly && !colors.isMonoColor()))
-                    continue;
-                if (names.add(card.getName()))
-                    pool.add(card);
+        return pool(inSets, color, rarity, CommanderCards.restricted());
+    }
+
+    /** Round 1137 (logs-1216 P3-68: the offering paid the commander-only Guild Artisan and Scion of Halaster): no card
+     *  on the ban list (restrictedCards, the commander-only group merged in) is offered, by name - the weekly offering
+     *  and the Wrath Hunt's prize both draw from here. One line when a card is kept out. */
+    static List<PaperCard> pool(List<PaperCard> inSets, byte color, CardRarity rarity, Set<String> banned) {
+        java.util.TreeSet<String> skipped = new java.util.TreeSet<>();
+        try {
+            for (boolean monoOnly : new boolean[]{true, false}) {
+                List<PaperCard> pool = new ArrayList<>();
+                Set<String> names = new HashSet<>();
+                for (PaperCard card : inSets) {
+                    ColorSet colors = card.getRules().getColor();
+                    if (card.getRarity() != rarity || !colors.hasAnyColor(color) || (monoOnly && !colors.isMonoColor()))
+                        continue;
+                    if (banned != null && banned.contains(card.getName())) {
+                        skipped.add(card.getName());
+                        continue;
+                    }
+                    if (names.add(card.getName()))
+                        pool.add(card);
+                }
+                if (!pool.isEmpty())
+                    return pool;
             }
-            if (!pool.isEmpty())
-                return pool;
+            return new ArrayList<>();
+        } finally {
+            if (!skipped.isEmpty())
+                System.out.println("[TFR-RestrictedCards] Temple pool (" + ColorSet.fromMask(color) + " "
+                        + rarity.name().toLowerCase() + "): kept " + skipped.size() + " banned card(s) out ("
+                        + String.join(", ", skipped) + ")");
         }
-        return new ArrayList<>();
     }
 
     // ---------------------------------------------------------------------------------------------------- the screen

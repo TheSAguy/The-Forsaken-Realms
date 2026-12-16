@@ -1553,7 +1553,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
      *  with the deck it played - done() pays one Rare from every one of them. */
     private final java.util.List<BeatenChampion> beatenChampions = new java.util.ArrayList<>();
 
-    private static final class BeatenChampion {
+    static final class BeatenChampion { // package-visible for BeatenChampionBanTest (round 1137)
         final String name;
         final java.util.List<forge.item.PaperCard> deck = new java.util.ArrayList<>();
 
@@ -1574,9 +1574,25 @@ public class ArenaScene extends UIScene implements IAfterMatch {
 
         /** One Rare from the deck - a Mythic when it holds no Rare, else its rarest card; null for an empty deck. */
         Reward rareFromDeck() {
+            forge.item.PaperCard card = rarestAllowed(name, deck, forge.adventure.util.CommanderCards.restricted(),
+                    forge.util.MyRandom.getRandom());
+            return card == null ? null : new Reward(card, true);
+        }
+
+        /** Round 1137 (logs-1216 P3-68: 3ccfa9a6's Recaller of Ancestry paid a Mox Emerald): the rarest card of the
+         *  deck that is not on the ban list (restrictedCards, the commander-only group merged in), by name, so the
+         *  next rarest card is paid. The champion still plays its own deck; only the payout skips the card, as the
+         *  world map's deck loot does (EnemySprite.withoutBannedCards, round 775). One line when a card is skipped. */
+        static forge.item.PaperCard rarestAllowed(String champion, java.util.List<forge.item.PaperCard> deck,
+                java.util.Set<String> banned, java.util.Random random) {
             java.util.List<forge.item.PaperCard> best = new java.util.ArrayList<>();
+            java.util.TreeSet<String> skipped = new java.util.TreeSet<>();
             int bestRank = -1;
             for (forge.item.PaperCard card : deck) {
+                if (banned != null && banned.contains(card.getName())) {
+                    skipped.add(card.getName());
+                    continue;
+                }
                 int rank = rankOf(card.getRarity());
                 if (rank > bestRank) {
                     best.clear();
@@ -1585,9 +1601,13 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 if (rank == bestRank)
                     best.add(card);
             }
+            if (!skipped.isEmpty())
+                System.out.println("[TFR-RestrictedCards] " + champion + ": kept " + skipped.size()
+                        + " banned card(s) out of the arena champion's payout (" + String.join(", ", skipped)
+                        + ") - the champion still plays them");
             if (best.isEmpty())
                 return null;
-            return new Reward(best.get(forge.util.MyRandom.getRandom().nextInt(best.size())), true);
+            return best.get(random.nextInt(best.size()));
         }
 
         private static int rankOf(forge.card.CardRarity rarity) {

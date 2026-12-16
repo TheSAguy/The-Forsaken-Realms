@@ -35,24 +35,13 @@ md` already gets updated after every change.
 
 ## Modified files (existing engine code, edited)
 
-### Round 1135 - a swipe that ends after the card zoom closed no longer throws (logs-1210 P3-65)
-- `forge-gui-mobile/src/forge/card/CardZoom.java` (STOCK, first TFR edit): `tap` and `fling` start with
-  `if (closing || !isVisible()) return true;` (stock had `if (closing)`), and `incrementCard` returns when `items` or
-  `cardViewsToClearObject` is null. Why: `Forge.MainInputProcessor` sends a gesture to the listeners collected at
-  touch-down, so a zoom that closed while the finger was down still got the fling after `finishHide` had set
-  `cardViewsToClearObject` to null, and `getCardView` threw a `NullPointerException` (the bug-report dialog on Android
-  1.32). Upstream has the same code (identical at `909943efef7`, no later commit on master `ebd5c068f1f`, 2026-12-10).
-  **A candidate to offer upstream** (the user's call). **On a merge:** if upstream reworks the zoom's input or guards
-  it its own way, take theirs and drop these lines; `CardZoomClosedInputTest` failing is the signal the guard was lost.
-- TFR files: `forge-gui-mobile/test/forge/card/CardZoomClosedInputTest.java`.
-
-### Round 1134 - finished research rebuilds the reward pool once per call (logs-1210 P3-66)
-- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, already TFR-edited): TFR's own
-  `checkResearchCompletion` now calls the new static `completeFinishedResearch` (the loop), the new
-  `onResearchCompleted` (one set's effects, unchanged) and the new `rebuildPoolAfterResearch` (invalidate and preload,
-  once after the loop). No stock method touched. **On a merge:** a conflict here is in TFR's research block; keep the
-  rebuild out of the per-set loop.
-- TFR files: `ResearchBatchRebuildTest` (new).
+### Round 1137 - an Arena champion never pays a banned card (logs-1216 P3-68)
+- `forge-gui-mobile/src/forge/adventure/scene/ArenaScene.java` (STOCK, already TFR-edited): TFR's own `BeatenChampion`
+  (round 311) is now package-visible; its `rareFromDeck` calls the new static `rarestAllowed`, which skips names in
+  `CommanderCards.restricted()` and logs one `[TFR-RestrictedCards]` line. No stock method touched. **On a merge:** a
+  conflict here is in TFR's champion block; keep the ban check in the payout, not in the champion's deck.
+- TFR files: `util/TempleOfferings.java` (`pool` skips banned names), tests `BeatenChampionBanTest`, `TemplePoolBanTest`
+  (new).
 
 ### Round 1136 - the engine to the 12.16 daily (upstream `da421d4c337`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1136\conflicts.md`. The next merge starts after `da421d4c337`
@@ -105,6 +94,28 @@ md` already gets updated after every change.
 - `forge-gui-mobile/test/forge/adventure/pointofintrest/PointOfInterestGateTest.java` (TFR test): the new gate type.
 - `forge-gui/res/adventure/The Forsaken Realms/config.json`: `engineBuildVersion` `2.0.17-SNAPSHOT-12.16`,
   `keepWorldPlacesOnLoad` true.
+- The user, 2026-12-16 ("Yes, my picks"; the next merge keeps these without asking): TFR's job boards stay
+  (#13251's tag filter and board-only cap untaken); round 973's dungeon reset stays (`resetTargetDungeons`
+  uncalled); #13350's place backfill stays off on TFR's plane; upstream's UI Scaling row stays on TFR's plane.
+
+### Round 1135 - a swipe that ends after the card zoom closed no longer throws (logs-1210 P3-65)
+- `forge-gui-mobile/src/forge/card/CardZoom.java` (STOCK, first TFR edit): `tap` and `fling` start with
+  `if (closing || !isVisible()) return true;` (stock had `if (closing)`), and `incrementCard` returns when `items` or
+  `cardViewsToClearObject` is null. Why: `Forge.MainInputProcessor` sends a gesture to the listeners collected at
+  touch-down, so a zoom that closed while the finger was down still got the fling after `finishHide` had set
+  `cardViewsToClearObject` to null, and `getCardView` threw a `NullPointerException` (the bug-report dialog on Android
+  1.32). Upstream has the same code (identical at `909943efef7`, no later commit on master `ebd5c068f1f`, 2026-12-10).
+  **A candidate to offer upstream** (the user's call). **On a merge:** if upstream reworks the zoom's input or guards
+  it its own way, take theirs and drop these lines; `CardZoomClosedInputTest` failing is the signal the guard was lost.
+- TFR files: `forge-gui-mobile/test/forge/card/CardZoomClosedInputTest.java`.
+
+### Round 1134 - finished research rebuilds the reward pool once per call (logs-1210 P3-66)
+- `forge-gui-mobile/src/forge/adventure/player/AdventurePlayer.java` (STOCK, already TFR-edited): TFR's own
+  `checkResearchCompletion` now calls the new static `completeFinishedResearch` (the loop), the new
+  `onResearchCompleted` (one set's effects, unchanged) and the new `rebuildPoolAfterResearch` (invalidate and preload,
+  once after the loop). No stock method touched. **On a merge:** a conflict here is in TFR's research block; keep the
+  rebuild out of the per-set loop.
+- TFR files: `ResearchBatchRebuildTest` (new).
 
 ### Round 1133 - the engine to the 12.09 daily (upstream `909943efef7`, Forge 2.0.17-SNAPSHOT)
 - Merge log and impact: `C:\CLAUDE\PROJECTS\TFR1\notes\r1133\conflicts.md`. The next merge starts after `909943efef7`
