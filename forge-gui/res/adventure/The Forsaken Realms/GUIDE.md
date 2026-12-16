@@ -11,7 +11,7 @@ are in the [FAQ](#faq) at the end.
 ## Table of Contents
 
 1. [Introduction](#introduction)
-2. [What's New in 1.32](#whats-new-in-132)
+2. [What's New in 1.33](#whats-new-in-133)
 3. [Starting Out](#starting-out)
 4. [Changes from the Base Game](#changes-from-the-base-game)
 5. [Early Game Advice](#early-game-advice)
@@ -41,9 +41,35 @@ the early game is meant to be a fight.
 *Windows, macOS and Linux launchers all ship (Windows is the tested one), and every release includes an Android
 version - playable, but it gets far less testing than the desktop builds.*
 
-## What's New in 1.32
+## What's New in 1.33
 
-The short version for returning players. Everything in 1.32 works on your current save; Iron-man needs a new game or
+The short version for returning players. Everything in 1.33 works on your current save.
+
+- **The world map does more:** point at an explored place for its picture and kind, add a note to it, star or track
+  it, and **Search** the map (F, or the Y button) for a place by name. Pick a place or a quest step to navigate to it,
+  and an arrow on the HUD points the way. The **Map** button now works inside towns and dungeons too, and the quest
+  log's steps are clickable.
+- **UI Scaling and World Scale** (Settings): make the whole interface a step or more smaller, and set how far the world
+  map is zoomed; the game remembers both.
+- **Quests:** a quest step whose goal you already meet now completes on its own, and **The Dig Site** waits until you
+  carry the Landscape Sketchbook. Job boards still offer Wanderlust, Eviction Notice and Find the Caravan.
+- **Banned cards stay banned:** a reward that names a banned card (a boss's Gaea's Cradle, say) now pays a card like it
+  of the same rarity and colors, or gold. A beaten Arena champion gives the next rarest card of its deck, and the
+  Temple's offering and the Wrath Hunt's prize never hold a banned card. The Warden's five-key Mox trade keeps its
+  Moxen, and cards you already own stay yours (see [Banned cards and sets](#banned-cards-and-sets)).
+- **Settings with no game running:** if you change Leveling, Disable Notoriety or "I won't cheat by loading after a
+  loss" before loading a save that keeps its own choice, the save asks you once: **Apply to this save** or **Keep**.
+- **Android:** leaving a duel in the background no longer counts as a quit when Android closes the game for memory, or
+  the game crashes, after you left it (Iron-man runs too). A swipe at a duel's start no longer shows the bug-report
+  dialog.
+- **Fixes:** no more freeze when many research sets finish on the same day; the AI keeps planning ahead after the
+  Monarch or the Initiative changes hands.
+- **Art:** the Blinded Grimlock's eyepatch, the Hoarder Beetle's walk, the four Behemoths' breathing, and a vampire
+  portrait's eyes.
+- **Engine:** Forge's 12.16 build, with more AI and rules fixes. Your adventure folder is backed up once on the first
+  launch of 1.33.
+
+Coming from 1.31? This is what 1.32 added. Everything in 1.32 works on your current save; Iron-man needs a new game or
 New Game+.
 
 - **The freeze is fixed:** with **Exclude Un-cards and playtest cards** ticked in Settings > Excluded Sets, the game

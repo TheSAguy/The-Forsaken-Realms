@@ -1,15 +1,14 @@
 """The Discord FAQ: (topic, short label, message). Each message must stay under Discord's 2,000 characters."""
 
 # The released version the FAQ describes; build_page.py shows it in the page header. One line to change per release.
-FAQ_VERSION = "v1.32"
+FAQ_VERSION = "v1.33"
 
 # What this version changed, by message number: EDITED are edited in place in Discord, ADDED are new topics. Support
 # is always the last message: new topics go before it, and the user reposts Support at the end of the channel.
 # build_page.py tags them. Reset both at the next release.
-# 1.32 (round 1107 set {1, 20, 23} for 1.31, none ADDED; reset here): round 1123 edits 1 (the header's version) and 9
-# (Iron-man mode, rounds 1113-1115, under "Can I just reload after a loss?"; the History replay line, a Settings path
-# and the Stubborn perk line (the game's perk list says it) trimmed to keep it under 2,000 characters).
-EDITED = {1, 9}
+# 1.33 (round 1123 set {1, 9} for 1.32, none ADDED; reset here): round 1138 edits 1 (the header's version) and 13
+# (the ban list now also covers named rewards, Arena champions and the Temple, rounds 1129 and 1137).
+EDITED = {1, 13}
 ADDED = set()
 
 M = []
@@ -262,7 +261,7 @@ M.append(("Card set distribution", "Sets", r"""**Card set distribution**
 - A card belongs to every set it was printed in. Any source holding one of those sets can give it to you (as that set's printing).
 - At **War** with a color you're barred from its towns (its capital charges 500 gold to enter).
 - A shop's type (say, Goblins) plus its owner's sets can make a short shelf.
-- Never dealt: sets with no booster packs, Un-sets and other novelty or promo sets, and Alpha, Beta and Unlimited (their cards still turn up as later printings). A short ban list (Power 9, Sol Ring, Signets, Commander-only cards...) is kept out of rewards and shops. The full list is in the Game Guide & FAQ, under Card Sets > Banned cards and sets.
+- Never dealt: sets with no booster packs, Un-sets and other novelty or promo sets, and Alpha, Beta and Unlimited (their cards still turn up as later printings). A short ban list (Power 9, Sol Ring, Signets, Commander-only cards...) is kept out of rewards, shops, the Arena and the Temple; a reward that names one gives a like card. The full list is in the Game Guide & FAQ, under Card Sets > Banned cards and sets.
 - Advanced: the game folder's content filter tables let you switch sets, items or enemies off yourself (all on by default)."""))
 
 M.append(("Races", "Races", r"""**Races**

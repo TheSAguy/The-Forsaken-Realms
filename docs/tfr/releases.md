@@ -283,3 +283,31 @@ Notes = `RELEASE_NOTES_v1.32.md`. GUIDE What's New 1.32 above "Coming from 1.30?
 reply, itch.io). The webhook and bot-token patterns are absent from the 54 unpushed commits and the tree. For the publish
 session: tag `tfr-v1.32` (annotated) on round 1123's commit, push it to `master` with the tag, then rewrite this block as
 RELEASED. Next version after the release: 1.33 / 13300. Next merge from upstream after `b6f011636d5`.
+
+## STATE 2026-12-16 (round 1138): **v1.33 "Maps & Mending" release candidate BUILT, not published** - no tag, nothing
+pushed. Rounds 1124-1137 on top of v1.32, plus round 1138's version, notes, guide and FAQ (the Deck Tester fix, P3-69,
+is not in it; it is round 1139). Engine = the 12.16 daily (upstream `da421d4c337`, round 1136, Forge 2.0.17-SNAPSHOT)
+on the matching BASE_INSTALL. `modVersion` 1.33 / `modVersionDate` 12.16, Android `tfr.version` 1.33 / versionCode
+13300. Name "Maps & Mending" (the user's). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.33`, built from `4c19e323956`
+plus round 1138's four shipped files (config.json, pom.xml, GUIDE.md, GUIDE.html), which round 1138's commit holds:
+- `The-Forsaken-Realms-v1.33.zip` 531.7 MB (531,728,276 bytes; SHA-256 `f91195318d395bfe85e8f6002e83a1e3f34611f585e2dc8549961a5f9e0f69be`);
+- `forsaken-realms-1.33-signed-aligned.apk` 16.9 MB (16,916,390 bytes; SHA-256 `70690530b0f1ddfa46105eebf5cbd50f2b1826483dc67a751b1e2c583bf3138e`;
+  com.thesaguy.forsakenrealms, versionCode 13300, signer EE:60:39:25);
+- `assets.zip` 440.3 MB (440,296,590 bytes; SHA-256 `912f16426f39174f956cdc5a438672ea0bfa9d7278e286ba936c6a62200caef5`;
+  build.txt pair 2026-12-16 21:33:50, one `mvn` run in `C:\TFR-build` via R:; carries `log_share.txt`, no `pc_*.ogg`).
+  Round 792's prompts ("430MB" / "16MB") still fit (+2.4% / +5.7%), so unchanged.
+
+RC test (`C:\CLAUDE\PROJECTS\TFR1\notes\release-1.33-rc-checklist.md`): GO, 24 passed, 0 failed, 5 not run. Desktop (the
+released 1.32 zip wrote a save, then the 1.33 zip on that profile): 1.33 on screen, the version backup once, log sharing
+No, the 1.32 save and its quests, The Dig Site's stage, the rule notice, quest-stage navigation, map search, UI Scaling
+75%, World Scale remembered after a restart, job boards offering Wanderlust, Eviction Notice and Find the Caravan, 5
+duels at 50x all paid, a shop, a cave pickup, a dungeon, the shipped `.cmd`, `errors=0` in three launches. Android
+(LDPlayer, the signed APK over 1.32): assets, 1.33 on screen, the version backup, a save loaded; a duel at 50x won and
+paid out on a test-only autopilot build; the device data restored md5-identical. Not run: the Arena champion and the
+Temple, the research batch, the card-zoom swipe (unit tests cover them), the map tooltip and notes (no hover).
+
+Notes = `RELEASE_NOTES_v1.33.md`. GUIDE What's New 1.33 above "Coming from 1.31?". The Discord FAQ says v1.33 (`EDITED`
+{1, 13}, nothing new; paste list `notes/faq-1.33-edits.md`). Posts: `notes/release-1.33-posts.md` (GitHub, Discord,
+itch.io). The webhook pattern is absent from the 183 unpushed commits and the tree. For the publish session: tag
+`tfr-v1.33` (annotated) on round 1138's commit, push it to `master` with the tag, then rewrite this block as RELEASED.
+Next version after the release: 1.34 / 13400. Next merge from upstream after `da421d4c337`.

@@ -14264,6 +14264,61 @@ quests.json (Q54-73).
   elsewhere, so the "no neutrals left" half of the condition was false. User confirmed: keep
   the rule exactly as-is, no code change.
 
+## Round 1138: the 1.33 release candidate - version 1.33, notes, guide and FAQ; built and tested (2026-12-16)
+
+The user: "Once the merge is done. Let's do a full release." and, for the name, "Maps & Mending works, go ahead". Rounds
+1124-1137 on top of v1.32, on the 12.16 daily (round 1136, upstream `da421d4c337`). The Deck Tester fix (P3-69) is
+deliberately left out; it is round 1139. This round bumps the version, writes the notes and posts, and builds and tests
+the RC; it pushes, tags and posts nothing (the publish session does that on the main thread's GO). Checklist and
+evidence: `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.33-rc-checklist.md`; shots, logs and hashes in
+`C:\CLAUDE\PROJECTS\TFR1\notes\r1138\`.
+
+- **Version**: `config.json` `modVersion` 1.33 / `modVersionDate` 12.16 (`engineBuildVersion` already
+  2.0.17-SNAPSHOT-12.16 from round 1136); `forge-gui-android/pom.xml` `tfr.version` 1.33 / versionCode 13300.
+- **Notes**: `RELEASE_NOTES_v1.33.md` "Maps & Mending" from this file (rounds 1124-1137; agent and log-only lines left
+  out): the map's tooltips, notes, star, track, search and navigation; UI Scaling and World Scale; the rule notice;
+  quests and the Dig Site; banned cards in rewards, the Arena and the Temple; Android quit forgiveness and the swipe fix;
+  the research freeze and the Monarch fix; art; the engine and its one-time backup; the new interface font. Posts:
+  `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.33-posts.md` (GitHub title "v1.33 Maps & Mending", a Discord blurb of 1,587
+  characters, itch.io).
+- **Guide** (`GUIDE.md`, `GUIDE.html` regenerated, `--check` OK): What's New in 1.33 above "Coming from 1.31?".
+- **Discord FAQ** (`dev-tools/discord_faq/messages.py`): v1.33, `EDITED` reset to {1, 13}: 1 the header, 13 the banned
+  cards line ("kept out of rewards, shops, the Arena and the Temple; a reward that names one gives a like card", 1,991
+  characters); nothing added, so Support stays last. Paste list `C:\CLAUDE\PROJECTS\TFR1\notes\faq-1.33-edits.md`, copy
+  page `C:\CLAUDE\PROJECTS\TFR1\notes\r1138\faq-1.33.html`.
+- **Built** (`C:\CLAUDE\PROJECTS\TFR1\release\v1.33`), from `4c19e323956` plus this round's four shipped files
+  (config.json, pom.xml, GUIDE.md, GUIDE.html), which this commit holds byte for byte:
+  - `The-Forsaken-Realms-v1.33.zip` 531,728,276 bytes, SHA-256 `f91195318d395bfe85e8f6002e83a1e3f34611f585e2dc8549961a5f9e0f69be`;
+  - `forsaken-realms-1.33-signed-aligned.apk` 16,916,390 bytes, SHA-256 `70690530b0f1ddfa46105eebf5cbd50f2b1826483dc67a751b1e2c583bf3138e`
+    (versionCode 13300, signer EE:60:39:25);
+  - `assets.zip` 440,296,590 bytes, SHA-256 `912f16426f39174f956cdc5a438672ea0bfa9d7278e286ba936c6a62200caef5` (stamp pair
+    2026-12-16 21:33:50, one `mvn` run in `C:\TFR-build` via R:, Maven exit 0 in 309 s; carries `log_share.txt`).
+  Desktop jar Maven exit 0, packager `--zip` exit 0 with `PACKAGE_OK.txt`. Round 792's download prompts ("430MB" /
+  "16MB") are within +2.4% / +5.7%, so unchanged. A test-only autopilot APK (no webhook, Maven exit 0) in
+  `C:\CLAUDE\PROJECTS\TFR1\notes\r1138\testbuild\`; the patch was reverted in the clone.
+- **Secrets**: no webhook pattern (checked against the real file by count) in the tree, the working tree, the 183
+  commits `origin/master..HEAD` or the clone; the clone's `log_share.txt` was removed after the release build.
+- **RC result: GO**, 24 test checks passed, 0 failed, 5 not run. Desktop (the released 1.32 zip wrote a save with The
+  Dig Site and Find the Caravan given by console; then the 1.33 zip on that profile): 1.33 on screen, the version backup
+  and notice once (not on launches 2 and 3), log sharing No, the 1.32 save and its four quests, The Dig Site waiting for
+  its sketchbook, the rule notice's Apply and Keep (round 1128), quest-stage navigation, map search, the Map button in a
+  dungeon, UI Scaling at 75% (one step smaller at 1280x720), World Scale remembered after a restart (125%), job boards
+  offering Wanderlust, Eviction Notice and Find the Caravan, 5 duels at 50x all won and paid (world, a cave, a dungeon),
+  a shop, a cave pickup, the shipped `.cmd`, `errors=0` and no exception in three launches. Android (LDPlayer, the
+  signed APK over 1.32): assets from the local zip, 1.33 on screen, the version backup, a save loaded, log sharing
+  already answered No on that device (not asked again); the autopilot build won a duel at 50x and paid out
+  (`[TFR-Payout] Badger: 4 card(s), 48 gold, 6 shards, [Power]`); the device data restored md5-identical. Not run: the
+  Arena champion and the Temple (rounds 1129 and 1137, covered by `BeatenChampionBanTest`, `TemplePoolBanTest` and
+  `BannedNamedRewardTest`), the research batch (`ResearchBatchRebuildTest`), the card-zoom swipe
+  (`CardZoomClosedInputTest`), and the map tooltip and notes (no hover through the bridge).
+- **Not blocking**: (1) round 1133's merge took upstream's new skin font (`forge-gui/res/skins/default/font1.ttf`,
+  #13222), so menus read in a monospace-looking font; the notes say so, and a later round can keep the old file if the
+  user prefers it. (2) Android's first launch after the update logged 255 caught `NullPointerException`s at
+  `FSkinFont.updateScale` from `SplashScreen.drawModernBar` during the unzip (the bar's text missing for those seconds);
+  not on the two later unzips, none in 1.32; likely upstream's font rework.
+- **Judgment calls**: `modVersionDate` is the build day (12.16); the FAQ's map message was left as it is (1,966
+  characters, no room) and only the banned-cards line changed.
+
 ## Round 1137: an Arena champion and the Temple never pay a banned card (2026-12-16)
 
 logs-1216 P3-68 (CLEAR; the user's standing rule starts a clear fix from a checked review). 3ccfa9a6 (Android, 1.32,
