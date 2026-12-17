@@ -284,8 +284,14 @@ reply, itch.io). The webhook and bot-token patterns are absent from the 54 unpus
 session: tag `tfr-v1.32` (annotated) on round 1123's commit, push it to `master` with the tag, then rewrite this block as
 RELEASED. Next version after the release: 1.33 / 13300. Next merge from upstream after `b6f011636d5`.
 
-## STATE 2026-12-16 (round 1138): **v1.33 "Maps & Mending" release candidate BUILT, not published** - no tag, nothing
-pushed. Rounds 1124-1137 on top of v1.32, plus round 1138's version, notes, guide and FAQ (the Deck Tester fix, P3-69,
+## STATE 2026-12-17 (01:26 UTC): **v1.33 "Maps & Mending" RELEASED** - tag `tfr-v1.33` @ `eab97a472f3` (annotated),
+published 01:26:25 UTC (2026-12-16 PST), Latest, title "v1.33 Maps & Mending",
+https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.33. `master` was pushed at `eab97a472f3` (the tag
+commit, a fast-forward from `693e552a2a8`, 184 commits; round 1138's follow-up after it). Each asset's size and SHA-256
+digest on GitHub match the list below, and the APK's download URL `releases/download/tfr-v1.33/assets.zip` answers with
+the full size; the webhook and bot-token patterns had 0 hits in the tree and `origin/master..eab97a472f3` before the
+push (in the assets, the log-share webhook only inside `log_share.txt` in the desktop zip and `assets.zip`, as in 1.32).
+Rounds 1124-1137 on top of v1.32, plus round 1138's version, notes, guide and FAQ (the Deck Tester fix, P3-69,
 is not in it; it is round 1139). Engine = the 12.16 daily (upstream `da421d4c337`, round 1136, Forge 2.0.17-SNAPSHOT)
 on the matching BASE_INSTALL. `modVersion` 1.33 / `modVersionDate` 12.16, Android `tfr.version` 1.33 / versionCode
 13300. Name "Maps & Mending" (the user's). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.33`, built from `4c19e323956`
@@ -309,5 +315,4 @@ Temple, the research batch, the card-zoom swipe (unit tests cover them), the map
 Notes = `RELEASE_NOTES_v1.33.md`. GUIDE What's New 1.33 above "Coming from 1.31?". The Discord FAQ says v1.33 (`EDITED`
 {1, 13}, nothing new; paste list `notes/faq-1.33-edits.md`). Posts: `notes/release-1.33-posts.md` (GitHub, Discord,
 itch.io). The webhook pattern is absent from the 183 unpushed commits and the tree. For the publish session: tag
-`tfr-v1.33` (annotated) on round 1138's commit, push it to `master` with the tag, then rewrite this block as RELEASED.
-Next version after the release: 1.34 / 13400. Next merge from upstream after `da421d4c337`.
+`tfr-v1.33` (annotated) on round 1138's commit, push it to `master` with the tag (done). Next version: 1.34 / 13400. Next merge from upstream after `da421d4c337`.

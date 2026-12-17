@@ -14318,6 +14318,12 @@ evidence: `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.33-rc-checklist.md`; shots, l
   not on the two later unzips, none in 1.32; likely upstream's font rework.
 - **Judgment calls**: `modVersionDate` is the build day (12.16); the FAQ's map message was left as it is (1,966
   characters, no room) and only the banned-cards line changed.
+- **Follow-up: 1.33 published** 2026-12-17 01:26:25 UTC on the main thread's GO (the user: "Once the merge is done.
+  Let's do a full release." and "Maps & Mending works, go ahead"): tag `tfr-v1.33` @ `eab97a472f3` (annotated), Latest,
+  "v1.33 Maps & Mending", body `RELEASE_NOTES_v1.33.md`; `origin master` fast-forwarded `693e552a2a8` -> `eab97a472f3`
+  (184 commits); the three assets' GitHub sizes and SHA-256 digests match the ledger, and the APK's `assets.zip` URL
+  answers with the full size; secret scan 0 in the tree and the pushed history (the log-share webhook only inside
+  `log_share.txt` in the desktop zip and `assets.zip`, as in 1.32). Docs only, no build.
 
 ## Round 1137: an Arena champion and the Temple never pay a banned card (2026-12-16)
 
