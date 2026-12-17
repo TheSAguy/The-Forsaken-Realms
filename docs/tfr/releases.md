@@ -284,8 +284,9 @@ reply, itch.io). The webhook and bot-token patterns are absent from the 54 unpus
 session: tag `tfr-v1.32` (annotated) on round 1123's commit, push it to `master` with the tag, then rewrite this block as
 RELEASED. Next version after the release: 1.33 / 13300. Next merge from upstream after `b6f011636d5`.
 
-## STATE 2026-12-17 (01:26 UTC): **v1.33 "Maps & Mending" RELEASED** - tag `tfr-v1.33` @ `eab97a472f3` (annotated),
-published 01:26:25 UTC (2026-12-16 PST), Latest, title "v1.33 Maps & Mending",
+## STATE 2026-12-17 (01:26 UTC): **v1.33 "Last of '26" RELEASED** - tag `tfr-v1.33` @ `eab97a472f3` (annotated),
+published 01:26:25 UTC (2026-12-16 PST), Latest, title "v1.33 Last of '26" (renamed from "Maps & Mending" after publishing, the user: "Call the update - Last of
+'26. Happy Holidays."; the release title and notes were edited in place, the tag message keeps the old name),
 https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.33. `master` was pushed at `eab97a472f3` (the tag
 commit, a fast-forward from `693e552a2a8`, 184 commits; round 1138's follow-up after it). Each asset's size and SHA-256
 digest on GitHub match the list below, and the APK's download URL `releases/download/tfr-v1.33/assets.zip` answers with
@@ -294,7 +295,7 @@ push (in the assets, the log-share webhook only inside `log_share.txt` in the de
 Rounds 1124-1137 on top of v1.32, plus round 1138's version, notes, guide and FAQ (the Deck Tester fix, P3-69,
 is not in it; it is round 1139). Engine = the 12.16 daily (upstream `da421d4c337`, round 1136, Forge 2.0.17-SNAPSHOT)
 on the matching BASE_INSTALL. `modVersion` 1.33 / `modVersionDate` 12.16, Android `tfr.version` 1.33 / versionCode
-13300. Name "Maps & Mending" (the user's). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.33`, built from `4c19e323956`
+13300. Name "Last of '26" (the user's; first "Maps & Mending"). Assets in `C:\CLAUDE\PROJECTS\TFR1\release\v1.33`, built from `4c19e323956`
 plus round 1138's four shipped files (config.json, pom.xml, GUIDE.md, GUIDE.html), which round 1138's commit holds:
 - `The-Forsaken-Realms-v1.33.zip` 531.7 MB (531,728,276 bytes; SHA-256 `f91195318d395bfe85e8f6002e83a1e3f34611f585e2dc8549961a5f9e0f69be`);
 - `forsaken-realms-1.33-signed-aligned.apk` 16.9 MB (16,916,390 bytes; SHA-256 `70690530b0f1ddfa46105eebf5cbd50f2b1826483dc67a751b1e2c583bf3138e`;

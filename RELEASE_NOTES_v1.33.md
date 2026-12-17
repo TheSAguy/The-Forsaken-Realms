@@ -1,4 +1,6 @@
-## The Forsaken Realms 1.33: Maps & Mending
+## The Forsaken Realms 1.33: Last of '26
+
+🎄 **Happy Holidays!** This is the last update of 2026. Thank you for playing The Forsaken Realms this year.
 
 ### The world map
 

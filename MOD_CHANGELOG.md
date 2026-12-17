@@ -14324,6 +14324,11 @@ evidence: `C:\CLAUDE\PROJECTS\TFR1\notes\release-1.33-rc-checklist.md`; shots, l
   (184 commits); the three assets' GitHub sizes and SHA-256 digests match the ledger, and the APK's `assets.zip` URL
   answers with the full size; secret scan 0 in the tree and the pushed history (the log-share webhook only inside
   `log_share.txt` in the desktop zip and `assets.zip`, as in 1.32). Docs only, no build.
+- **Follow-up: renamed "Last of '26"** after publishing (the user: "Call the update - Last of '26. Happy Holidays."):
+  `RELEASE_NOTES_v1.33.md` gets the new title and a Happy Holidays line, the GitHub release's title becomes
+  "v1.33 Last of '26" and its notes are replaced in place (`gh release edit`); the assets are unchanged (the old name was
+  in none of the shipped files). The annotated tag `tfr-v1.33` @ `eab97a472f3` keeps "Maps & Mending" in its message
+  because the rename came after publishing; no tag was moved or deleted. Docs only, no build.
 
 ## Round 1137: an Arena champion and the Temple never pay a banned card (2026-12-16)
 

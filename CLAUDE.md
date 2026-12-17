@@ -6,8 +6,8 @@ every round built. If you find something missing, fix the docs rather than going
 
 ## NOW (rewrite this block each round; never append a new one)
 
-**v1.33 "Maps & Mending" is RELEASED** (2026-12-17 01:26 UTC, round 1138): tag `tfr-v1.33` @ `eab97a472f3`
-(annotated), Latest, title "v1.33 Maps & Mending", https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.33,
+**v1.33 "Last of '26" is RELEASED** (2026-12-17 01:26 UTC, round 1138): tag `tfr-v1.33` @ `eab97a472f3`
+(annotated), Latest, title "v1.33 Last of '26" (renamed after publishing; the tag message keeps "Maps & Mending"), https://github.com/TheSAguy/The-Forsaken-Realms/releases/tag/tfr-v1.33,
 with the three files in `C:\CLAUDE\PROJECTS\TFR1\release\v1.33` (sizes and SHA-256 in `docs/tfr/releases.md`'s 1.33
 STATE block; GitHub's digests match). `origin/master` = `eab97a472f3` plus round 1138's docs follow-up (a fast-forward
 from `693e552a2a8`, 184 commits; `origin/main` is a stale round-159 branch, never push to it). Rounds 1124-1137 plus the
